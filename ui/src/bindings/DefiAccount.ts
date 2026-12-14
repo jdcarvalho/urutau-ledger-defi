@@ -16,4 +16,9 @@ displayUnits: Array<string>,
 /**
  * Last block read per chain.
  */
-lastSyncedBlock: Record<string, number>, lastSyncedAt: string | null, };
+lastSyncedBlock: Record<string, number>, lastSyncedAt: string | null, 
+/**
+ * Cutoff: history before this instant is not read. Set when the account was added with the
+ * position empty and the user chose not to classify the earlier transactions.
+ */
+historyStart: string | null, };

@@ -936,6 +936,31 @@ fn generated_txs(store: &Store, account_id: &str) -> CmdResult<Vec<String>> {
         .collect())
 }
 
+/// Reads what the address holds on the network before the account is saved: whether the
+/// position is empty and whether there are earlier transactions (the app then asks whether to
+/// classify them or to start from now).
+pub async fn probe_defi_account(
+    ctx: &Ctx,
+    address: &str,
+    chains: &[String],
+) -> CmdResult<DefiProbe> {
+    let aave = ctx.aave();
+    let address = aave.resolve_address(address.trim()).await?;
+    let chains = normalize_input_chains(chains)?;
+    let snap = aave.fetch_snapshot("probe", &address, &chains).await?;
+    let has_position = snap
+        .supplies
+        .iter()
+        .chain(&snap.borrows)
+        .any(|p| !p.amount.is_zero());
+    // With a position, history is always read: no need to look.
+    let has_history = !has_position && aave.has_history(&address, &chains).await?;
+    Ok(DefiProbe {
+        has_position,
+        has_history,
+    })
+}
+
 /// One Aave account reads one network. Several networks of the same address are several
 /// accounts, each with its own history, capital and result.
 pub async fn save_defi_account(ctx: &Ctx, input: DefiAccountInput) -> CmdResult<DefiAccount> {
@@ -987,6 +1012,11 @@ pub async fn save_defi_account(ctx: &Ctx, input: DefiAccountInput) -> CmdResult<
             .map(|e| e.last_synced_block.clone())
             .unwrap_or_default(),
         last_synced_at: keep.and_then(|e| e.last_synced_at),
+        // A kept account keeps its cutoff; a new or reset one gets it from the user's answer.
+        history_start: match keep {
+            Some(e) => e.history_start,
+            None => input.skip_past_history.then(Utc::now),
+        },
     };
     let stale = if reset {
         generated_txs(&store, &acc.id)?
@@ -1115,6 +1145,18 @@ pub fn split_multichain_accounts(store: &mut Store) -> CmdResult<usize> {
     Ok(created)
 }
 
+/// Where a sync starts reading history: one day before the last sync (overlap is deduplicated
+/// by natural key), never before the cutoff the user chose when adding the account.
+pub fn history_since(acc: &DefiAccount) -> Option<DateTime<Utc>> {
+    match (
+        acc.last_synced_at.map(|t| t - Duration::days(1)),
+        acc.history_start,
+    ) {
+        (Some(a), Some(b)) => Some(a.max(b)),
+        (a, b) => a.or(b),
+    }
+}
+
 /// Reads the on-chain position and new history events. Existing classifications are kept.
 pub async fn sync_defi(ctx: &Ctx, account_id: &str) -> SyncResult {
     let mut result = SyncResult {
@@ -1150,8 +1192,7 @@ pub async fn sync_defi(ctx: &Ctx, account_id: &str) -> SyncResult {
             result.error_message = Some(e.to_string());
         }
     }
-    // Incremental: from one day before the last sync (overlap is deduplicated by natural key).
-    let since = acc.last_synced_at.map(|t| t - Duration::days(1));
+    let since = history_since(&acc);
     match aave
         .fetch_history(&acc.id, &acc.address, &acc.chains, since)
         .await

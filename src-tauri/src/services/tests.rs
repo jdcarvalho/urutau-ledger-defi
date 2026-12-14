@@ -232,6 +232,7 @@ fn aave_account(s: &Store) -> DefiAccount {
         display_units: vec!["BTC".into(), "USD".into()],
         last_synced_block: Default::default(),
         last_synced_at: None,
+        history_start: None,
     };
     s.upsert_defi_account(&acc).unwrap();
     acc
@@ -748,4 +749,32 @@ fn imported_coins_get_logo_and_name_from_the_catalog() {
     assert_eq!(s.asset(&named.id).unwrap().name, "Minha moeda");
     // Nothing left to complete.
     assert_eq!(complete_assets_from_catalog(&s).unwrap(), 0);
+}
+
+#[test]
+fn history_since_respects_cutoff() {
+    let s = Store::in_memory().unwrap();
+    let mut acc = aave_account(&s);
+    let day = |d: u32| Utc.with_ymd_and_hms(2026, 12, d, 12, 0, 0).unwrap();
+    assert_eq!(history_since(&acc), None, "first sync reads everything");
+
+    acc.history_start = Some(day(10));
+    assert_eq!(
+        history_since(&acc),
+        Some(day(10)),
+        "first sync starts at the cutoff"
+    );
+
+    acc.last_synced_at = Some(day(10));
+    assert_eq!(
+        history_since(&acc),
+        Some(day(10)),
+        "the one-day overlap never crosses the cutoff"
+    );
+
+    acc.last_synced_at = Some(day(14));
+    assert_eq!(history_since(&acc), Some(day(13)));
+
+    acc.history_start = None;
+    assert_eq!(history_since(&acc), Some(day(13)));
 }

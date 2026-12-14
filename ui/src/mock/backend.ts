@@ -16,6 +16,7 @@ import type { ChartPoint } from "../bindings/ChartPoint";
 import type { ClassifyInput } from "../bindings/ClassifyInput";
 import type { DefiAccount } from "../bindings/DefiAccount";
 import type { DefiAccountInput } from "../bindings/DefiAccountInput";
+import type { DefiProbe } from "../bindings/DefiProbe";
 import type { DefiEvent } from "../bindings/DefiEvent";
 import type { DefiPositionView } from "../bindings/DefiPositionView";
 import type { ImportMode } from "../bindings/ImportMode";
@@ -1062,7 +1063,9 @@ const handlers: Record<string, Handler> = {
       delete db.snapshots[prev.id];
       prev.lastSyncedBlock = {};
       prev.lastSyncedAt = null;
+      prev.historyStart = null;
     }
+    const kept = prev && prev.address.toLowerCase() === resolved.toLowerCase() && prev.chains[0] === i.chains[0];
     const acc: DefiAccount = {
       id: i.id ?? nextId("d"),
       protocol: "aave-v3",
@@ -1073,6 +1076,7 @@ const handlers: Record<string, Handler> = {
       displayUnits: i.displayUnits,
       lastSyncedBlock: {},
       lastSyncedAt: null,
+      historyStart: kept ? prev.historyStart : i.skipPastHistory ? new Date().toISOString() : null,
     };
     const idx = db.defiAccounts.findIndex((a) => a.id === acc.id);
     if (idx >= 0)
@@ -1084,6 +1088,16 @@ const handlers: Record<string, Handler> = {
       };
     else db.defiAccounts.push(acc);
     return acc;
+  },
+  // The demo has no chain to read: a new address is an empty position with no history.
+  probe_defi_account: ({ address }): DefiProbe => {
+    const a = (address as string).trim().toLowerCase();
+    const acc = db.defiAccounts.find((x) => x.address.toLowerCase() === a || x.ens?.toLowerCase() === a);
+    const snap = acc ? db.snapshots[acc.id] : undefined;
+    return {
+      hasPosition: !!snap && snap.supplies.length + snap.borrows.length > 0,
+      hasHistory: !!acc && db.defiEvents.some((e) => e.accountId === acc.id),
+    };
   },
   delete_defi_account: ({ id }) => {
     db.defiAccounts = db.defiAccounts.filter((a) => a.id !== id);
