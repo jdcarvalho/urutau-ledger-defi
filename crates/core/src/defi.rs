@@ -162,6 +162,11 @@ pub struct DefiEvent {
     /// the matching outflow there, so the amount isn't counted both in the wallet and in Aave.
     #[serde(default)]
     pub source_wallet_id: Option<Id>,
+    /// The user dropped this event from the history (e.g. old transactions of a position that
+    /// was already closed). Kept stored so a sync doesn't bring it back; left out of the capital
+    /// report, the reconciliation and the wallet entries.
+    #[serde(default)]
+    pub ignored: bool,
 }
 
 impl DefiEvent {
@@ -415,7 +420,7 @@ pub fn capital_report(
     units: &[String],
     prices: &dyn UsdPrices,
 ) -> CapitalReport {
-    let mut evs: Vec<&DefiEvent> = events.iter().collect();
+    let mut evs: Vec<&DefiEvent> = events.iter().filter(|e| !e.ignored).collect();
     evs.sort_by_key(|e| (e.date, e.log_index));
 
     let mut b = Basket::default();
@@ -633,7 +638,7 @@ pub struct OnChainBalance {
 
 pub fn reconcile(events: &[DefiEvent], on_chain: &[OnChainBalance]) -> Vec<ReconciliationLine> {
     let mut computed: BTreeMap<(String, String, bool), Decimal> = BTreeMap::new();
-    for e in events {
+    for e in events.iter().filter(|e| !e.ignored) {
         let key = |sym: &str, debt: bool| (e.chain.clone(), sym.to_uppercase(), debt);
         let a = e.amount;
         match e.event_type {
@@ -730,6 +735,7 @@ mod tests {
             borrow_round_id: None,
             destination_wallet_id: None,
             source_wallet_id: None,
+            ignored: false,
         }
     }
 

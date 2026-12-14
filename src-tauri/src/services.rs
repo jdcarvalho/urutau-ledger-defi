@@ -1242,10 +1242,9 @@ fn usd_stable(symbol: &str) -> bool {
 pub async fn backfill_event_prices(ctx: &Ctx, account_id: &str) -> u32 {
     let events: Vec<DefiEvent> = ctx.store().defi_events(account_id).unwrap_or_default();
     let mut filled = 0;
-    for mut e in events
-        .into_iter()
-        .filter(|e| e.value_usd_at_date.is_none() && e.event_type != DefiEventType::Adjustment)
-    {
+    for mut e in events.into_iter().filter(|e| {
+        e.value_usd_at_date.is_none() && !e.ignored && e.event_type != DefiEventType::Adjustment
+    }) {
         let price = if usd_stable(&e.asset) {
             Some(Decimal::ONE)
         } else {
@@ -1527,7 +1526,9 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
     let base = store.settings()?.base_currency;
     let fx = store.fx()?;
     for e in view.events.iter().filter(|e| {
-        e.event_type == DefiEventType::Supply && e.classification == Classification::OwnCapital
+        !e.ignored
+            && e.event_type == DefiEventType::Supply
+            && e.classification == Classification::OwnCapital
     }) {
         let Some(wallet_id) = &e.source_wallet_id else {
             continue;
@@ -1564,7 +1565,7 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
     for e in view
         .events
         .iter()
-        .filter(|e| e.event_type == DefiEventType::Withdraw)
+        .filter(|e| !e.ignored && e.event_type == DefiEventType::Withdraw)
     {
         let Some(wallet_id) = &e.destination_wallet_id else {
             continue;
@@ -1659,9 +1660,39 @@ pub fn new_deposits(store: &Store) -> CmdResult<Vec<DefiEvent>> {
         .all_defi_events()?
         .into_iter()
         .filter(|e| {
-            !e.reviewed && matches!(e.event_type, DefiEventType::Supply | DefiEventType::Borrow)
+            !e.reviewed
+                && !e.ignored
+                && matches!(e.event_type, DefiEventType::Supply | DefiEventType::Borrow)
         })
         .collect())
+}
+
+/// Drops events from the history (`ignored = true`) or brings them back, then rebuilds the
+/// wallet entries of every account touched. Returns how many events changed.
+pub fn set_events_ignored(
+    store: &mut Store,
+    event_ids: &[String],
+    ignored: bool,
+) -> CmdResult<u32> {
+    let mut changed = vec![];
+    for id in event_ids {
+        let mut e = store.defi_event(id)?;
+        if e.ignored != ignored {
+            e.ignored = ignored;
+            changed.push(e);
+        }
+    }
+    store.atomic(|s| {
+        for e in &changed {
+            s.upsert_defi_event(e)?;
+        }
+        Ok(())
+    })?;
+    let accounts: BTreeSet<&str> = changed.iter().map(|e| e.account_id.as_str()).collect();
+    for a in accounts {
+        sync_hold_entries(store, a)?;
+    }
+    Ok(changed.len() as u32)
 }
 
 pub fn project_withdraw(
@@ -1731,6 +1762,7 @@ pub fn create_adjustment(
         borrow_round_id: None,
         destination_wallet_id: None,
         source_wallet_id: None,
+        ignored: false,
     };
     store.upsert_defi_event(&e)?;
     Ok(e)

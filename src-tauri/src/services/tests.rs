@@ -262,6 +262,7 @@ fn ev(t: DefiEventType, asset: &str, amount: Decimal, usd: Decimal, day: u32) ->
         borrow_round_id: None,
         destination_wallet_id: None,
         source_wallet_id: None,
+        ignored: false,
     }
 }
 
@@ -777,4 +778,47 @@ fn history_since_respects_cutoff() {
 
     acc.history_start = None;
     assert_eq!(history_since(&acc), Some(day(13)));
+}
+
+#[test]
+fn ignored_events_leave_the_history() {
+    let mut s = Store::in_memory().unwrap();
+    aave_account(&s);
+    let old_supply = ev(DefiEventType::Supply, "WBTC", dec!(1), dec!(30000), 1);
+    let old_withdraw = ev(DefiEventType::Withdraw, "WBTC", dec!(1), dec!(40000), 2);
+    let supply = ev(DefiEventType::Supply, "WBTC", dec!(0.07), dec!(6000), 3);
+    s.merge_synced_events(&[old_supply.clone(), old_withdraw.clone(), supply.clone()])
+        .unwrap();
+    s.save_defi_snapshot(&snapshot(dec!(150000), dec!(0.07)))
+        .unwrap();
+    assert_eq!(new_deposits(&s).unwrap().len(), 2);
+
+    let ids = vec![old_supply.id.clone(), old_withdraw.id.clone()];
+    assert_eq!(set_events_ignored(&mut s, &ids, true).unwrap(), 2);
+    assert_eq!(
+        set_events_ignored(&mut s, &ids, true).unwrap(),
+        0,
+        "idempotent"
+    );
+
+    let pending = new_deposits(&s).unwrap();
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0].id, supply.id);
+
+    // Still stored (a sync doesn't bring it back as new) but out of the reconciliation.
+    let view = defi_position(&s, "acc").unwrap();
+    assert_eq!(view.events.len(), 3);
+    let wbtc = view
+        .reconciliation
+        .iter()
+        .find(|l| l.asset == "WBTC" && !l.is_debt)
+        .unwrap();
+    assert_eq!(wbtc.computed, dec!(0.07), "only the kept supply counts");
+    assert!(wbtc.difference.is_zero());
+    assert_eq!(s.merge_synced_events(std::slice::from_ref(&old_supply)).unwrap(), 0);
+    assert!(s.defi_event(&old_supply.id).unwrap().ignored);
+
+    // Restoring brings them back.
+    assert_eq!(set_events_ignored(&mut s, &ids, false).unwrap(), 2);
+    assert_eq!(new_deposits(&s).unwrap().len(), 2);
 }

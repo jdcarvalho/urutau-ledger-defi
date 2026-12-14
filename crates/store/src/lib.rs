@@ -770,6 +770,7 @@ mod tests {
             borrow_round_id: None,
             destination_wallet_id: None,
             source_wallet_id: None,
+            ignored: false,
         };
         assert_eq!(s.merge_synced_events(std::slice::from_ref(&ev)).unwrap(), 1);
         let mut marked = s.defi_events("acc").unwrap()[0].clone();

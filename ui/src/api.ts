@@ -111,6 +111,8 @@ export const api = {
   syncDefi: (accountId: string) => invoke<SyncResult>("sync_defi", { accountId }),
   getDefiPosition: (accountId: string) => invoke<DefiPositionView>("get_defi_position", { accountId }),
   classifyEvent: (input: ClassifyInput) => invoke<DefiEvent>("classify_event", { input }),
+  setEventsIgnored: (eventIds: string[], ignored: boolean) =>
+    invoke<number>("set_events_ignored", { eventIds, ignored }),
   listNewDeposits: () => invoke<DefiEvent[]>("list_new_deposits"),
   projectWithdraw: (input: ProjectWithdrawInput) =>
     invoke<ProjectWithdrawResult>("project_withdraw", { input }),

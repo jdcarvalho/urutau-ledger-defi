@@ -1197,6 +1197,24 @@ table.mini {
 .ev-liquidation::before {
   background: var(--down);
 }
+.ev.ignored {
+  opacity: 0.5;
+}
+.ev.ignored .ev-main {
+  text-decoration: line-through;
+}
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.check-cell {
+  width: 28px;
+}
+tr.selected td {
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
 .ev.unreviewed {
   background: color-mix(in srgb, var(--primary) 5%, transparent);
 }
