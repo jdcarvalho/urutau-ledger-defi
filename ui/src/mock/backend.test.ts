@@ -138,4 +138,21 @@ describe("Aave accounts: one network each", () => {
       chains: ["arbitrum"],
     });
   });
+
+  it("sets the history cutoff only on a new account that skips the past", async () => {
+    const base = input(["arbitrum"]).input;
+    const skipped = (await call("save_defi_account", { input: { ...base, skipPastHistory: true } })) as {
+      id: string;
+      historyStart: string | null;
+    };
+    expect(skipped.historyStart).not.toBeNull();
+    const edited = (await call("save_defi_account", {
+      input: { ...base, id: skipped.id, label: "Outro", skipPastHistory: false },
+    })) as { historyStart: string | null };
+    expect(edited.historyStart).toBe(skipped.historyStart);
+    const full = (await call("save_defi_account", {
+      input: { ...input(["base"]).input, skipPastHistory: false },
+    })) as { historyStart: string | null };
+    expect(full.historyStart).toBeNull();
+  });
 });

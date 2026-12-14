@@ -434,6 +434,12 @@ const en: Shape<Messages> = {
     chainTaken: "This address already has an account on this network",
     resetConfirm:
       "Changing the address or network deletes this account's history and classifications and reads everything again. Continue?",
+    pastHistoryAsk:
+      "The position on {{chain}} is empty (nothing supplied or borrowed), but this address has earlier transactions.\n\nDo you want to classify the earlier transactions?\n\nYes: loads the position's old history.\nNo: starts from now and only shows supplies and borrows made from here on.",
+    pastHistoryYes: "Yes, load history",
+    pastHistoryNo: "No, start now",
+    historyFrom: "History from {{date}}",
+    probing: "Checking the position…",
     displayUnits: "Result units",
     sync: "Sync on-chain",
     syncing: "Syncing…",

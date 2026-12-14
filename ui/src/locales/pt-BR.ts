@@ -430,6 +430,12 @@ const ptBR = {
     chainTaken: "Este endereço já tem uma conta nesta rede",
     resetConfirm:
       "Trocar o endereço ou a rede apaga o histórico e as marcações desta conta e lê tudo de novo. Continuar?",
+    pastHistoryAsk:
+      "A posição em {{chain}} está zerada (nada em supply nem em borrow), mas este endereço tem transações anteriores.\n\nQuer classificar as transações anteriores?\n\nSim: carrega o histórico antigo da posição.\nNão: começa a partir de agora e só mostra os supplies e borrows feitos daqui em diante.",
+    pastHistoryYes: "Sim, carregar histórico",
+    pastHistoryNo: "Não, começar agora",
+    historyFrom: "Histórico a partir de {{date}}",
+    probing: "Verificando a posição…",
     displayUnits: "Unidades do resultado",
     sync: "Sincronizar on-chain",
     syncing: "Sincronizando…",

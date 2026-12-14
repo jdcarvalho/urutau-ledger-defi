@@ -69,9 +69,16 @@ export async function onJsonDrop(cb: (path: string) => void): Promise<() => void
  * Asks for confirmation and waits for the answer. In Tauri, `window.confirm` is replaced by an
  * async version that returns a Promise (always truthy), so it must never be used directly.
  */
-export async function confirmAction(message: string): Promise<boolean> {
+export async function confirmAction(
+  message: string,
+  labels?: { ok: string; cancel: string; kind?: "info" | "warning" },
+): Promise<boolean> {
   if ((window as { __E2E_CONFIRM__?: boolean }).__E2E_CONFIRM__) return true;
   if (!isTauri()) return window.confirm(message);
   const { ask } = await import("@tauri-apps/plugin-dialog");
-  return ask(message, { kind: "warning" });
+  return ask(message, {
+    kind: labels?.kind ?? "warning",
+    okLabel: labels?.ok,
+    cancelLabel: labels?.cancel,
+  });
 }

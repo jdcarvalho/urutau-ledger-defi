@@ -355,6 +355,17 @@
             }
           ]
         },
+        "historyStart": {
+          "description": "History before this instant is not read (position was empty when the account was added).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/dateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "events": {
           "type": "array",
           "items": {

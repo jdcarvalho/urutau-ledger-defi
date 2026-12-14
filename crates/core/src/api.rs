@@ -228,6 +228,21 @@ pub struct DefiAccountInput {
     pub label: String,
     pub chains: Vec<String>,
     pub display_units: Vec<String>,
+    /// New (or reset) account only: skip the history before now (position empty, earlier
+    /// transactions not to be classified). Ignored when editing an account that keeps its data.
+    #[serde(default)]
+    pub skip_past_history: bool,
+}
+
+/// What an address holds on one network before the account is saved.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct DefiProbe {
+    /// Something supplied or borrowed right now.
+    pub has_position: bool,
+    /// At least one supply, withdraw, borrow, repay or liquidation in the past.
+    pub has_history: bool,
 }
 
 /// One supplied or borrowed reserve, read on-chain.

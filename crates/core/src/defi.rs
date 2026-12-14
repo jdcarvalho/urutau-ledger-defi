@@ -40,6 +40,10 @@ pub struct DefiAccount {
     pub last_synced_block: BTreeMap<String, u64>,
     #[serde(default)]
     pub last_synced_at: Option<DateTime<Utc>>,
+    /// Cutoff: history before this instant is not read. Set when the account was added with the
+    /// position empty and the user chose not to classify the earlier transactions.
+    #[serde(default)]
+    pub history_start: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]

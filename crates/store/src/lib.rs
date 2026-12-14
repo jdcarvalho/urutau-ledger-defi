@@ -744,6 +744,7 @@ mod tests {
             display_units: vec![],
             last_synced_block: Default::default(),
             last_synced_at: None,
+            history_start: None,
         };
         s.upsert_defi_account(&acc).unwrap();
         let ev = DefiEvent {

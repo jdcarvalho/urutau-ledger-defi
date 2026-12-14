@@ -344,20 +344,8 @@ impl AaveService {
             let order = if since.is_some() { "DESC" } else { "ASC" };
             let mut cursor: Option<String> = None;
             loop {
-                let mut req = json!({
-                    "market": m.address,
-                    "user": user,
-                    "chainId": m.chain.chain_id,
-                    "filter": ["SUPPLY", "BORROW", "REPAY", "WITHDRAW", "LIQUIDATION_CALL"],
-                    "orderBy": { "date": order },
-                    "pageSize": "FIFTY",
-                });
-                if let Some(c) = &cursor {
-                    req["cursor"] = json!(c);
-                }
-                let page: GqlHistoryPage = self
-                    .gql
-                    .query(&graphql::history_query(), req, "userTransactionHistory")
+                let page = self
+                    .history_page(m, &user, order, cursor.as_deref())
                     .await?;
                 let mut crossed = false;
                 for item in &page.items {
@@ -381,6 +369,47 @@ impl AaveService {
             (a.date, &a.tx_hash, a.log_index).cmp(&(b.date, &b.tx_hash, b.log_index))
         });
         Ok(events)
+    }
+
+    /// One page of a market's transaction history.
+    async fn history_page(
+        &self,
+        m: &GqlMarket,
+        user: &str,
+        order: &str,
+        cursor: Option<&str>,
+    ) -> Result<GqlHistoryPage, DefiError> {
+        let mut req = json!({
+            "market": m.address,
+            "user": user,
+            "chainId": m.chain.chain_id,
+            "filter": ["SUPPLY", "BORROW", "REPAY", "WITHDRAW", "LIQUIDATION_CALL"],
+            "orderBy": { "date": order },
+            "pageSize": "FIFTY",
+        });
+        if let Some(c) = cursor {
+            req["cursor"] = json!(c);
+        }
+        self.gql
+            .query(&graphql::history_query(), req, "userTransactionHistory")
+            .await
+    }
+
+    /// Whether the address has any supply, withdraw, borrow, repay or liquidation on `chains`
+    /// (one page per market, no full download).
+    pub async fn has_history(&self, address: &str, chains: &[String]) -> Result<bool, DefiError> {
+        let user = format!("{:#x}", parse_address(address)?);
+        for m in &self.markets(chains).await? {
+            if !self
+                .history_page(m, &user, "DESC", None)
+                .await?
+                .items
+                .is_empty()
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// Validates a 0x address (returned lowercase) or resolves an ENS name on Ethereum.

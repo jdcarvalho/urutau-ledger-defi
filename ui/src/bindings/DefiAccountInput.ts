@@ -4,4 +4,9 @@ export type DefiAccountInput = { id: string | null,
 /**
  * 0x… address or ENS name.
  */
-address: string, label: string, chains: Array<string>, displayUnits: Array<string>, };
+address: string, label: string, chains: Array<string>, displayUnits: Array<string>, 
+/**
+ * New (or reset) account only: skip the history before now (position empty, earlier
+ * transactions not to be classified). Ignored when editing an account that keeps its data.
+ */
+skipPastHistory: boolean, };

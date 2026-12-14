@@ -334,6 +334,44 @@ async fn history_paginates_with_cursor_and_filters_since() {
 }
 
 #[tokio::test]
+async fn has_history_reads_one_page_per_market() {
+    let server = MockServer::start().await;
+    let calls = Arc::new(Mutex::new(vec![]));
+    mount_graphql(&server, calls.clone()).await;
+    assert!(service(&server)
+        .has_history(USER, &["ethereum".into()])
+        .await
+        .unwrap());
+    assert!(
+        calls
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|r| r.get("cursor").is_none()),
+        "never pages further"
+    );
+
+    let empty = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/graphql"))
+        .respond_with(|req: &Request| {
+            let q = body(req)["query"].as_str().unwrap_or_default().to_string();
+            let resp = if q.contains("MarketsRequest") {
+                fixture("markets.json")
+            } else {
+                json!({ "data": { "userTransactionHistory": { "items": [], "pageInfo": { "next": null, "prev": null } } } })
+            };
+            ResponseTemplate::new(200).set_body_json(resp)
+        })
+        .mount(&empty)
+        .await;
+    assert!(!service(&empty)
+        .has_history(USER, &["ethereum".into()])
+        .await
+        .unwrap());
+}
+
+#[tokio::test]
 async fn rate_limit_maps_retry_after() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))

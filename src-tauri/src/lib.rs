@@ -263,6 +263,7 @@ pub fn run() {
             commands::set_api_key,
             commands::has_api_key,
             commands::save_defi_account,
+            commands::probe_defi_account,
             commands::delete_defi_account,
             commands::sync_defi,
             commands::get_defi_position,

@@ -6,6 +6,14 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Added
+- **Aave: start from now on an empty position**: when an Aave account is added (or moved to
+  another address or network), the app first reads the position. If nothing is supplied or
+  borrowed but the address has earlier transactions, it asks whether to classify them. Yes loads
+  the old history as before; No sets a cutoff at that moment, and only supplies and borrows made
+  from then on are read. The position screen shows “History from …” for accounts with a cutoff,
+  and the cutoff is kept in the export file (`historyStart`).
+
 ## [1.18.0] — 2026-12-10
 
 ### Added

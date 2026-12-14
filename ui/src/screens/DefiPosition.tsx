@@ -145,6 +145,7 @@ export function DefiPosition({ accountId }: { accountId: string }) {
               : t("defi.lastSyncTime", { date: f.date(account.lastSyncedAt) })
             : t("defi.neverSynced")}
           {snapshot && ` · ${t("defi.source", { source: snapshot.source.toUpperCase() })}`}
+          {account.historyStart && ` · ${t("defi.historyFrom", { date: f.date(account.historyStart) })}`}
         </span>
         <button className="btn" onClick={() => openDialog({ kind: "defi", account })}>
           {t("common.edit")}

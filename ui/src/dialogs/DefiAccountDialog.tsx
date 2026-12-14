@@ -20,6 +20,7 @@ export function DefiAccountDialog({ account }: { account: DefiAccount | null }) 
   const [chains, setChains] = useState<string[]>(account?.chains ?? ["ethereum"]);
   const [units, setUnits] = useState<string[]>(account?.displayUnits ?? ["BTC", "ETH", "USD"]);
   const [busy, setBusy] = useState(false);
+  const [probing, setProbing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const addrOk = ADDR.test(address.trim()) || ENS.test(address.trim());
 
@@ -45,6 +46,24 @@ export function DefiAccountDialog({ account }: { account: DefiAccount | null }) 
     setBusy(true);
     setError(null);
     try {
+      // A new position (new account, or another address/network) starts by checking what is
+      // there: empty with earlier transactions → the user picks full history or a cutoff at now.
+      const fresh = !account || moved;
+      const skip: Record<string, boolean> = {};
+      setProbing(true);
+      try {
+        for (const c of fresh ? [own, ...extra] : extra) {
+          const p = await api.probeDefiAccount(address.trim(), [c]);
+          if (!p.hasPosition && p.hasHistory)
+            skip[c] = !(await confirmAction(t("defi.pastHistoryAsk", { chain: chainName(c) }), {
+              ok: t("defi.pastHistoryYes"),
+              cancel: t("defi.pastHistoryNo"),
+              kind: "info",
+            }));
+        }
+      } finally {
+        setProbing(false);
+      }
       const saved = [
         await api.saveDefiAccount({
           id: account?.id ?? null,
@@ -52,6 +71,7 @@ export function DefiAccountDialog({ account }: { account: DefiAccount | null }) 
           label: !account && extra.length > 0 ? `${base} · ${chainName(own)}` : name,
           chains: [own],
           displayUnits: units,
+          skipPastHistory: !!skip[own],
         }),
       ];
       for (const c of extra) {
@@ -62,6 +82,7 @@ export function DefiAccountDialog({ account }: { account: DefiAccount | null }) 
             label: `${base} · ${chainName(c)}`,
             chains: [c],
             displayUnits: units,
+            skipPastHistory: !!skip[c],
           }),
         );
       }
@@ -116,7 +137,7 @@ export function DefiAccountDialog({ account }: { account: DefiAccount | null }) 
             {t("common.cancel")}
           </button>
           <button className="btn primary" disabled={!valid || busy} onClick={() => void save()}>
-            {busy ? t("common.saving") : t("common.save")}
+            {probing ? t("defi.probing") : busy ? t("common.saving") : t("common.save")}
           </button>
         </>
       }
