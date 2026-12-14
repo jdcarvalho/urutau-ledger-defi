@@ -6,6 +6,8 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+## [1.19.0] — 2026-12-14
+
 ### Added
 - **Aave: start from now on an empty position**: when an Aave account is added (or moved to
   another address or network), the app first reads the position. If nothing is supplied or
