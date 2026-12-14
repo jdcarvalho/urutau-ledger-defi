@@ -443,6 +443,16 @@ function WithdrawSimulator({ accountId, supplies }: { accountId: string; supplie
 function Timeline({ view, onChanged }: { view: DefiPositionView; onChanged: () => void }) {
   const { t } = useTranslation();
   const f = useFmt();
+  const { toast } = useApp();
+  const restore = async (id: string) => {
+    try {
+      await api.setEventsIgnored([id], false);
+      toast(t("defi.restored"));
+      onChanged();
+    } catch (err) {
+      toast(errorText(err), "error");
+    }
+  };
   const splits = Object.fromEntries(view.report.splits.map((s) => [s.eventId, s]));
   return (
     <section className="card">
@@ -452,7 +462,10 @@ function Timeline({ view, onChanged }: { view: DefiPositionView; onChanged: () =
       ) : (
         <ol className="timeline">
           {view.events.map((e) => (
-            <li key={e.id} className={`ev ev-${e.type} ${e.reviewed ? "" : "unreviewed"}`}>
+            <li
+              key={e.id}
+              className={`ev ev-${e.type} ${e.ignored ? "ignored" : e.reviewed ? "" : "unreviewed"}`}
+            >
               <div className="ev-main">
                 <span className="ev-date muted">{f.date(e.date)}</span>
                 <strong className="ev-type">{t(`defi.eventTypes.${e.type}`)}</strong>
@@ -477,7 +490,18 @@ function Timeline({ view, onChanged }: { view: DefiPositionView; onChanged: () =
                   </a>
                 )}
               </div>
-              <EventClassifier event={e} onChanged={onChanged} />
+              {e.ignored ? (
+                <div className="ev-class">
+                  <span className="chip-static" title={t("defi.ignoredHint")}>
+                    {t("defi.ignoredTag")}
+                  </span>
+                  <button className="btn small" onClick={() => void restore(e.id)}>
+                    {t("defi.restore")}
+                  </button>
+                </div>
+              ) : (
+                <EventClassifier event={e} onChanged={onChanged} />
+              )}
               {splits[e.id] && (
                 <p className="muted small">
                   {t("defi.split", {

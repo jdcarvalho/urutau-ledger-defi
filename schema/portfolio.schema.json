@@ -487,6 +487,10 @@
         },
         "sourceWalletId": {
           "$ref": "#/$defs/optString"
+        },
+        "ignored": {
+          "description": "Dropped from the history by the user: kept so a sync doesn't bring it back, left out of the calculations.",
+          "type": "boolean"
         }
       }
     },

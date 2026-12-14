@@ -137,6 +137,7 @@ fn populated_store() -> Store {
         borrow_round_id: None,
         destination_wallet_id: Some(hold.id.clone()),
         source_wallet_id: None,
+        ignored: false,
     };
     s.upsert_defi_event(&ev).unwrap();
     s.upsert_borrow_round(&BorrowRound {

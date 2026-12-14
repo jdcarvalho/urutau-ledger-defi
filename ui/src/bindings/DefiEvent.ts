@@ -47,4 +47,10 @@ destinationWalletId: string | null,
  * Supply marked as own capital only: wallet the amount came from (e.g. HOLD). The app records
  * the matching outflow there, so the amount isn't counted both in the wallet and in Aave.
  */
-sourceWalletId: string | null, };
+sourceWalletId: string | null, 
+/**
+ * The user dropped this event from the history (e.g. old transactions of a position that
+ * was already closed). Kept stored so a sync doesn't bring it back; left out of the capital
+ * report, the reconciliation and the wallet entries.
+ */
+ignored: boolean, };

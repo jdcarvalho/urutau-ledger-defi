@@ -15,6 +15,11 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   the old history as before; No sets a cutoff at that moment, and only supplies and borrows made
   from then on are read. The position screen shows “History from …” for accounts with a cutoff,
   and the cutoff is kept in the export file (`historyStart`).
+- **Ignore old transactions**: New deposits has a checkbox per transaction (all start checked)
+  and a select-all box; “Ignore selected” drops the checked ones from the history. Ignored
+  transactions stay stored, so a sync doesn't bring them back, but they no longer count toward
+  own capital, the result, the reconciliation or wallet entries. They appear struck through on the
+  account screen with a Restore button. Kept in the export file (`ignored`).
 
 ## [1.18.0] — 2026-12-10
 

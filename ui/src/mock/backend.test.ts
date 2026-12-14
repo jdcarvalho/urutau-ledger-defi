@@ -102,6 +102,7 @@ describe("mock backend", () => {
           note: null,
           destinationWalletId: null,
           sourceWalletId: null,
+          ignored: false,
         },
       }),
     ).rejects.toMatchObject({ code: "defi.reason_required" });
@@ -154,5 +155,19 @@ describe("Aave accounts: one network each", () => {
       input: { ...input(["base"]).input, skipPastHistory: false },
     })) as { historyStart: string | null };
     expect(full.historyStart).toBeNull();
+  });
+});
+
+describe("ignoring old transactions", () => {
+  beforeEach(() => resetMock());
+
+  it("drops them from new deposits and restores them", async () => {
+    const pending = (await call("list_new_deposits", {})) as { id: string }[];
+    expect(pending.length).toBeGreaterThan(0);
+    const ids = pending.map((e) => e.id);
+    await expect(call("set_events_ignored", { eventIds: ids, ignored: true })).resolves.toBe(ids.length);
+    await expect(call("list_new_deposits", {})).resolves.toHaveLength(0);
+    await expect(call("set_events_ignored", { eventIds: ids, ignored: false })).resolves.toBe(ids.length);
+    await expect(call("list_new_deposits", {})).resolves.toHaveLength(ids.length);
   });
 });

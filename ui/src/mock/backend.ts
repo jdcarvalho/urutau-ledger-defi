@@ -450,7 +450,7 @@ function newTx(
 
 function capitalReport(acc: DefiAccount): CapitalReport {
   const evs = db.defiEvents
-    .filter((e) => e.accountId === acc.id)
+    .filter((e) => e.accountId === acc.id && !e.ignored)
     .sort((a, b) => a.date.localeCompare(b.date));
   let a = "0";
   let r = "0";
@@ -524,7 +524,7 @@ function capitalReport(acc: DefiAccount): CapitalReport {
 function reconciliation(acc: DefiAccount): ReconciliationLine[] {
   const snap = db.snapshots[acc.id];
   if (!snap) return [];
-  const evs = db.defiEvents.filter((e) => e.accountId === acc.id);
+  const evs = db.defiEvents.filter((e) => e.accountId === acc.id && !e.ignored);
   const computed = (asset: string, debt: boolean) =>
     D.sum(
       evs.map((e) => {
@@ -599,7 +599,7 @@ const handlers: Record<string, Handler> = {
     defiAccounts: db.defiAccounts,
     lastQuoteAt: db.lastQuoteAt,
     catalogSize: CATALOG.length,
-    newDeposits: db.defiEvents.filter((e) => !e.reviewed && (e.type === "supply" || e.type === "borrow"))
+    newDeposits: db.defiEvents.filter((e) => !e.reviewed && !e.ignored && (e.type === "supply" || e.type === "borrow"))
       .length,
     appVersion: "1.1.1-mock",
     appCommit: "mock",
@@ -1159,8 +1159,17 @@ const handlers: Record<string, Handler> = {
     e.reviewed = true;
     return e;
   },
+  set_events_ignored: ({ eventIds, ignored }) => {
+    let n = 0;
+    for (const e of db.defiEvents)
+      if ((eventIds as string[]).includes(e.id) && e.ignored !== ignored) {
+        e.ignored = ignored as boolean;
+        n++;
+      }
+    return n;
+  },
   list_new_deposits: () =>
-    db.defiEvents.filter((e) => !e.reviewed && (e.type === "supply" || e.type === "borrow")),
+    db.defiEvents.filter((e) => !e.reviewed && !e.ignored && (e.type === "supply" || e.type === "borrow")),
   project_withdraw: ({ input }): ProjectWithdrawResult => {
     const i = input as ProjectWithdrawInput;
     const snap = db.snapshots[i.accountId] ?? fail("defi.no_snapshot");
@@ -1204,6 +1213,7 @@ const handlers: Record<string, Handler> = {
       borrowRoundId: null,
       destinationWalletId: null,
       sourceWalletId: null,
+      ignored: false,
     };
     db.defiEvents.push(e);
     return e;

@@ -601,6 +601,18 @@ pub fn classify_event(
 }
 
 #[tauri::command]
+pub fn set_events_ignored(
+    app: AppHandle,
+    ctx: State<'_, Ctx>,
+    event_ids: Vec<String>,
+    ignored: bool,
+) -> CmdResult<u32> {
+    let n = svc::set_events_ignored(&mut ctx.store(), &event_ids, ignored)?;
+    changed(&app);
+    Ok(n)
+}
+
+#[tauri::command]
 pub fn list_new_deposits(ctx: State<'_, Ctx>) -> CmdResult<Vec<DefiEvent>> {
     svc::new_deposits(&ctx.store())
 }

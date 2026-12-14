@@ -269,6 +269,7 @@ export function seed(): MockDb {
     borrowRoundId: null,
     destinationWalletId: null,
     sourceWalletId: null,
+    ignored: false,
   });
   const defiEvents: DefiEvent[] = [
     ev("e-1", "supply", "WBTC", "0.3", "18000", 80, "own_capital", true),
