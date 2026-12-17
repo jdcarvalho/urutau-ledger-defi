@@ -237,6 +237,8 @@ export function seed(): MockDb {
     lastSyncedBlock: { ethereum: 26564963 },
     lastSyncedAt: new Date(Date.now() - 12 * 60_000).toISOString(),
     historyStart: null,
+    targetLeverage: "1.2",
+    reserveUsd: "3000",
   };
   const ev = (
     id: string,

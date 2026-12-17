@@ -6,6 +6,16 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Added
+- **Aave: leverage plan**: the position screen has a new **Leverage** card for markets with debt.
+  It shows the effective leverage (collateral ÷ own equity) and the price drop left before
+  liquidation. Set a **target leverage** to see how much debt to repay to get back to it and the
+  health factor at the target; set a **stablecoin reserve** to see the real leverage counting that
+  cash, the drop the reserve can absorb while keeping the target and the drop to liquidation after
+  using all of it. The numbers follow what you type before saving, so it also works as a what-if.
+  Target and reserve are kept per account and in the export file (`targetLeverage`,
+  `reserveUsd`).
+
 ## [1.20.0] — 2026-12-16
 
 ### Added

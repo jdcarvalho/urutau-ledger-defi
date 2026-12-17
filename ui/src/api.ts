@@ -16,6 +16,7 @@ import type { CmcImportResult } from "./bindings/CmcImportResult";
 import type { CmcPreview } from "./bindings/CmcPreview";
 import type { DefiAccount } from "./bindings/DefiAccount";
 import type { DefiAccountInput } from "./bindings/DefiAccountInput";
+import type { DefiLeveragePlanInput } from "./bindings/DefiLeveragePlanInput";
 import type { DefiEvent } from "./bindings/DefiEvent";
 import type { DefiProbe } from "./bindings/DefiProbe";
 import type { DefiPositionView } from "./bindings/DefiPositionView";
@@ -109,6 +110,8 @@ export const api = {
 
   // Aave (RF7)
   saveDefiAccount: (input: DefiAccountInput) => invoke<DefiAccount>("save_defi_account", { input }),
+  setDefiLeveragePlan: (input: DefiLeveragePlanInput) =>
+    invoke<DefiAccount>("set_defi_leverage_plan", { input }),
   probeDefiAccount: (address: string, chains: string[]) =>
     invoke<DefiProbe>("probe_defi_account", { address, chains }),
   deleteDefiAccount: (id: string) => invoke<void>("delete_defi_account", { id }),

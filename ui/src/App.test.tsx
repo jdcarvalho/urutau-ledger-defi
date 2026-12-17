@@ -86,6 +86,21 @@ describe("App (mock backend)", () => {
     expect(document.body.textContent).toContain("Transações");
   });
 
+  it("shows the leverage plan of the Aave position and saves a new target", async () => {
+    await mount();
+    await click(byText("Aave principal"));
+    const card = () => document.querySelector('[aria-label="Alavancagem"]');
+    // Mock market: collateral 32 000, debt 6 300 → 1,25x; target 1,2 → repay 32 000/1,2 − 25 700.
+    expect(card()?.textContent).toContain("1,25x");
+    expect(card()?.textContent).toContain("966,67");
+    expect(card()?.textContent).toContain("Alavancagem real com a reserva");
+    const [targetInput] = Array.from(card()!.querySelectorAll("input"));
+    await type(targetInput, "1,5");
+    expect(card()?.textContent).toContain("Dentro do alvo");
+    await click(Array.from(card()!.querySelectorAll("button")).find((b) => b.textContent === "Salvar"));
+    expect(document.body.textContent).toContain("Plano de alavancagem salvo");
+  });
+
   it("opens the transaction sheet and wallet dialog", async () => {
     await mount();
     await click(byText("Nova transação"));

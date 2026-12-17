@@ -44,6 +44,15 @@ pub struct DefiAccount {
     /// position empty and the user chose not to classify the earlier transactions.
     #[serde(default)]
     pub history_start: Option<DateTime<Utc>>,
+    /// Leverage the user aims for (collateral ÷ own equity), e.g. 2.5. The position screen tells
+    /// how much debt to repay to get back to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(type = "string | null")]
+    pub target_leverage: Option<Decimal>,
+    /// Stablecoins kept outside the position to repay debt when the price falls, in USD.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(type = "string | null")]
+    pub reserve_usd: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]

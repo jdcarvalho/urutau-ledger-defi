@@ -2,14 +2,17 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { Classification } from "../bindings/Classification";
+import type { DefiAccount } from "../bindings/DefiAccount";
 import type { DefiEvent } from "../bindings/DefiEvent";
 import type { DefiPositionView } from "../bindings/DefiPositionView";
+import type { MarketState } from "../bindings/MarketState";
 import type { ProjectWithdrawResult } from "../bindings/ProjectWithdrawResult";
 import type { ReservePosition } from "../bindings/ReservePosition";
 import { Change, Signed } from "../components/Change";
 import { errorText } from "../errors";
 import * as D from "../lib/decimal";
 import { shortAddress } from "../lib/format";
+import { leverageView } from "../lib/leverage";
 import { confirmAction } from "../files";
 import { useApp, useFmt } from "../store";
 
@@ -272,6 +275,7 @@ export function DefiPosition({ accountId }: { accountId: string }) {
               </tbody>
             </table>
           </section>
+          <LeveragePlan account={account} markets={snapshot.markets} />
           <WithdrawSimulator accountId={accountId} supplies={snapshot.supplies} />
         </>
       )}
@@ -375,6 +379,177 @@ function ReserveTable({
           ))}
         </tbody>
       </table>
+    </section>
+  );
+}
+
+/** Decimal string → input text with the locale's decimal separator. */
+function toInput(v: string | null, sep: string): string {
+  if (!v) return "";
+  return sep === "." ? v : v.replace(".", sep);
+}
+
+/**
+ * Effective leverage, how much to repay to get back to the target and what the stablecoin
+ * reserve buys (see lib/leverage). Target and reserve are saved on the account; the numbers
+ * follow what is typed before saving, so the card also works as a what-if.
+ */
+function LeveragePlan({ account, markets }: { account: DefiAccount; markets: MarketState[] }) {
+  const { t } = useTranslation();
+  const { toast, reload } = useApp();
+  const f = useFmt();
+  const sep = (1.5).toLocaleString(f.locale).charAt(1);
+  const [target, setTarget] = useState(toInput(account.targetLeverage, sep));
+  const [reserve, setReserve] = useState(toInput(account.reserveUsd, sep));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTarget(toInput(account.targetLeverage, sep));
+    setReserve(toInput(account.reserveUsd, sep));
+  }, [account.targetLeverage, account.reserveUsd, sep]);
+
+  const withDebt = markets.filter((m) => D.isDecimal(m.totalDebtUsd) && D.sign(m.totalDebtUsd) > 0);
+  if (!withDebt.length) return null;
+
+  const targetDec = target.trim() ? D.parseInput(target) : null;
+  const reserveDec = reserve.trim() ? D.parseInput(reserve) : null;
+  const targetBad = target.trim() !== "" && !targetDec;
+  const reserveBad = reserve.trim() !== "" && !reserveDec;
+  const same = (a: string | null, b: string | null) => (a && b ? D.cmp(a, b) === 0 : !a && !b);
+  const dirty = !same(targetDec, account.targetLeverage) || !same(reserveDec, account.reserveUsd);
+
+  const save = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await api.setDefiLeveragePlan({
+        accountId: account.id,
+        targetLeverage: targetDec,
+        reserveUsd: reserveDec,
+      });
+      toast(t("defi.plan.saved"), "success");
+      await reload();
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const times = (v: string | null) => (v ? `${f.num(v, 2)}x` : "—");
+
+  return (
+    <section className="card" aria-label={t("defi.plan.title")}>
+      <h3 className="card-title">{t("defi.plan.title")}</h3>
+      <form
+        className="field-row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (dirty && !targetBad && !reserveBad) void save();
+        }}
+      >
+        <label className="field narrow">
+          <span>{t("defi.plan.target")}</span>
+          <input
+            className="input num"
+            inputMode="decimal"
+            placeholder="2,5"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            aria-invalid={targetBad}
+          />
+        </label>
+        <label className="field narrow">
+          <span>{t("defi.plan.reserve")}</span>
+          <input
+            className="input num"
+            inputMode="decimal"
+            value={reserve}
+            onChange={(e) => setReserve(e.target.value)}
+            aria-invalid={reserveBad}
+          />
+        </label>
+        <div className="field narrow">
+          <span>&nbsp;</span>
+          <button className="btn" type="submit" disabled={!dirty || busy || targetBad || reserveBad}>
+            {busy ? t("common.saving") : t("common.save")}
+          </button>
+        </div>
+        {err && (
+          <span className="error-text" role="alert">
+            {err}
+          </span>
+        )}
+      </form>
+
+      {withDebt.map((m) => {
+        const v = leverageView({
+          collateralUsd: m.totalCollateralUsd,
+          debtUsd: m.totalDebtUsd,
+          liquidationThreshold: m.liquidationThreshold,
+          target: targetDec,
+          reserveUsd: reserveDec,
+        });
+        if (!v) return null;
+        return (
+          <div key={m.chain + m.market}>
+            {withDebt.length > 1 && (
+              <h4 className="muted">
+                {m.marketName} ({t(`defi.chainNames.${m.chain}`, m.chain)})
+              </h4>
+            )}
+            <dl className="kv compact">
+              <dt>{t("defi.plan.effective")}</dt>
+              <dd className="num">{times(v.leverage)}</dd>
+              <dt>{t("defi.plan.dropToLiq")}</dt>
+              <dd className="num">{f.share(v.dropToLiquidation)}</dd>
+              {v.target && (
+                <>
+                  <dt>{t("defi.plan.repayToTarget")}</dt>
+                  <dd className={D.sign(v.target.repay) > 0 ? "down" : ""}>
+                    {D.sign(v.target.repay) > 0
+                      ? t("defi.plan.repayAmount", { value: f.fiat(v.target.repay, "USD") })
+                      : t("defi.plan.withinTarget")}{" "}
+                    <small className="muted">
+                      ({t("defi.plan.targetHf", { hf: f.num(v.target.healthFactor, 2) })})
+                    </small>
+                  </dd>
+                </>
+              )}
+              {v.reserve && (
+                <>
+                  <dt>{t("defi.plan.realLeverage")}</dt>
+                  <dd className="num">
+                    {times(v.reserve.realLeverage)}{" "}
+                    <small className="muted">
+                      ({t("defi.plan.reservePct", { pct: f.share(v.reserve.pctOfDebt) })})
+                    </small>
+                  </dd>
+                  {v.reserve.defendedDrop && (
+                    <>
+                      <dt>{t("defi.plan.defended")}</dt>
+                      <dd className="num">{f.share(v.reserve.defendedDrop)}</dd>
+                    </>
+                  )}
+                  <dt>{t("defi.plan.dropToLiqReserve")}</dt>
+                  <dd className="num">
+                    {v.reserve.dropToLiquidation
+                      ? f.share(v.reserve.dropToLiquidation)
+                      : t("defi.plan.noLiq")}
+                  </dd>
+                </>
+              )}
+            </dl>
+            {v.reserve?.shortfall && (
+              <p className="down small">
+                {t("defi.plan.shortfall", { value: f.fiat(v.reserve.shortfall, "USD") })}
+              </p>
+            )}
+          </div>
+        );
+      })}
+      {!targetDec && !reserveDec && <p className="muted small">{t("defi.plan.empty")}</p>}
+      <p className="muted small">{t("defi.plan.hint")}</p>
     </section>
   );
 }

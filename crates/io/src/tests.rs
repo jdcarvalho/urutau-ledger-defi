@@ -113,6 +113,8 @@ fn populated_store() -> Store {
         last_synced_block: [("ethereum".to_string(), 26_564_963u64)].into(),
         last_synced_at: Some(date),
         history_start: None,
+        target_leverage: None,
+        reserve_usd: None,
     };
     s.upsert_defi_account(&acc).unwrap();
     let ev = DefiEvent {

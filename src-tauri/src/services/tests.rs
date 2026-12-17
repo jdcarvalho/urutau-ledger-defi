@@ -336,6 +336,8 @@ fn aave_account(s: &Store) -> DefiAccount {
         last_synced_block: Default::default(),
         last_synced_at: None,
         history_start: None,
+        target_leverage: None,
+        reserve_usd: None,
     };
     s.upsert_defi_account(&acc).unwrap();
     acc
@@ -929,4 +931,35 @@ fn ignored_events_leave_the_history() {
     // Restoring brings them back.
     assert_eq!(set_events_ignored(&mut s, &ids, false).unwrap(), 2);
     assert_eq!(new_deposits(&s).unwrap().len(), 2);
+}
+
+#[test]
+fn leverage_plan_is_saved_and_validated() {
+    let s = Store::in_memory().unwrap();
+    let acc = aave_account(&s);
+    let plan = |l: Option<Decimal>, r: Option<Decimal>| DefiLeveragePlanInput {
+        account_id: acc.id.clone(),
+        target_leverage: l,
+        reserve_usd: r,
+    };
+    let saved = set_defi_leverage_plan(&s, plan(Some(dec!(2.50)), Some(dec!(15000.00)))).unwrap();
+    assert_eq!(saved.target_leverage, Some(dec!(2.5)));
+    assert_eq!(saved.reserve_usd, Some(dec!(15000)));
+    assert_eq!(
+        s.defi_account(&acc.id).unwrap().reserve_usd,
+        Some(dec!(15000))
+    );
+
+    for (l, r, code) in [
+        (Some(dec!(1)), None, "defi.target_leverage_range"),
+        (Some(dec!(21)), None, "defi.target_leverage_range"),
+        (None, Some(dec!(-1)), "defi.reserve_negative"),
+    ] {
+        let err = set_defi_leverage_plan(&s, plan(l, r)).unwrap_err();
+        assert_eq!(err.code, code);
+    }
+
+    // A zero reserve clears it; None clears the target.
+    let cleared = set_defi_leverage_plan(&s, plan(None, Some(Decimal::ZERO))).unwrap();
+    assert_eq!((cleared.target_leverage, cleared.reserve_usd), (None, None));
 }
