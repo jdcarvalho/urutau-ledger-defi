@@ -6,6 +6,8 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+## [1.20.0] — 2026-12-16
+
 ### Added
 - **Swap between assets**: the transaction sheet has a new **Swap** tab. Pick the source wallet
   and asset and the amount sent, then the destination wallet (the same or another) and asset (one
@@ -15,6 +17,11 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   its result) and a buy of the destination for the same value, both marked “Swap” in the history.
   Deleting either leg deletes both; to change a swap, delete it and record it again. Kept in the
   export file (`swapId`, origin `swap`).
+- **Ignore old transactions**: New deposits has a checkbox per transaction (all start checked)
+  and a select-all box; “Ignore selected” drops the checked ones from the history. Ignored
+  transactions stay stored, so a sync doesn't bring them back, but they no longer count toward
+  own capital, the result, the reconciliation or wallet entries. They appear struck through on the
+  account screen with a Restore button. Kept in the export file (`ignored`).
 
 ## [1.19.0] — 2026-12-14
 
@@ -25,11 +32,6 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   the old history as before; No sets a cutoff at that moment, and only supplies and borrows made
   from then on are read. The position screen shows “History from …” for accounts with a cutoff,
   and the cutoff is kept in the export file (`historyStart`).
-- **Ignore old transactions**: New deposits has a checkbox per transaction (all start checked)
-  and a select-all box; “Ignore selected” drops the checked ones from the history. Ignored
-  transactions stay stored, so a sync doesn't bring them back, but they no longer count toward
-  own capital, the result, the reconciliation or wallet entries. They appear struck through on the
-  account screen with a Restore button. Kept in the export file (`ignored`).
 
 ## [1.18.0] — 2026-12-10
 
