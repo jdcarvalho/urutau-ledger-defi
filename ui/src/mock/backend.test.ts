@@ -108,6 +108,65 @@ describe("mock backend", () => {
     ).rejects.toMatchObject({ code: "defi.reason_required" });
   });
 
+  it("records a swap as linked sell and buy legs and deletes both together", async () => {
+    const before = (await call<Transaction[]>("list_transactions", { assetIds: ["a-bn-eth"] })).length;
+    const legs = await call<Transaction[]>("swap", {
+      input: {
+        fromAssetId: "a-bn-btc",
+        toAssetId: "a-bn-eth",
+        fromQuantity: "0.1",
+        toQuantity: "2",
+        unitPrice: "300000",
+        priceCurrency: "brl",
+        date: new Date().toISOString(),
+        note: null,
+      },
+    });
+    expect(legs.map((l) => l.type)).toEqual(["sell", "buy"]);
+    expect(legs[0].swapId).toBeTruthy();
+    expect(legs[0].swapId).toBe(legs[1].swapId);
+    expect(legs[1].unitPrice).toBe("15000");
+    expect(legs.every((l) => l.origin === "swap" && l.priceCurrency === "BRL")).toBe(true);
+    await expect(
+      call("save_transaction", { input: { ...legs[1], totalPaid: null, id: legs[1].id } }),
+    ).rejects.toMatchObject({
+      code: "tx.swap_not_editable",
+    });
+    await call("delete_transaction", { id: legs[0].id });
+    expect((await call<Transaction[]>("list_transactions", { assetIds: ["a-bn-eth"] })).length).toBe(before);
+  });
+
+  it("refuses a swap above the balance or into the same asset", async () => {
+    const input = {
+      fromAssetId: "a-bn-btc",
+      toAssetId: "a-bn-eth",
+      fromQuantity: "999",
+      toQuantity: "1",
+      unitPrice: "1",
+      priceCurrency: "BRL",
+      date: new Date().toISOString(),
+      note: null,
+    };
+    await expect(call("swap", { input })).rejects.toMatchObject({ code: "tx.insufficient_quantity" });
+    await expect(
+      call("swap", { input: { ...input, fromQuantity: "0.01", toAssetId: "a-bn-btc" } }),
+    ).rejects.toMatchObject({
+      code: "tx.swap_same_asset",
+    });
+  });
+
+  it("quotes a price for an existing asset and for a catalog coin not in the portfolio", async () => {
+    const date = new Date().toISOString();
+    const held = await call<string | null>("price_quote", {
+      query: { assetId: "a-bn-btc", kind: null, coinId: null, symbol: null, currency: "BRL", date },
+    });
+    expect(Number(held)).toBeGreaterThan(0);
+    const fiat = await call<string | null>("price_quote", {
+      query: { assetId: null, kind: "fiat", coinId: null, symbol: "BRL", currency: "BRL", date },
+    });
+    expect(fiat).toBe("1");
+  });
+
   it("creates wallets", async () => {
     const w = await call<Wallet>("create_wallet", {
       input: { name: "HOLD", color: "#000", icon: null, description: null },

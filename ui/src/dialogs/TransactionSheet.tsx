@@ -12,8 +12,9 @@ import { errorText } from "../errors";
 import * as D from "../lib/decimal";
 import { convertText, fromBtc, isBtc, loadUnit, saveUnit, toBtc, type BtcUnit } from "../lib/sats";
 import { useApp, useFmt, type TxSheetOptions } from "../store";
+import { SwapSheet } from "./SwapSheet";
 
-type Tab = "buy" | "sell" | "transfer";
+type Tab = "buy" | "sell" | "transfer" | "swap";
 type Choice =
   | { mode: "existing"; asset: Asset }
   | { mode: "catalog"; coin: CatalogCoin }
@@ -302,7 +303,8 @@ export function TransactionSheet({ opts }: { opts: TxSheetOptions }) {
           note: note.trim() || null,
         });
       } else {
-        const type: TxType = edit && edit.type !== "buy" && edit.type !== "sell" ? edit.type : tab;
+        const type: TxType =
+          edit && edit.type !== "buy" && edit.type !== "sell" ? edit.type : tab === "sell" ? "sell" : "buy";
         const fiatPrice = isFiat ? "1" : null;
         await api.saveTransaction({
           id: edit?.id ?? null,
@@ -333,6 +335,30 @@ export function TransactionSheet({ opts }: { opts: TxSheetOptions }) {
 
   const currencies = Array.from(new Set([base, "BRL", "USD", "USDT"]));
 
+  const tabsBar = !edit && (
+    <div className="tabs" role="tablist">
+      {(["buy", "sell", "transfer", "swap"] as Tab[]).map((k) => (
+        <button
+          key={k}
+          role="tab"
+          aria-selected={tab === k}
+          className={`tab ${tab === k ? "on" : ""}`}
+          onClick={() => setTab(k)}
+        >
+          {t(`tx.${k}`)}
+        </button>
+      ))}
+      {tab === "buy" && (
+        <label className="check push-right" title={t("tx.quickHint")}>
+          <input type="checkbox" checked={quick} onChange={(e) => setQuick(e.target.checked)} />
+          {t("tx.quick")}
+        </label>
+      )}
+    </div>
+  );
+
+  if (tab === "swap" && !edit) return <SwapSheet opts={opts} tabs={tabsBar} />;
+
   return (
     <Modal
       variant="sheet"
@@ -356,27 +382,7 @@ export function TransactionSheet({ opts }: { opts: TxSheetOptions }) {
         </>
       }
     >
-      {!edit && (
-        <div className="tabs" role="tablist">
-          {(["buy", "sell", "transfer"] as Tab[]).map((k) => (
-            <button
-              key={k}
-              role="tab"
-              aria-selected={tab === k}
-              className={`tab ${tab === k ? "on" : ""}`}
-              onClick={() => setTab(k)}
-            >
-              {t(`tx.${k}`)}
-            </button>
-          ))}
-          {tab === "buy" && (
-            <label className="check push-right" title={t("tx.quickHint")}>
-              <input type="checkbox" checked={quick} onChange={(e) => setQuick(e.target.checked)} />
-              {t("tx.quick")}
-            </label>
-          )}
-        </div>
-      )}
+      {tabsBar}
       {edit && <p className="muted">{t(`tx.types.${edit.type}`)}</p>}
 
       <form

@@ -36,6 +36,8 @@ import type { SyncResult } from "./bindings/SyncResult";
 import type { Transaction } from "./bindings/Transaction";
 import type { TransactionInput } from "./bindings/TransactionInput";
 import type { TransferInput } from "./bindings/TransferInput";
+import type { SwapInput } from "./bindings/SwapInput";
+import type { PriceQuery } from "./bindings/PriceQuery";
 import type { UpdateInfo } from "./bindings/UpdateInfo";
 import type { Wallet } from "./bindings/Wallet";
 import type { WalletInput } from "./bindings/WalletInput";
@@ -59,6 +61,8 @@ export const api = {
   saveTransaction: (input: TransactionInput) => invoke<Transaction>("save_transaction", { input }),
   deleteTransaction: (id: string) => invoke<void>("delete_transaction", { id }),
   transfer: (input: TransferInput) => invoke<Transaction[]>("transfer", { input }),
+  swap: (input: SwapInput) => invoke<Transaction[]>("swap", { input }),
+  priceQuote: (query: PriceQuery) => invoke<string | null>("price_quote", { query }),
   simulateBuy: (input: SimulateBuyInput) => invoke<BuySimulation | null>("simulate_buy", { input }),
   getPosition: (assetId: string) => invoke<PositionStats>("get_position", { assetId }),
 

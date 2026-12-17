@@ -26,6 +26,7 @@ import type { MissionProgress } from "../bindings/MissionProgress";
 import type { PortfolioView } from "../bindings/PortfolioView";
 import type { PositionRow } from "../bindings/PositionRow";
 import type { PositionStats } from "../bindings/PositionStats";
+import type { PriceQuery } from "../bindings/PriceQuery";
 import type { ProjectWithdrawInput } from "../bindings/ProjectWithdrawInput";
 import type { ProjectWithdrawResult } from "../bindings/ProjectWithdrawResult";
 import type { RebalanceSuggestion } from "../bindings/RebalanceSuggestion";
@@ -34,6 +35,7 @@ import type { ReconciliationLine } from "../bindings/ReconciliationLine";
 import type { RefreshResult } from "../bindings/RefreshResult";
 import type { Settings } from "../bindings/Settings";
 import type { SimulateBuyInput } from "../bindings/SimulateBuyInput";
+import type { SwapInput } from "../bindings/SwapInput";
 import type { SyncResult } from "../bindings/SyncResult";
 import type { Transaction } from "../bindings/Transaction";
 import type { TransactionInput } from "../bindings/TransactionInput";
@@ -440,6 +442,7 @@ function newTx(
     fundingSource: "own",
     borrowRoundId: null,
     transferId: null,
+    swapId: null,
     origin: null,
     defiEventId: null,
     date: new Date().toISOString(),
@@ -701,6 +704,7 @@ const handlers: Record<string, Handler> = {
     if (D.sign(i.fee) < 0) fail("tx.negative_fee", "fee");
     if (new Date(i.date).getTime() > Date.now() + 86_400_000) fail("tx.future_date", "date");
     const asset = db.assets.find((a) => a.id === i.assetId) ?? fail("not_found");
+    if (i.id && db.transactions.find((t) => t.id === i.id)?.swapId) fail("tx.swap_not_editable");
     let unitPrice = i.unitPrice;
     let priceSource: Transaction["priceSource"] = "user";
     if (!unitPrice && i.totalPaid) unitPrice = D.div(i.totalPaid, i.quantity);
@@ -723,7 +727,50 @@ const handlers: Record<string, Handler> = {
     return tx;
   },
   delete_transaction: ({ id }) => {
-    db.transactions = db.transactions.filter((t) => t.id !== id);
+    const t = db.transactions.find((x) => x.id === id);
+    const linked = (x: Transaction) =>
+      x.id === id || (!!t?.transferId && x.transferId === t.transferId) || (!!t?.swapId && x.swapId === t.swapId);
+    db.transactions = db.transactions.filter((x) => !linked(x));
+  },
+  swap: ({ input }) => {
+    const i = input as SwapInput;
+    const from = db.assets.find((a) => a.id === i.fromAssetId) ?? fail("not_found");
+    const to = db.assets.find((a) => a.id === i.toAssetId) ?? fail("not_found");
+    if (from.id === to.id) fail("tx.swap_same_asset");
+    if (D.sign(i.fromQuantity) <= 0) fail("tx.quantity_positive", "quantity");
+    if (D.sign(i.toQuantity) <= 0) fail("tx.quantity_positive", "toQuantity");
+    if (D.sign(i.unitPrice) <= 0) fail("tx.swap_price_positive", "unitPrice");
+    if (D.cmp(i.fromQuantity, position(from.id).quantity) > 0) fail("tx.insufficient_quantity", "quantity");
+    const swapId = nextId("s");
+    const common = {
+      priceCurrency: i.priceCurrency.toUpperCase(),
+      swapId,
+      origin: "swap" as const,
+      date: i.date,
+      note: i.note?.trim() ? i.note : null,
+    };
+    const sell = newTx({ ...common, assetId: from.id, type: "sell", quantity: i.fromQuantity, unitPrice: i.unitPrice });
+    const value = D.mul(i.fromQuantity, i.unitPrice);
+    const buy = newTx({ ...common, assetId: to.id, type: "buy", quantity: i.toQuantity, unitPrice: D.div(value, i.toQuantity) });
+    db.transactions.push(sell, buy);
+    return [sell, buy];
+  },
+  price_quote: ({ query }) => {
+    const q = query as PriceQuery;
+    const asset: Asset | undefined = q.assetId
+      ? db.assets.find((a) => a.id === q.assetId)
+      : {
+          id: "",
+          walletId: "",
+          kind: q.kind ?? "crypto",
+          coinId: q.coinId,
+          symbol: (q.symbol ?? "").toUpperCase(),
+          name: q.symbol ?? "",
+          image: null,
+          manualPrice: null,
+          manualPriceCurrency: null,
+        };
+    return asset ? assetPrice(asset, q.currency) : null;
   },
   transfer: ({ input }) => {
     const i = input as TransferInput;

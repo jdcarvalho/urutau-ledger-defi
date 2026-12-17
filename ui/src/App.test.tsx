@@ -46,6 +46,17 @@ const click = async (el: Element | null | undefined) => {
 const byText = (text: string) =>
   Array.from(document.querySelectorAll("button, a")).find((b) => b.textContent?.includes(text));
 
+const type = async (el: Element | null, value: string) => {
+  expect(el).toBeTruthy();
+  const input = el as HTMLInputElement;
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  await act(async () => {
+    setter.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await flush();
+};
+
 describe("App (mock backend)", () => {
   it("renders the consolidated portfolio with summary, table and sidebar", async () => {
     await mount();
@@ -82,5 +93,21 @@ describe("App (mock backend)", () => {
     await click(document.querySelector(".modal-x"));
     await click(byText("Nova carteira"));
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Nova carteira");
+  });
+
+  it("records a swap with the conversion suggested from market prices", async () => {
+    await mount();
+    await click(byText("Nova transação"));
+    await click(Array.from(document.querySelectorAll('[role="tab"]')).find((b) => b.textContent === "Swap"));
+    const [fromSet, toSet] = Array.from(document.querySelectorAll("fieldset"));
+    await click(Array.from(fromSet.querySelectorAll(".chip")).find((c) => c.textContent?.includes("BTC")));
+    await type(document.querySelector("#swap-qty-from"), "0,01");
+    await click(Array.from(toSet.querySelectorAll(".chip")).find((c) => c.textContent?.includes("ETH")));
+    await flush();
+    const received = document.querySelector<HTMLInputElement>("#swap-qty-to");
+    expect(received?.value).toMatch(/\d/);
+    expect(document.querySelector(".sim-panel")?.textContent).toContain("1 BTC =");
+    await click(byText("Salvar"));
+    expect(document.body.textContent).toContain("Swap registrado");
   });
 });

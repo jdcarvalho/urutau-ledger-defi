@@ -338,7 +338,7 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
                   <td className="muted ellipsis">{tx.note}</td>
                   <td className="actions-cell">
                     <div className="row-actions">
-                      {(tx.type === "buy" || tx.type === "sell" || tx.type === "adjustment") && (
+                      {(tx.type === "buy" || tx.type === "sell" || tx.type === "adjustment") && !tx.swapId && (
                         <button
                           className="icon-btn"
                           aria-label={t("common.edit")}

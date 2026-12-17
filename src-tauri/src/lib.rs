@@ -245,6 +245,8 @@ pub fn run() {
             commands::save_transaction,
             commands::delete_transaction,
             commands::transfer,
+            commands::swap,
+            commands::price_quote,
             commands::simulate_buy,
             commands::get_position,
             commands::refresh_quotes,

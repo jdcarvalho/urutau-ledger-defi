@@ -236,6 +236,21 @@ pub fn transfer(
 }
 
 #[tauri::command]
+pub fn swap(app: AppHandle, ctx: State<'_, Ctx>, input: SwapInput) -> CmdResult<Vec<Transaction>> {
+    let r = svc::swap(&mut ctx.store(), input)?;
+    changed(&app);
+    Ok(r)
+}
+
+#[tauri::command]
+pub async fn price_quote(
+    ctx: State<'_, Ctx>,
+    query: PriceQuery,
+) -> CmdResult<Option<rust_decimal::Decimal>> {
+    svc::price_quote(&ctx, query).await
+}
+
+#[tauri::command]
 pub fn simulate_buy(
     ctx: State<'_, Ctx>,
     input: SimulateBuyInput,

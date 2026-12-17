@@ -77,6 +77,7 @@ impl CmcRow {
             funding_source: FundingSource::Own,
             borrow_round_id: None,
             transfer_id: None,
+            swap_id: None,
             origin: Some(TxOrigin::Manual),
             defi_event_id: None,
             date: self.date,
