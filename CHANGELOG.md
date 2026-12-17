@@ -6,6 +6,16 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Added
+- **Swap between assets**: the transaction sheet has a new **Swap** tab. Pick the source wallet
+  and asset and the amount sent, then the destination wallet (the same or another) and asset (one
+  already in the wallet, any coin from the catalog or fiat cash). Both prices come from the market
+  quote at the swap's date and the amount received is suggested from them; prices and amount can
+  be changed before saving. The swap is recorded as a sell of the source at its price (realizing
+  its result) and a buy of the destination for the same value, both marked “Swap” in the history.
+  Deleting either leg deletes both; to change a swap, delete it and record it again. Kept in the
+  export file (`swapId`, origin `swap`).
+
 ## [1.19.0] — 2026-12-14
 
 ### Added

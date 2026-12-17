@@ -75,6 +75,7 @@ fn populated_store() -> Store {
         funding_source: FundingSource::Own,
         borrow_round_id: None,
         transfer_id: None,
+        swap_id: None,
         origin: None,
         defi_event_id: None,
         date,

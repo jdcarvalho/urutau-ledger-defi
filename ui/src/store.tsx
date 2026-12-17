@@ -39,7 +39,7 @@ export type Route =
 export interface TxSheetOptions {
   walletId?: string | null;
   assetId?: string | null;
-  tab?: "buy" | "sell" | "transfer";
+  tab?: "buy" | "sell" | "transfer" | "swap";
   edit?: Transaction;
   quick?: boolean;
 }

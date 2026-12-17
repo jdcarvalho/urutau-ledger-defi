@@ -16,7 +16,11 @@ unitPrice: string | null, priceSource: PriceSource, priceCurrency: string, fee: 
 /**
  * Links both legs of a transfer between wallets.
  */
-transferId: string | null, origin: TxOrigin | null, 
+transferId: string | null, 
+/**
+ * Links the sell and the buy of a swap.
+ */
+swapId: string | null, origin: TxOrigin | null, 
 /**
  * Aave event that generated this entry (withdraw to HOLD).
  */

@@ -3,4 +3,4 @@
 /**
  * Where a transaction came from when it was created automatically.
  */
-export type TxOrigin = "manual" | "rebalance" | "capital_recovered" | "realized_profit" | "aave_supply";
+export type TxOrigin = "manual" | "rebalance" | "capital_recovered" | "realized_profit" | "aave_supply" | "swap";

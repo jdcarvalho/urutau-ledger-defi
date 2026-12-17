@@ -243,6 +243,8 @@ pub enum TxOrigin {
     RealizedProfit,
     /// Own capital sent from the wallet to an Aave supply.
     AaveSupply,
+    /// One leg of a swap between two assets (a sell and a buy linked by `swap_id`).
+    Swap,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -276,6 +278,9 @@ pub struct Transaction {
     /// Links both legs of a transfer between wallets.
     #[serde(default)]
     pub transfer_id: Option<Id>,
+    /// Links the sell and the buy of a swap.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swap_id: Option<Id>,
     #[serde(default)]
     pub origin: Option<TxOrigin>,
     /// Aave event that generated this entry (withdraw to HOLD).
@@ -347,6 +352,7 @@ mod tests {
             funding_source: FundingSource::Own,
             borrow_round_id: None,
             transfer_id: None,
+            swap_id: None,
             origin: None,
             defi_event_id: None,
             date: Utc::now(),

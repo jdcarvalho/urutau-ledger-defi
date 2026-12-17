@@ -188,6 +188,7 @@ export function seed(): MockDb {
     fundingSource: "own",
     borrowRoundId: null,
     transferId: null,
+    swapId: null,
     origin: null,
     defiEventId: null,
     date: iso(daysAgo),

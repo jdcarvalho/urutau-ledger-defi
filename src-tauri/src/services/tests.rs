@@ -68,6 +68,7 @@ fn buy(s: &Store, a: &Asset, q: Decimal, p: Decimal) {
         funding_source: FundingSource::Own,
         borrow_round_id: None,
         transfer_id: None,
+        swap_id: None,
         origin: None,
         defi_event_id: None,
         date: Utc::now() - Duration::days(1),
@@ -181,6 +182,108 @@ fn transfer_preserves_average_cost_and_links_legs() {
         note: None,
     };
     assert!(transfer(&mut s, too_much).is_err());
+}
+
+#[test]
+fn swap_sells_at_market_and_buys_destination_for_the_same_value() {
+    let (mut s, w) = setup();
+    let hold = create_wallet(
+        &s,
+        WalletInput {
+            name: "HOLD".into(),
+            color: "#000".into(),
+            icon: None,
+            description: None,
+        },
+    )
+    .unwrap();
+    let btc = asset(&s, &w, AssetKind::Crypto, Some("bitcoin"), "BTC");
+    let eth = asset(&s, &hold, AssetKind::Crypto, Some("ethereum"), "ETH");
+    buy(&s, &btc, dec!(1), dec!(100000));
+    let input = SwapInput {
+        from_asset_id: btc.id.clone(),
+        to_asset_id: eth.id.clone(),
+        from_quantity: dec!(0.5),
+        to_quantity: dec!(20),
+        unit_price: dec!(300000),
+        price_currency: "brl".into(),
+        date: Utc::now(),
+        note: Some("  ".into()),
+    };
+    let legs = swap(&mut s, input.clone()).unwrap();
+    assert_eq!(legs[0].tx_type, TxType::Sell);
+    assert_eq!(legs[1].tx_type, TxType::Buy);
+    assert!(legs
+        .iter()
+        .all(|l| l.origin == Some(TxOrigin::Swap) && l.note.is_none()));
+    assert_eq!(legs[0].swap_id, legs[1].swap_id);
+    assert_eq!(legs[1].price_currency, "BRL");
+    let src = position(&s, &btc.id).unwrap();
+    assert_eq!(src.quantity, dec!(0.5));
+    // 0,5 × (300.000 − 100.000)
+    assert_eq!(src.realized_pnl, dec!(100000));
+    let dst = position(&s, &eth.id).unwrap();
+    assert_eq!(dst.quantity, dec!(20));
+    // R$ 150.000 given up for 20 ETH.
+    assert_eq!(dst.avg_cost, dec!(7500));
+    assert_eq!(dst.own_quantity, dec!(20));
+
+    // Deleting one leg deletes both.
+    delete_transaction(&mut s, &legs[1].id).unwrap();
+    assert!(s.transactions_of(&eth.id).unwrap().is_empty());
+    assert_eq!(position(&s, &btc.id).unwrap().quantity, dec!(1));
+
+    let mut same = input.clone();
+    same.to_asset_id = btc.id.clone();
+    assert!(swap(&mut s, same).is_err());
+    let mut too_much = input.clone();
+    too_much.from_quantity = dec!(2);
+    assert!(swap(&mut s, too_much).is_err());
+    let mut no_price = input;
+    no_price.unit_price = dec!(0);
+    assert!(swap(&mut s, no_price).is_err());
+}
+
+#[test]
+fn swap_of_a_leveraged_position_stays_leveraged() {
+    let (mut s, w) = setup();
+    let btc = asset(&s, &w, AssetKind::Crypto, Some("bitcoin"), "BTC");
+    let usdc = asset(&s, &w, AssetKind::Crypto, Some("usd-coin"), "USDC");
+    s.upsert_transaction(&Transaction {
+        id: new_id(),
+        asset_id: btc.id.clone(),
+        tx_type: TxType::Buy,
+        quantity: dec!(1),
+        unit_price: Some(dec!(100000)),
+        price_source: PriceSource::User,
+        price_currency: "BRL".into(),
+        fee: Decimal::ZERO,
+        fee_currency: None,
+        funding_source: FundingSource::Leverage,
+        borrow_round_id: None,
+        transfer_id: None,
+        swap_id: None,
+        origin: None,
+        defi_event_id: None,
+        date: Utc::now() - Duration::days(1),
+        note: None,
+    })
+    .unwrap();
+    let legs = swap(
+        &mut s,
+        SwapInput {
+            from_asset_id: btc.id.clone(),
+            to_asset_id: usdc.id.clone(),
+            from_quantity: dec!(1),
+            to_quantity: dec!(20000),
+            unit_price: dec!(100000),
+            price_currency: "BRL".into(),
+            date: Utc::now(),
+            note: None,
+        },
+    )
+    .unwrap();
+    assert_eq!(legs[1].funding_source, FundingSource::Leverage);
 }
 
 #[test]
@@ -509,6 +612,7 @@ fn performance_500_positions_10k_transactions() {
                 funding_source: FundingSource::Own,
                 borrow_round_id: None,
                 transfer_id: None,
+                swap_id: None,
                 origin: None,
                 defi_event_id: None,
                 date: Utc::now() - Duration::minutes(10_000 - n as i64),
@@ -815,7 +919,11 @@ fn ignored_events_leave_the_history() {
         .unwrap();
     assert_eq!(wbtc.computed, dec!(0.07), "only the kept supply counts");
     assert!(wbtc.difference.is_zero());
-    assert_eq!(s.merge_synced_events(std::slice::from_ref(&old_supply)).unwrap(), 0);
+    assert_eq!(
+        s.merge_synced_events(std::slice::from_ref(&old_supply))
+            .unwrap(),
+        0
+    );
     assert!(s.defi_event(&old_supply.id).unwrap().ignored);
 
     // Restoring brings them back.

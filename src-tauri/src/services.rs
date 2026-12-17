@@ -334,6 +334,13 @@ pub async fn save_transaction(ctx: &Ctx, input: TransactionInput) -> CmdResult<T
         Some(id) => Some(store.transaction(id)?),
         None => None,
     };
+    // A swap's two legs must stay consistent: change one by deleting the swap and redoing it.
+    if existing.as_ref().is_some_and(|e| e.swap_id.is_some()) {
+        return Err(CmdError::new(
+            "tx.swap_not_editable",
+            "a swap leg cannot be edited; delete the swap and record it again",
+        ));
+    }
     // Editing an estimated buy without touching the price keeps it "estimated".
     if input.price_source == Some(PriceSource::MarketEstimate)
         && existing
@@ -355,6 +362,7 @@ pub async fn save_transaction(ctx: &Ctx, input: TransactionInput) -> CmdResult<T
         funding_source: input.funding_source,
         borrow_round_id: input.borrow_round_id,
         transfer_id: existing.as_ref().and_then(|e| e.transfer_id.clone()),
+        swap_id: existing.as_ref().and_then(|e| e.swap_id.clone()),
         origin: existing
             .as_ref()
             .and_then(|e| e.origin)
@@ -411,6 +419,7 @@ pub fn transfer(store: &mut Store, input: TransferInput) -> CmdResult<Vec<Transa
         funding_source: FundingSource::Own,
         borrow_round_id: None,
         transfer_id: Some(transfer_id.clone()),
+        swap_id: None,
         origin: Some(TxOrigin::Manual),
         defi_event_id: None,
         date: input.date,
@@ -428,17 +437,122 @@ pub fn transfer(store: &mut Store, input: TransferInput) -> CmdResult<Vec<Transa
     Ok(vec![out, inn])
 }
 
+/// Swap between two assets (same or different wallets), recorded at market value: the source is
+/// sold at `unit_price` (realizing its P&L) and the destination is bought for the same total, so
+/// its cost is the value given up. Both legs share a `swap_id` and are deleted together.
+pub fn swap(store: &mut Store, input: SwapInput) -> CmdResult<Vec<Transaction>> {
+    let from = store.asset(&input.from_asset_id)?;
+    let to = store.asset(&input.to_asset_id)?;
+    if from.id == to.id {
+        return Err(CmdError::new(
+            "tx.swap_same_asset",
+            "source and destination are the same asset",
+        ));
+    }
+    if input.to_quantity <= Decimal::ZERO {
+        return Err(CoreError::validation("toQuantity", "tx.quantity_positive").into());
+    }
+    if input.unit_price <= Decimal::ZERO {
+        return Err(CoreError::validation("unitPrice", "tx.swap_price_positive").into());
+    }
+    let currency = input.price_currency.to_uppercase();
+    let fx = store.fx()?;
+    let pos = compute_position(
+        &store.transactions_of(&from.id)?,
+        &from.symbol,
+        &currency,
+        &fx,
+    );
+    if input.from_quantity > pos.quantity {
+        return Err(CoreError::validation("quantity", "tx.insufficient_quantity").into());
+    }
+    let value = input.from_quantity * input.unit_price;
+    // Swapping a position bought only with borrowed money keeps the destination as leverage.
+    let funding = if pos.own_quantity.is_zero() && pos.leverage_quantity > Decimal::ZERO {
+        FundingSource::Leverage
+    } else {
+        FundingSource::Own
+    };
+    let swap_id = new_id();
+    let leg =
+        |asset_id: &str, kind: TxType, quantity: Decimal, unit: Decimal, funding| Transaction {
+            id: new_id(),
+            asset_id: asset_id.into(),
+            tx_type: kind,
+            quantity,
+            unit_price: Some(unit),
+            price_source: PriceSource::User,
+            price_currency: currency.clone(),
+            fee: Decimal::ZERO,
+            fee_currency: None,
+            funding_source: funding,
+            borrow_round_id: None,
+            transfer_id: None,
+            swap_id: Some(swap_id.clone()),
+            origin: Some(TxOrigin::Swap),
+            defi_event_id: None,
+            date: input.date,
+            note: input.note.clone().filter(|n| !n.trim().is_empty()),
+        };
+    let sell = leg(
+        &from.id,
+        TxType::Sell,
+        input.from_quantity,
+        input.unit_price,
+        FundingSource::Own,
+    );
+    let buy_unit = (value / input.to_quantity).round_dp(12);
+    let buy = leg(&to.id, TxType::Buy, input.to_quantity, buy_unit, funding);
+    sell.validate()?;
+    buy.validate()?;
+    store.atomic(|s| {
+        s.upsert_transaction(&sell)?;
+        s.upsert_transaction(&buy)?;
+        Ok(())
+    })?;
+    Ok(vec![sell, buy])
+}
+
+/// Price of an asset in `currency` at `date` (history for past dates), used to suggest the
+/// conversion of a swap. Works for an existing asset or for a catalog coin / fiat not added yet.
+pub async fn price_quote(ctx: &Ctx, q: PriceQuery) -> CmdResult<Option<Decimal>> {
+    let asset = match &q.asset_id {
+        Some(id) => ctx.store().asset(id)?,
+        None => {
+            let symbol = q.symbol.clone().unwrap_or_default().to_uppercase();
+            Asset {
+                id: String::new(),
+                wallet_id: String::new(),
+                kind: q.kind.unwrap_or_default(),
+                coin_id: q.coin_id.clone(),
+                name: symbol.clone(),
+                symbol,
+                image: None,
+                manual_price: None,
+                manual_price_currency: None,
+            }
+        }
+    };
+    Ok(estimate_price(ctx, &asset, &q.currency.to_uppercase(), q.date).await)
+}
+
 pub fn delete_transaction(store: &mut Store, id: &str) -> CmdResult<()> {
     let t = store.transaction(id)?;
-    // Deleting one leg of a transfer deletes both.
-    let linked: Vec<String> = match &t.transfer_id {
-        Some(tid) => store
+    // Deleting one leg of a transfer or of a swap deletes both.
+    let linked: Vec<String> = match (&t.transfer_id, &t.swap_id) {
+        (Some(tid), _) => store
             .transactions()?
             .into_iter()
             .filter(|x| x.transfer_id.as_deref() == Some(tid))
             .map(|x| x.id)
             .collect(),
-        None => vec![t.id.clone()],
+        (None, Some(sid)) => store
+            .transactions()?
+            .into_iter()
+            .filter(|x| x.swap_id.as_deref() == Some(sid))
+            .map(|x| x.id)
+            .collect(),
+        (None, None) => vec![t.id.clone()],
     };
     store.atomic(|s| {
         for l in &linked {
@@ -779,6 +893,7 @@ pub fn apply_rebalance(store: &mut Store, wallet_id: &str) -> CmdResult<Vec<Tran
         funding_source: FundingSource::Own,
         borrow_round_id: None,
         transfer_id: None,
+        swap_id: None,
         origin: Some(TxOrigin::Rebalance),
         defi_event_id: None,
         date: now,
@@ -1556,6 +1671,7 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
             funding_source: FundingSource::Own,
             borrow_round_id: None,
             transfer_id: None,
+            swap_id: None,
             origin: Some(TxOrigin::AaveSupply),
             defi_event_id: Some(e.id.clone()),
             date: e.date,
@@ -1636,6 +1752,7 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
                 funding_source: FundingSource::Own,
                 borrow_round_id: None,
                 transfer_id: None,
+                swap_id: None,
                 origin: Some(origin),
                 defi_event_id: Some(e.id.clone()),
                 date: e.date,

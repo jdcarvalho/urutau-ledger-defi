@@ -276,6 +276,9 @@
         "transferId": {
           "$ref": "#/$defs/optString"
         },
+        "swapId": {
+          "$ref": "#/$defs/optString"
+        },
         "origin": {
           "enum": [
             "manual",
@@ -283,6 +286,7 @@
             "capital_recovered",
             "realized_profit",
             "aave_supply",
+            "swap",
             null
           ]
         },

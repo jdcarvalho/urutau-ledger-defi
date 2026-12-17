@@ -100,6 +100,39 @@ pub struct TransferInput {
     pub note: Option<String>,
 }
 
+/// Swap of one asset for another, possibly in another wallet. Recorded as a sell of the source
+/// at `unit_price` and a buy of the destination for the same total value.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SwapInput {
+    pub from_asset_id: Id,
+    pub to_asset_id: Id,
+    #[ts(type = "string")]
+    pub from_quantity: Decimal,
+    #[ts(type = "string")]
+    pub to_quantity: Decimal,
+    /// Unit price of the source asset in `price_currency`; sets the value of the swap.
+    #[ts(type = "string")]
+    pub unit_price: Decimal,
+    pub price_currency: String,
+    pub date: DateTime<Utc>,
+    pub note: Option<String>,
+}
+
+/// Price of an asset (existing, or a catalog coin / fiat not added yet) at a date.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PriceQuery {
+    pub asset_id: Option<Id>,
+    pub kind: Option<AssetKind>,
+    pub coin_id: Option<String>,
+    pub symbol: Option<String>,
+    pub currency: String,
+    pub date: DateTime<Utc>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
