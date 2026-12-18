@@ -1132,6 +1132,8 @@ pub async fn save_defi_account(ctx: &Ctx, input: DefiAccountInput) -> CmdResult<
             Some(e) => e.history_start,
             None => input.skip_past_history.then(Utc::now),
         },
+        target_leverage: existing.as_ref().and_then(|e| e.target_leverage),
+        reserve_usd: existing.as_ref().and_then(|e| e.reserve_usd),
     };
     let stale = if reset {
         generated_txs(&store, &acc.id)?
@@ -1147,6 +1149,33 @@ pub async fn save_defi_account(ctx: &Ctx, input: DefiAccountInput) -> CmdResult<
         }
         s.upsert_defi_account(&acc)
     })?;
+    Ok(acc)
+}
+
+/// Highest target leverage accepted: past it the health factor sits too close to 1 to be useful.
+const MAX_TARGET_LEVERAGE: i64 = 20;
+
+/// Saves the leverage plan of an Aave account (target leverage and stablecoin reserve).
+pub fn set_defi_leverage_plan(
+    store: &Store,
+    input: DefiLeveragePlanInput,
+) -> CmdResult<DefiAccount> {
+    if input
+        .target_leverage
+        .is_some_and(|l| l <= Decimal::ONE || l > Decimal::from(MAX_TARGET_LEVERAGE))
+    {
+        return Err(CoreError::validation("targetLeverage", "defi.target_leverage_range").into());
+    }
+    if input.reserve_usd.is_some_and(|r| r.is_sign_negative()) {
+        return Err(CoreError::validation("reserveUsd", "defi.reserve_negative").into());
+    }
+    let mut acc = store.defi_account(&input.account_id)?;
+    acc.target_leverage = input.target_leverage.map(|l| l.normalize());
+    acc.reserve_usd = input
+        .reserve_usd
+        .filter(|r| !r.is_zero())
+        .map(|r| r.normalize());
+    store.upsert_defi_account(&acc)?;
     Ok(acc)
 }
 

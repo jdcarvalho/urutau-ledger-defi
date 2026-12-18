@@ -370,6 +370,28 @@
             }
           ]
         },
+        "targetLeverage": {
+          "description": "Leverage aimed for (collateral ÷ own equity).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonNegativeDecimal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reserveUsd": {
+          "description": "Stablecoins kept outside the position to repay debt, in USD.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonNegativeDecimal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "events": {
           "type": "array",
           "items": {

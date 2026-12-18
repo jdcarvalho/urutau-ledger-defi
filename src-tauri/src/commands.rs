@@ -533,6 +533,17 @@ pub async fn save_defi_account(
 }
 
 #[tauri::command]
+pub fn set_defi_leverage_plan(
+    app: AppHandle,
+    ctx: State<'_, Ctx>,
+    input: DefiLeveragePlanInput,
+) -> CmdResult<DefiAccount> {
+    let a = svc::set_defi_leverage_plan(&ctx.store(), input)?;
+    changed(&app);
+    Ok(a)
+}
+
+#[tauri::command]
 pub async fn probe_defi_account(
     ctx: State<'_, Ctx>,
     address: String,

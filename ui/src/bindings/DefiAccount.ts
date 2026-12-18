@@ -21,4 +21,13 @@ lastSyncedBlock: Record<string, number>, lastSyncedAt: string | null,
  * Cutoff: history before this instant is not read. Set when the account was added with the
  * position empty and the user chose not to classify the earlier transactions.
  */
-historyStart: string | null, };
+historyStart: string | null, 
+/**
+ * Leverage the user aims for (collateral ÷ own equity), e.g. 2.5. The position screen tells
+ * how much debt to repay to get back to it.
+ */
+targetLeverage: string | null, 
+/**
+ * Stablecoins kept outside the position to repay debt when the price falls, in USD.
+ */
+reserveUsd: string | null, };

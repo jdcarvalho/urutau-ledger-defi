@@ -267,6 +267,19 @@ pub struct DefiAccountInput {
     pub skip_past_history: bool,
 }
 
+/// Leverage plan of an Aave account: the leverage aimed for and the stablecoin reserve kept
+/// outside the position to repay debt. `None` clears a value.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct DefiLeveragePlanInput {
+    pub account_id: Id,
+    #[ts(type = "string | null")]
+    pub target_leverage: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub reserve_usd: Option<Decimal>,
+}
+
 /// What an address holds on one network before the account is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

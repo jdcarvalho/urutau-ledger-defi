@@ -16,6 +16,7 @@ import type { ChartPoint } from "../bindings/ChartPoint";
 import type { ClassifyInput } from "../bindings/ClassifyInput";
 import type { DefiAccount } from "../bindings/DefiAccount";
 import type { DefiAccountInput } from "../bindings/DefiAccountInput";
+import type { DefiLeveragePlanInput } from "../bindings/DefiLeveragePlanInput";
 import type { DefiProbe } from "../bindings/DefiProbe";
 import type { DefiEvent } from "../bindings/DefiEvent";
 import type { DefiPositionView } from "../bindings/DefiPositionView";
@@ -602,8 +603,9 @@ const handlers: Record<string, Handler> = {
     defiAccounts: db.defiAccounts,
     lastQuoteAt: db.lastQuoteAt,
     catalogSize: CATALOG.length,
-    newDeposits: db.defiEvents.filter((e) => !e.reviewed && !e.ignored && (e.type === "supply" || e.type === "borrow"))
-      .length,
+    newDeposits: db.defiEvents.filter(
+      (e) => !e.reviewed && !e.ignored && (e.type === "supply" || e.type === "borrow"),
+    ).length,
     appVersion: "1.1.1-mock",
     appCommit: "mock",
     appBuildDate: new Date().toISOString(),
@@ -729,7 +731,9 @@ const handlers: Record<string, Handler> = {
   delete_transaction: ({ id }) => {
     const t = db.transactions.find((x) => x.id === id);
     const linked = (x: Transaction) =>
-      x.id === id || (!!t?.transferId && x.transferId === t.transferId) || (!!t?.swapId && x.swapId === t.swapId);
+      x.id === id ||
+      (!!t?.transferId && x.transferId === t.transferId) ||
+      (!!t?.swapId && x.swapId === t.swapId);
     db.transactions = db.transactions.filter((x) => !linked(x));
   },
   swap: ({ input }) => {
@@ -749,9 +753,21 @@ const handlers: Record<string, Handler> = {
       date: i.date,
       note: i.note?.trim() ? i.note : null,
     };
-    const sell = newTx({ ...common, assetId: from.id, type: "sell", quantity: i.fromQuantity, unitPrice: i.unitPrice });
+    const sell = newTx({
+      ...common,
+      assetId: from.id,
+      type: "sell",
+      quantity: i.fromQuantity,
+      unitPrice: i.unitPrice,
+    });
     const value = D.mul(i.fromQuantity, i.unitPrice);
-    const buy = newTx({ ...common, assetId: to.id, type: "buy", quantity: i.toQuantity, unitPrice: D.div(value, i.toQuantity) });
+    const buy = newTx({
+      ...common,
+      assetId: to.id,
+      type: "buy",
+      quantity: i.toQuantity,
+      unitPrice: D.div(value, i.toQuantity),
+    });
     db.transactions.push(sell, buy);
     return [sell, buy];
   },
@@ -1112,7 +1128,8 @@ const handlers: Record<string, Handler> = {
       prev.lastSyncedAt = null;
       prev.historyStart = null;
     }
-    const kept = prev && prev.address.toLowerCase() === resolved.toLowerCase() && prev.chains[0] === i.chains[0];
+    const kept =
+      prev && prev.address.toLowerCase() === resolved.toLowerCase() && prev.chains[0] === i.chains[0];
     const acc: DefiAccount = {
       id: i.id ?? nextId("d"),
       protocol: "aave-v3",
@@ -1124,6 +1141,8 @@ const handlers: Record<string, Handler> = {
       lastSyncedBlock: {},
       lastSyncedAt: null,
       historyStart: kept ? prev.historyStart : i.skipPastHistory ? new Date().toISOString() : null,
+      targetLeverage: prev?.targetLeverage ?? null,
+      reserveUsd: prev?.reserveUsd ?? null,
     };
     const idx = db.defiAccounts.findIndex((a) => a.id === acc.id);
     if (idx >= 0)
@@ -1169,6 +1188,16 @@ const handlers: Record<string, Handler> = {
     return r;
   },
   get_defi_position: ({ accountId }) => defiView(accountId as string),
+  set_defi_leverage_plan: ({ input }): DefiAccount => {
+    const i = input as DefiLeveragePlanInput;
+    if (i.targetLeverage !== null && (D.cmp(i.targetLeverage, "1") <= 0 || D.cmp(i.targetLeverage, "20") > 0))
+      fail("defi.target_leverage_range", "targetLeverage");
+    if (i.reserveUsd !== null && D.sign(i.reserveUsd) < 0) fail("defi.reserve_negative", "reserveUsd");
+    const acc = db.defiAccounts.find((a) => a.id === i.accountId) ?? fail("not_found");
+    acc.targetLeverage = i.targetLeverage;
+    acc.reserveUsd = i.reserveUsd !== null && D.sign(i.reserveUsd) > 0 ? i.reserveUsd : null;
+    return { ...acc };
+  },
   classify_event: ({ input }): DefiEvent => {
     const i = input as ClassifyInput;
     const e = db.defiEvents.find((x) => x.id === i.eventId) ?? fail("not_found");
