@@ -746,7 +746,7 @@ const ptBR = {
     csvName: "urutau-imposto-de-renda-{{year}}.csv",
     exported: "Relatório exportado.",
     disclaimer:
-      "Estimativa para conferência: não substitui um contador. Custo médio somando as carteiras do mesmo regime, valores em reais na data de cada operação (PTAX do Banco Central para outras moedas). Regras levantadas em {{date}}.",
+      "Estimativa para conferência: não substitui um contador. Custo médio somando as carteiras do mesmo regime, valores em reais na data de cada operação (PTAX de venda do Banco Central para outras moedas). Regras levantadas em {{date}}.",
     loading: "Calculando o relatório…",
     empty: "Nenhuma operação com cripto até o fim de {{year}}.",
     regime: "Regime fiscal",
@@ -833,6 +833,10 @@ const ptBR = {
       "Juros recebidos sobre o que você depositou, pelo valor do dia. Esse valor vira o custo de aquisição das moedas recebidas.",
     incomeTotal: "Total no ano",
     value: "Valor",
+    decripto: "DeCripto",
+    decriptoDue: "Entregar até {{date}}",
+    decriptoHint:
+      "DeCripto (IN RFB 2.291/2025): desde julho de 2026, quem opera em exchange no exterior, na Aave ou em autocustódia entrega a declaração no mês em que essas operações somam mais de R$ 35 mil, até o último dia útil do mês seguinte (sem contar feriados). Valores pela PTAX de venda do dia (art. 11).",
     aaveNote:
       "Aave: depositar e retirar garantia não é venda, só move o custo (DeCripto: “depósito” e “devolução de garantias”). Liquidação entra como venda; juros, como rendimento. A conta Aave conta como autocustódia.",
   },

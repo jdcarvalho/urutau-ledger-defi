@@ -29,6 +29,31 @@ pub const MONTHLY_EXEMPTION_BRL: i64 = 35_000;
 pub const MANDATORY_HOLDING_BRL: i64 = 5_000;
 /// Date of the survey of rules the report follows (shown in the report).
 pub const RULES_DATE: &str = "2026-12-19";
+/// Individuals report their operations through a foreign exchange, a decentralized platform or
+/// without an intermediary when a month adds up to more than this (IN RFB 2,291/2025, art. 5º,
+/// § 3º).
+pub const DECRIPTO_MONTHLY_BRL: i64 = 35_000;
+
+/// First day the monthly DeCripto applies to individuals (IN RFB 2,291/2025, art. 19, II).
+pub fn decripto_start() -> NaiveDate {
+    NaiveDate::from_ymd_opt(2026, 7, 1).expect("valid date")
+}
+
+/// Last business day (Monday to Friday) of the month after `year`/`month`: the DeCripto
+/// deadline (art. 12, I). National holidays are not taken into account.
+pub fn decripto_deadline(year: i32, month: u32) -> NaiveDate {
+    let (y, m) = if month == 12 {
+        (year + 1, 1)
+    } else {
+        (year, month + 1)
+    };
+    let (ny, nm) = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
+    let mut d = NaiveDate::from_ymd_opt(ny, nm, 1).expect("valid date") - Duration::days(1);
+    while matches!(d.weekday(), chrono::Weekday::Sat | chrono::Weekday::Sun) {
+        d -= Duration::days(1);
+    }
+    d
+}
 /// How many days back a missing exchange rate may be taken from (weekends and holidays).
 pub const RATE_LOOKBACK_DAYS: i64 = 10;
 
@@ -43,8 +68,8 @@ pub enum TaxTreatment {
     Foreign,
 }
 
-/// Which side of the PTAX quote converts a value: acquisitions use the selling rate, disposals
-/// the buying rate (IN SRF 118/2000).
+/// Why a value is converted. Both use the PTAX closing **selling** rate of the day, as IN RFB
+/// 2,291/2025 (art. 11) requires for crypto values; kept apart in case the tax rules diverge.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RateSide {
     Acquisition,
@@ -87,10 +112,8 @@ impl RateTable {
         if (day - *d).num_days() > RATE_LOOKBACK_DAYS {
             return None;
         }
-        Some(match side {
-            RateSide::Acquisition => *sell,
-            RateSide::Disposal => *buy,
-        })
+        let _ = (side, buy);
+        Some(*sell)
     }
 }
 
@@ -143,6 +166,12 @@ pub fn needed_rates(input: &TaxInput) -> BTreeMap<String, BTreeSet<NaiveDate>> {
             let e = out.entry(symbol.clone()).or_default();
             e.insert(year_end(year - 1));
             e.insert(end);
+        }
+    }
+    for (date, _) in &defi.loan_ops {
+        let day = brazil_day(*date);
+        if day <= end {
+            out.entry("USD".into()).or_default().insert(day);
         }
     }
     for t in input.transactions.iter().chain(defi.transactions.iter()) {
@@ -359,6 +388,13 @@ pub struct TaxMonth {
     pub foreign_sales: Decimal,
     #[ts(type = "string")]
     pub foreign_gain: Decimal,
+    /// Value of the month's operations through a foreign exchange, a decentralized platform
+    /// (Aave) or self-custody: what counts for the DeCripto limit.
+    #[ts(type = "string")]
+    pub decripto_value: Decimal,
+    /// More than R$ 35 thousand from July 2026 on: the DeCripto is due.
+    pub decripto_required: bool,
+    pub decripto_deadline: Option<NaiveDate>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
@@ -458,6 +494,8 @@ struct DefiLedger {
     income: HashSet<Id>,
     /// (account label, symbol) → [(date, signed amount)]
     debt_moves: BTreeMap<(String, String), DebtMoves>,
+    /// Loans taken and paid back: operations for the DeCripto, in USD at the date.
+    loan_ops: Vec<(DateTime<Utc>, Decimal)>,
 }
 
 /// Signed changes of a debt over time.
@@ -478,6 +516,7 @@ fn defi_ledger(input: &TaxInput) -> DefiLedger {
         liquidations: HashSet::new(),
         income: HashSet::new(),
         debt_moves: BTreeMap::new(),
+        loan_ops: vec![],
     };
     let ledger_ids: HashSet<&str> = input.transactions.iter().map(|t| t.id.as_str()).collect();
     let accounts: HashMap<&str, &DefiAccount> = input
@@ -619,6 +658,12 @@ fn defi_ledger(input: &TaxInput) -> DefiLedger {
                 }
             }
             DefiEventType::Borrow | DefiEventType::Repay => {
+                let usd = e
+                    .value_usd_at_date
+                    .or_else(|| (stablecoin_peg(&symbol) == Some("USD")).then_some(e.amount.abs()));
+                if let Some(v) = usd {
+                    l.loan_ops.push((e.date, v));
+                }
                 let sign = if e.event_type == DefiEventType::Borrow {
                     Decimal::ONE
                 } else {
@@ -1065,8 +1110,62 @@ pub fn report(input: &TaxInput, rates: &dyn BrlRates) -> TaxReportBr {
             over_exemption: false,
             foreign_sales: Decimal::ZERO,
             foreign_gain: Decimal::ZERO,
+            decripto_value: Decimal::ZERO,
+            decripto_required: false,
+            decripto_deadline: None,
         })
         .collect();
+    // DeCripto: operations in wallets outside Brazilian exchanges. A transfer between two such
+    // wallets counts once (its outgoing leg).
+    let reportable = |wallet_id: &str| {
+        matches!(
+            wallets.get(wallet_id).map(|w| w.tax_regime),
+            Some(TaxRegime::ExchangeForeign | TaxRegime::SelfCustody)
+        )
+    };
+    let start = decripto_start().max(year_end(input.year - 1) + Duration::days(1));
+    for t in &txs {
+        let day = brazil_day(t.date);
+        if day < start || day > end {
+            continue;
+        }
+        let wallet_id = assets[t.asset_id.as_str()].wallet_id.as_str();
+        if !reportable(wallet_id) {
+            continue;
+        }
+        if t.tx_type == TxType::TransferIn {
+            let other_side_counts = t
+                .transfer_id
+                .as_deref()
+                .and_then(|id| legs.get(id))
+                .is_some_and(|pair| {
+                    pair.iter().any(|x| {
+                        x.tx_type == TxType::TransferOut
+                            && reportable(assets[x.asset_id.as_str()].wallet_id.as_str())
+                    })
+                });
+            if other_side_counts {
+                continue;
+            }
+        }
+        if let Some(p) = t.unit_price {
+            let v = t.quantity.abs() * ctx.convert(p, &t.price_currency, day, RateSide::Disposal);
+            months[day.month0() as usize].decripto_value += v;
+        }
+    }
+    for (date, usd) in &defi.loan_ops {
+        let day = brazil_day(*date);
+        if day >= start && day <= end {
+            let v = ctx.convert(*usd, "USD", day, RateSide::Disposal);
+            months[day.month0() as usize].decripto_value += v;
+        }
+    }
+    for m in &mut months {
+        if m.decripto_value > Decimal::from(DECRIPTO_MONTHLY_BRL) {
+            m.decripto_required = true;
+            m.decripto_deadline = Some(decripto_deadline(input.year, m.month));
+        }
+    }
     let mut foreign_year_gain = Decimal::ZERO;
     for d in &disposals {
         let m = &mut months[d.date.month0() as usize];
@@ -1508,7 +1607,8 @@ mod tests {
         t.add_coin_usd("BTC", fri, dec!(90000));
         let sun = NaiveDate::from_ymd_opt(2025, 12, 7).unwrap();
         assert_eq!(t.brl("usd", sun, RateSide::Acquisition), Some(dec!(5.3405)));
-        assert_eq!(t.brl("USDC", sun, RateSide::Disposal), Some(dec!(5.3399)));
+        // IN RFB 2,291/2025, art. 11: always the selling rate.
+        assert_eq!(t.brl("USDC", sun, RateSide::Disposal), Some(dec!(5.3405)));
         assert_eq!(t.brl("BRZ", sun, RateSide::Disposal), Some(Decimal::ONE));
         assert_eq!(
             t.brl("BTC", sun, RateSide::Acquisition),
@@ -1736,6 +1836,66 @@ mod tests {
         assert_eq!(r.debts[0].quantity, dec!(4000));
         assert_eq!(r.holdings[0].wallets, vec!["Aave V3 · Main"]);
         assert_eq!(r.holdings[0].regime, TaxRegime::SelfCustody);
+    }
+
+    #[test]
+    fn decripto_is_due_above_35_thousand_a_month_outside_brazilian_exchanges() {
+        let br = wallet("BR", TaxRegime::ExchangeBr);
+        let fx = wallet("Foreign", TaxRegime::ExchangeForeign);
+        let a = asset(&br, "BTC", "bitcoin");
+        let b = asset(&fx, "BTC", "bitcoin");
+        let txs = vec![
+            // Before July 2026: no DeCripto for individuals yet.
+            tx(
+                &b,
+                TxType::Buy,
+                dec!(1),
+                Some(dec!(50000)),
+                "BRL",
+                (2026, 6, 10),
+            ),
+            // Brazilian exchange: the exchange reports, not the user.
+            tx(
+                &a,
+                TxType::Buy,
+                dec!(1),
+                Some(dec!(90000)),
+                "BRL",
+                (2026, 7, 10),
+            ),
+            tx(
+                &b,
+                TxType::Sell,
+                dec!(0.5),
+                Some(dec!(60000)),
+                "BRL",
+                (2026, 8, 3),
+            ),
+            tx(
+                &b,
+                TxType::Sell,
+                dec!(0.5),
+                Some(dec!(80000)),
+                "BRL",
+                (2026, 9, 3),
+            ),
+        ];
+        let r = run(&[br, fx], &[a, b], &txs, 2026);
+        assert!(!r.months[5].decripto_required);
+        assert!(!r.months[6].decripto_required);
+        assert_eq!(r.months[7].decripto_value, dec!(30000));
+        assert!(!r.months[7].decripto_required);
+        assert_eq!(r.months[8].decripto_value, dec!(40000));
+        assert!(r.months[8].decripto_required);
+        // September 2026 → last business day of October 2026 (Friday the 30th).
+        assert_eq!(
+            r.months[8].decripto_deadline,
+            NaiveDate::from_ymd_opt(2026, 10, 30)
+        );
+        assert_eq!(
+            decripto_deadline(2026, 12),
+            NaiveDate::from_ymd_opt(2027, 1, 29).unwrap()
+        );
     }
 
     #[test]

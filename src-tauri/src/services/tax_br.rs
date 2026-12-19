@@ -186,6 +186,8 @@ pub fn to_csv(r: &TaxReportBr) -> String {
         ),
         "Vendas no exterior (R$)".into(),
         "Ganho no exterior (R$)".into(),
+        "Operações DeCripto (R$)".into(),
+        "Entregar DeCripto até".into(),
     ]);
     for m in &r.months {
         line(&[
@@ -195,6 +197,10 @@ pub fn to_csv(r: &TaxReportBr) -> String {
             if m.over_exemption { "Sim" } else { "Não" }.into(),
             money(m.foreign_sales),
             money(m.foreign_gain),
+            money(m.decripto_value),
+            m.decripto_deadline
+                .map(|d| d.format("%d/%m/%Y").to_string())
+                .unwrap_or_default(),
         ]);
     }
     line(&[
@@ -397,6 +403,9 @@ mod tests {
                     over_exemption: false,
                     foreign_sales: Decimal::ZERO,
                     foreign_gain: Decimal::ZERO,
+                    decripto_value: Decimal::ZERO,
+                    decripto_required: false,
+                    decripto_deadline: None,
                 })
                 .collect(),
             disposals: vec![],
@@ -412,7 +421,7 @@ mod tests {
         assert!(csv.contains(
             "01;BTC;Bitcoin;Autocustódia;Cold;0;0,00;0,5;150.000,00;Sim;\"0,5 BTC; texto\""
         ));
-        assert!(csv.contains("Dezembro;0,00;0,00;Não;0,00;0,00"));
+        assert!(csv.contains("Dezembro;0,00;0,00;Não;0,00;0,00;0,00;"));
     }
 
     #[test]

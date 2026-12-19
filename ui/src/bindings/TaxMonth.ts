@@ -4,4 +4,13 @@ export type TaxMonth = { month: number, nationalSales: string, nationalGain: str
 /**
  * National sales above R$ 35 thousand: the month's gain is taxable.
  */
-overExemption: boolean, foreignSales: string, foreignGain: string, };
+overExemption: boolean, foreignSales: string, foreignGain: string, 
+/**
+ * Value of the month's operations through a foreign exchange, a decentralized platform
+ * (Aave) or self-custody: what counts for the DeCripto limit.
+ */
+decriptoValue: string, 
+/**
+ * More than R$ 35 thousand from July 2026 on: the DeCripto is due.
+ */
+decriptoRequired: boolean, decriptoDeadline: string | null, };

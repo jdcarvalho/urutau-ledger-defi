@@ -254,6 +254,7 @@ export function TaxReport() {
             <section className="card" aria-label={t("tax.monthsTitle")}>
               <h3 className="card-title">{t("tax.monthsTitle")}</h3>
               <p className="muted small">{t("tax.monthsHint")}</p>
+              <p className="muted small">{t("tax.decriptoHint")}</p>
               <div className="table-scroll">
                 <table className="mini">
                   <thead>
@@ -264,6 +265,7 @@ export function TaxReport() {
                       <th>{t("tax.status")}</th>
                       <th className="num">{t("tax.foreignSales")}</th>
                       <th className="num">{t("tax.foreignGain")}</th>
+                      <th>{t("tax.decripto")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -285,6 +287,17 @@ export function TaxReport() {
                           </td>
                           <td className="num">{brl(m.foreignSales)}</td>
                           <td className="num">{brl(m.foreignGain)}</td>
+                          <td>
+                            {m.decriptoDeadline ? (
+                              <span className="badge warn" title={brl(m.decriptoValue)}>
+                                {t("tax.decriptoDue", { date: f.date(m.decriptoDeadline, false) })}
+                              </span>
+                            ) : Number(m.decriptoValue) > 0 ? (
+                              <span className="muted small">{brl(m.decriptoValue)}</span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
                         </tr>
                       );
                     })}
@@ -295,6 +308,7 @@ export function TaxReport() {
                       <td className="num">
                         <strong>{brl(report.foreignYearGain)}</strong>
                       </td>
+                      <td />
                     </tr>
                   </tfoot>
                 </table>

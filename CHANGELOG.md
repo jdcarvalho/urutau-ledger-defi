@@ -24,11 +24,13 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   **monthly summary** of sales and swaps (national sales with the R$ 35 thousand limit; foreign
   gains under Law 14,754 added up for the year) and a list of entries to check first (missing or
   estimated prices, more sold than held, missing exchange rates). Values are converted on the
-  date of each operation with the Banco Central PTAX rate (only dates and currency codes are sent;
+  date of each operation with the Banco Central PTAX selling rate (IN RFB 2,291/2025, art. 11) (only dates and currency codes are sent;
   rates are cached). Self-custody follows the national rule by default (a setting can change it).
   **Aave accounts** count as self-custody: supplying and withdrawing collateral moves the cost
   without a sale (DeCripto “collateral deposit/return”), a liquidation is a sale, interest is
-  listed as income at the value of the day, and loans appear as debts on December 31. Export as
+  listed as income at the value of the day, and loans appear as debts on December 31. The monthly summary also flags the
+  months when the **DeCripto** is due (operations on foreign exchanges, Aave or self-custody above
+  R$ 35 thousand, from July 2026) with the deadline. Export as
   CSV for spreadsheets in Portuguese. It is an estimate to check with an accountant. The regime is
   kept in the export file (`taxRegime`).
 

@@ -748,7 +748,7 @@ const en: Shape<Messages> = {
     csvName: "urutau-income-tax-{{year}}.csv",
     exported: "Report exported.",
     disclaimer:
-      "An estimate to check: it does not replace an accountant. Average cost across wallets of the same regime, values in BRL on the date of each operation (Central Bank PTAX for other currencies). Rules surveyed on {{date}}.",
+      "An estimate to check: it does not replace an accountant. Average cost across wallets of the same regime, values in BRL on the date of each operation (Central Bank PTAX selling rate for other currencies). Rules surveyed on {{date}}.",
     loading: "Building the report…",
     empty: "No crypto operations up to the end of {{year}}.",
     regime: "Tax regime",
@@ -836,6 +836,10 @@ const en: Shape<Messages> = {
       "Interest received on what you supplied, at the value of the day. That value becomes the acquisition cost of the coins received.",
     incomeTotal: "Total for the year",
     value: "Value",
+    decripto: "DeCripto",
+    decriptoDue: "File by {{date}}",
+    decriptoHint:
+      "DeCripto (IN RFB 2,291/2025): since July 2026, whoever operates on a foreign exchange, on Aave or in self-custody files it for each month in which those operations add up to more than R$ 35 thousand, by the last business day of the next month (holidays not counted). Values at the day's PTAX selling rate (art. 11).",
     aaveNote:
       "Aave: supplying and withdrawing collateral is not a sale, it only moves the cost (DeCripto: “collateral deposit” and “collateral return”). A liquidation counts as a sale; interest, as income. The Aave account counts as self-custody.",
   },
