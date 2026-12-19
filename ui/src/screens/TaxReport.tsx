@@ -8,6 +8,7 @@ import type { TaxRegime } from "../bindings/TaxRegime";
 import type { TaxReportBr } from "../bindings/TaxReportBr";
 import type { Wallet } from "../bindings/Wallet";
 import { errorText } from "../errors";
+import { donationAddresses } from "../donations";
 import { pickCsvToSave } from "../files";
 import { useApp, useFmt } from "../store";
 
@@ -25,13 +26,20 @@ export function defaultTaxYear(now = new Date()): number {
 
 export function TaxReport() {
   const { t } = useTranslation();
-  const { state, settings, version, toast, run, reload, navigate } = useApp();
+  const { state, settings, version, toast, run, reload, navigate, openDialog } = useApp();
   const f = useFmt();
   const [year, setYear] = useState(defaultTaxYear);
   const [report, setReport] = useState<TaxReportBr | null>(null);
   const [loading, setLoading] = useState(true);
   const [regimes, setRegimes] = useState<Record<string, TaxRegime>>({});
   const [saving, setSaving] = useState(false);
+  const donateKey = `urutau.taxDonateDismissed.${year}`;
+  const [donateDismissed, setDonateDismissed] = useState(false);
+  useEffect(() => setDonateDismissed(localStorage.getItem(donateKey) === "1"), [donateKey]);
+  const dismissDonate = () => {
+    localStorage.setItem(donateKey, "1");
+    setDonateDismissed(true);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -57,7 +65,7 @@ export function TaxReport() {
   const wallets: Wallet[] = (state?.wallets ?? []).filter(
     (w) => !w.archived || unset.some((i) => i.walletId === w.id),
   );
-  const toClassify = wallets.filter((w) => w.taxRegime === "unset");
+  const toClassify = wallets.filter((w) => (w.taxRegime ?? "unset") === "unset");
 
   const saveRegimes = async () => {
     setSaving(true);
@@ -110,6 +118,7 @@ export function TaxReport() {
         <label className="field inline">
           <select
             className="input"
+            style={{ width: "auto" }}
             aria-label={t("tax.year")}
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
@@ -126,6 +135,20 @@ export function TaxReport() {
           {t("tax.exportCsv")}
         </button>
       </div>
+
+      {hasData && !donateDismissed && donationAddresses().length > 0 && (
+        <div className="callout donate-callout" role="note">
+          <span className="grow">
+            <strong>♥ {t("tax.donateTitle")}</strong> {t("tax.donateText")}
+          </span>
+          <button className="btn primary small" onClick={() => openDialog({ kind: "donate" })}>
+            {t("tax.donateButton")}
+          </button>
+          <button className="icon-btn" aria-label={t("tax.donateDismiss")} onClick={dismissDonate}>
+            ×
+          </button>
+        </div>
+      )}
 
       <p className="callout warn" role="note">
         {t("tax.disclaimer", { date: f.date(report?.rulesDate ?? null, false) })}

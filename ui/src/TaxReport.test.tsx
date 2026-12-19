@@ -9,6 +9,7 @@ vi.mock("./components/EChart", () => ({
 
 import App from "./App";
 import "./i18n";
+import { formatDate } from "./lib/format";
 import { resetMock } from "./mock/backend";
 import { defaultTaxYear, taxReportEnabled } from "./screens/TaxReport";
 import type { Settings } from "./bindings/Settings";
@@ -18,17 +19,21 @@ const flush = () => act(() => new Promise((r) => setTimeout(r, 30)));
 
 let host: HTMLDivElement;
 beforeAll(() => {
-  window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never;
+  window.matchMedia ??= (() => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as never;
 });
 afterEach(() => {
+  localStorage.clear();
   host?.remove();
   resetMock();
 });
 
 const byText = (text: string) =>
   Array.from(document.querySelectorAll("button, a")).find((b) => b.textContent?.includes(text)) as
-    | HTMLElement
-    | undefined;
+    HTMLElement | undefined;
 
 describe("income tax report", () => {
   it("is on by default for BRL and can be forced either way", () => {
@@ -37,6 +42,10 @@ describe("income tax report", () => {
     expect(taxReportEnabled({ ...s, baseCurrency: "USD" })).toBe(false);
     expect(taxReportEnabled({ ...s, baseCurrency: "USD", taxReport: true })).toBe(true);
     expect(taxReportEnabled({ ...s, taxReport: false })).toBe(false);
+  });
+
+  it("shows bare dates as calendar days", () => {
+    expect(formatDate("2026-12-19", "pt-BR", false)).toBe("19/12/2026");
   });
 
   it("prepares last year's report until May", () => {
@@ -58,6 +67,11 @@ describe("income tax report", () => {
     expect(main.textContent).toContain("Onde estão suas moedas?");
     expect(main.textContent).toContain("não substitui um contador");
     expect(main.textContent).toContain("Bens e Direitos em 31/12/");
+    // Donation nudge on top of the report, dismissible.
+    expect(main.textContent).toContain("O relatório te ajudou?");
+    const dismiss = main.querySelector('button[aria-label="Dispensar"]') as HTMLButtonElement;
+    await act(async () => dismiss.click());
+    expect(main.textContent).not.toContain("O relatório te ajudou?");
 
     const select = main.querySelector('select[aria-label="Regime fiscal de Binance"]') as HTMLSelectElement;
     await act(async () => {

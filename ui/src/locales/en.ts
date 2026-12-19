@@ -840,6 +840,11 @@ const en: Shape<Messages> = {
     decriptoDue: "File by {{date}}",
     decriptoHint:
       "DeCripto (IN RFB 2,291/2025): since July 2026, whoever operates on a foreign exchange, on Aave or in self-custody files it for each month in which those operations add up to more than R$ 35 thousand, by the last business day of the next month (holidays not counted). Values at the day's PTAX selling rate (art. 11).",
+    donateTitle: "Did the report help?",
+    donateText:
+      "Urutau is free, ad-free and kept alive by donations. If it saved you hours of spreadsheets (or an accountant's bill), consider supporting the project.",
+    donateButton: "Support Urutau",
+    donateDismiss: "Dismiss",
     aaveNote:
       "Aave: supplying and withdrawing collateral is not a sale, it only moves the cost (DeCripto: “collateral deposit” and “collateral return”). A liquidation counts as a sale; interest, as income. The Aave account counts as self-custody.",
   },

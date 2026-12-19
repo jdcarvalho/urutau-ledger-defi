@@ -1912,3 +1912,9 @@ table.cmc-tokens .warn-text {
   border-top: 1px solid var(--border);
   font-weight: 600;
 }
+.donate-callout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}

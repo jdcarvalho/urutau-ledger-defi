@@ -53,7 +53,7 @@ pub struct Wallet {
     #[serde(default)]
     pub btc_mission: Option<BtcMission>,
     /// Where the coins are held, for the Brazilian income tax report.
-    #[serde(default, skip_serializing_if = "TaxRegime::is_unset")]
+    #[serde(default)]
     pub tax_regime: TaxRegime,
 }
 

@@ -837,6 +837,11 @@ const ptBR = {
     decriptoDue: "Entregar até {{date}}",
     decriptoHint:
       "DeCripto (IN RFB 2.291/2025): desde julho de 2026, quem opera em exchange no exterior, na Aave ou em autocustódia entrega a declaração no mês em que essas operações somam mais de R$ 35 mil, até o último dia útil do mês seguinte (sem contar feriados). Valores pela PTAX de venda do dia (art. 11).",
+    donateTitle: "O relatório te ajudou?",
+    donateText:
+      "O Urutau é gratuito, sem anúncios e mantido por doações. Se ele te poupou horas de planilha (ou a conta do contador), considere apoiar o projeto.",
+    donateButton: "Apoiar o Urutau",
+    donateDismiss: "Dispensar",
     aaveNote:
       "Aave: depositar e retirar garantia não é venda, só move o custo (DeCripto: “depósito” e “devolução de garantias”). Liquidação entra como venda; juros, como rendimento. A conta Aave conta como autocustódia.",
   },

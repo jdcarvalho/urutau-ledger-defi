@@ -48,7 +48,9 @@ export function maskIf(privacy: boolean, text: string): string {
 export function formatFiat(v: Num, currency: string, locale: string): string {
   if (v === null || v === undefined || v === "") return "—";
   if (!isIsoCode(currency)) {
-    return fixMinus(withTicker(nf(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), v, currency));
+    return fixMinus(
+      withTicker(nf(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), v, currency),
+    );
   }
   return fixMinus(
     fmt(nf(locale, { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }), v),
@@ -155,7 +157,10 @@ export function formatCompact(v: Num, currency: string, locale: string): string 
 
 export function formatDate(iso: string | null | undefined, locale: string, withTime = true): string {
   if (!iso) return "—";
-  const d = new Date(iso);
+  // A bare date ("2026-12-19") is a calendar day: read it as local midnight, not UTC (which
+  // would show the day before in Brazil).
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  const d = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(iso);
   return d.toLocaleString(
     locale,
     withTime ? { dateStyle: "short", timeStyle: "short" } : { dateStyle: "short" },
