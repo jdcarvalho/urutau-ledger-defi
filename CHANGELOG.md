@@ -25,9 +25,12 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   gains under Law 14,754 added up for the year) and a list of entries to check first (missing or
   estimated prices, more sold than held, missing exchange rates). Values are converted on the
   date of each operation with the Banco Central PTAX rate (only dates and currency codes are sent;
-  rates are cached). Whether self-custody follows the foreign rule is a setting. Export as CSV for
-  spreadsheets in Portuguese. It is an estimate to check with an accountant. The regime is kept in
-  the export file (`taxRegime`).
+  rates are cached). Self-custody follows the national rule by default (a setting can change it).
+  **Aave accounts** count as self-custody: supplying and withdrawing collateral moves the cost
+  without a sale (DeCripto “collateral deposit/return”), a liquidation is a sale, interest is
+  listed as income at the value of the day, and loans appear as debts on December 31. Export as
+  CSV for spreadsheets in Portuguese. It is an estimate to check with an accountant. The regime is
+  kept in the export file (`taxRegime`).
 
 ## [1.20.0] — 2026-12-16
 

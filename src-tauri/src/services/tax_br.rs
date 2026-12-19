@@ -18,11 +18,40 @@ use crate::state::{CmdResult, Ctx};
 const MIN_ROWS_FULL_YEAR: usize = 240;
 
 pub async fn tax_report_br(ctx: &Ctx, year: i32) -> CmdResult<TaxReportBr> {
-    let (wallets, assets, transactions, settings) = {
+    let (wallets, assets, transactions, settings, accounts, events, coin_ids) = {
         let s = ctx.store();
-        (s.wallets()?, s.assets()?, s.transactions()?, s.settings()?)
+        let events = s.all_defi_events()?;
+        let symbols: std::collections::BTreeSet<String> = events
+            .iter()
+            .flat_map(|e| [Some(e.asset.clone()), e.debt_asset.clone()])
+            .flatten()
+            .map(|x| x.trim().to_uppercase())
+            .collect();
+        let coin_ids: std::collections::HashMap<String, String> = symbols
+            .into_iter()
+            .filter_map(|sym| coin_for_symbol(&s, &sym).map(|c| (sym, c)))
+            .collect();
+        (
+            s.wallets()?,
+            s.assets()?,
+            s.transactions()?,
+            s.settings()?,
+            s.defi_accounts()?,
+            events,
+            coin_ids,
+        )
     };
-    let needed = needed_rates(&assets, &transactions, year);
+    let input = TaxInput {
+        year,
+        wallets: &wallets,
+        assets: &assets,
+        transactions: &transactions,
+        self_custody_foreign: settings.tax_self_custody_foreign,
+        defi_accounts: &accounts,
+        defi_events: &events,
+        coin_ids: &coin_ids,
+    };
+    let needed = needed_rates(&input);
     let mut table = RateTable::default();
     let mut fiat: std::collections::BTreeMap<String, NaiveDate> = Default::default();
     let mut need_fiat = |code: &str, day: NaiveDate| {
@@ -56,7 +85,10 @@ pub async fn tax_report_br(ctx: &Ctx, year: i32) -> CmdResult<TaxReportBr> {
         }
     }
     for (code, days) in crypto {
-        let coin = { coin_for_symbol(&ctx.store(), &code) };
+        let coin = coin_ids
+            .get(&code)
+            .cloned()
+            .or_else(|| coin_for_symbol(&ctx.store(), &code));
         let Some(coin) = coin else { continue };
         for day in days {
             if let Some(usd) = history_usd(ctx, &coin, Some(&code), day).await {
@@ -64,16 +96,7 @@ pub async fn tax_report_br(ctx: &Ctx, year: i32) -> CmdResult<TaxReportBr> {
             }
         }
     }
-    Ok(report(
-        &TaxInput {
-            year,
-            wallets: &wallets,
-            assets: &assets,
-            transactions: &transactions,
-            self_custody_foreign: settings.tax_self_custody_foreign,
-        },
-        &table,
-    ))
+    Ok(report(&input, &table))
 }
 
 fn regime_pt(r: TaxRegime) -> &'static str {
@@ -195,6 +218,7 @@ pub fn to_csv(r: &TaxReportBr) -> String {
         "Custo (R$)".into(),
         "Ganho (R$)".into(),
         "Swap".into(),
+        "Liquidação".into(),
     ]);
     for d in &r.disposals {
         line(&[
@@ -212,6 +236,57 @@ pub fn to_csv(r: &TaxReportBr) -> String {
             money(d.cost),
             money(d.gain),
             if d.swap { "Sim" } else { "Não" }.into(),
+            if d.liquidation { "Sim" } else { "Não" }.into(),
+        ]);
+    }
+    if !r.debts.is_empty() {
+        line(&[]);
+        line(&[format!("Dívidas e Ônus em 31/12/{y}")]);
+        line(&[
+            "Conta".into(),
+            "Ativo".into(),
+            format!("Quantidade 31/12/{}", y - 1),
+            format!("Situação 31/12/{} (R$)", y - 1),
+            format!("Quantidade 31/12/{y}"),
+            format!("Situação 31/12/{y} (R$)"),
+        ]);
+        for d in &r.debts {
+            let v = |x: Option<rust_decimal::Decimal>| x.map(money).unwrap_or_else(|| "?".into());
+            line(&[
+                d.account.clone(),
+                d.symbol.clone(),
+                qty(d.quantity_prev),
+                v(d.value_prev),
+                qty(d.quantity),
+                v(d.value),
+            ]);
+        }
+    }
+    if !r.income.is_empty() {
+        line(&[]);
+        line(&["Rendimentos (juros recebidos na Aave)".into()]);
+        line(&[
+            "Data".into(),
+            "Conta".into(),
+            "Ativo".into(),
+            "Quantidade".into(),
+            "Valor (R$)".into(),
+        ]);
+        for i in &r.income {
+            line(&[
+                i.date.format("%d/%m/%Y").to_string(),
+                i.account.clone(),
+                i.symbol.clone(),
+                qty(i.quantity),
+                money(i.value),
+            ]);
+        }
+        line(&[
+            "Total".into(),
+            String::new(),
+            String::new(),
+            String::new(),
+            money(r.income_total),
         ]);
     }
     out
@@ -326,6 +401,9 @@ mod tests {
                 .collect(),
             disposals: vec![],
             foreign_year_gain: Decimal::ZERO,
+            debts: vec![],
+            income: vec![],
+            income_total: Decimal::ZERO,
             issues: vec![],
             years: vec![2025],
             rules_date: "2026-12-19".into(),

@@ -25,7 +25,7 @@ export function defaultTaxYear(now = new Date()): number {
 
 export function TaxReport() {
   const { t } = useTranslation();
-  const { state, settings, saveSettings, version, toast, run, reload, navigate } = useApp();
+  const { state, settings, version, toast, run, reload, navigate } = useApp();
   const f = useFmt();
   const [year, setYear] = useState(defaultTaxYear);
   const [report, setReport] = useState<TaxReportBr | null>(null);
@@ -62,10 +62,13 @@ export function TaxReport() {
   const saveRegimes = async () => {
     setSaving(true);
     const changed = toClassify.filter((w) => (regimes[w.id] ?? "unset") !== "unset");
-    const ok = await run(async () => {
-      for (const w of changed) await api.updateWallet({ ...w, taxRegime: regimes[w.id] });
-      return true;
-    }, t("tax.classifySaved", { count: changed.length }));
+    const ok = await run(
+      async () => {
+        for (const w of changed) await api.updateWallet({ ...w, taxRegime: regimes[w.id] });
+        return true;
+      },
+      t("tax.classifySaved", { count: changed.length }),
+    );
     setSaving(false);
     if (ok) await reload();
   };
@@ -169,17 +172,6 @@ export function TaxReport() {
         </section>
       )}
 
-      {settings && (
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={settings.taxSelfCustodyForeign}
-            onChange={(e) => void saveSettings({ ...settings, taxSelfCustodyForeign: e.target.checked })}
-          />
-          {t("tax.selfCustodyForeign")} <small className="muted">— {t("tax.selfCustodyHint")}</small>
-        </label>
-      )}
-
       {loading && !report ? (
         <p className="muted">{t("tax.loading")}</p>
       ) : !hasData ? (
@@ -235,7 +227,8 @@ export function TaxReport() {
                       <tr key={`${h.assetKey}-${h.regime}`}>
                         <td className="mono">08 · {h.groupCode}</td>
                         <td>
-                          <strong>{h.symbol}</strong> <span className="muted small">{f.crypto(h.quantity)}</span>
+                          <strong>{h.symbol}</strong>{" "}
+                          <span className="muted small">{f.crypto(h.quantity)}</span>
                           {h.wallets.length > 0 && <div className="muted small">{h.wallets.join(", ")}</div>}
                         </td>
                         <td>{t(`tax.regimes.${h.regime}`)}</td>
@@ -332,6 +325,7 @@ export function TaxReport() {
                           <td>{f.date(d.date, false)}</td>
                           <td>
                             {d.symbol} {d.swap && <span className="badge subtle">swap</span>}
+                            {d.liquidation && <span className="badge warn">{t("tax.liquidation")}</span>}
                           </td>
                           <td>
                             {d.wallet}{" "}
@@ -349,6 +343,73 @@ export function TaxReport() {
                   </table>
                 </div>
               </details>
+            )}
+
+            {report.debts.length > 0 && (
+              <section className="card" aria-label={t("tax.debtsTitle", { year: report.year })}>
+                <h3 className="card-title">{t("tax.debtsTitle", { year: report.year })}</h3>
+                <p className="muted small">{t("tax.debtsHint")}</p>
+                <table className="mini">
+                  <thead>
+                    <tr>
+                      <th>{t("tax.account")}</th>
+                      <th>{t("tax.asset")}</th>
+                      <th className="num">{t("tax.situation", { year: report.year - 1 })}</th>
+                      <th className="num">{t("tax.situation", { year: report.year })}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.debts.map((d) => (
+                      <tr key={`${d.account}-${d.symbol}`}>
+                        <td>{d.account}</td>
+                        <td>
+                          <strong>{d.symbol}</strong>{" "}
+                          <span className="muted small">{f.crypto(d.quantity)}</span>
+                        </td>
+                        <td className="num">{d.valuePrev === null ? "—" : brl(d.valuePrev)}</td>
+                        <td className="num">{d.value === null ? "—" : brl(d.value)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            )}
+
+            {report.income.length > 0 && (
+              <section className="card" aria-label={t("tax.incomeTitle")}>
+                <h3 className="card-title">{t("tax.incomeTitle")}</h3>
+                <p className="muted small">{t("tax.incomeHint")}</p>
+                <table className="mini">
+                  <thead>
+                    <tr>
+                      <th>{t("tax.date")}</th>
+                      <th>{t("tax.account")}</th>
+                      <th className="num">{t("tax.quantity")}</th>
+                      <th className="num">{t("tax.value")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.income.map((i, n) => (
+                      <tr key={n}>
+                        <td>{f.date(i.date, false)}</td>
+                        <td>{i.account}</td>
+                        <td className="num">
+                          {f.crypto(i.quantity)} {i.symbol}
+                        </td>
+                        <td className="num">{brl(i.value)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colSpan={3}>{t("tax.incomeTotal")}</td>
+                      <td className="num">
+                        <strong>{brl(report.incomeTotal)}</strong>
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </section>
             )}
 
             {(state?.defiAccounts.length ?? 0) > 0 && <p className="callout">{t("tax.aaveNote")}</p>}

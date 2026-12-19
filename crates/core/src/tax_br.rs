@@ -17,7 +17,10 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::currency::{is_fiat, stablecoin_peg};
-use crate::model::{Asset, AssetKind, Id, TaxRegime, Transaction, TxType, Wallet};
+use crate::defi::{Classification, DefiAccount, DefiEvent, DefiEventType};
+use crate::model::{
+    Asset, AssetKind, FundingSource, Id, PriceSource, TaxRegime, Transaction, TxType, Wallet,
+};
 
 /// Monthly sales up to this amount are exempt on the national regime (Law 9,250, art. 22,
 /// as applied to crypto by the Receita Federal).
@@ -122,19 +125,27 @@ pub fn brazil_day(date: DateTime<Utc>) -> NaiveDate {
 }
 
 /// Currencies (other than BRL) that the report needs rates for, with the days they are needed.
-pub fn needed_rates(
-    assets: &[Asset],
-    transactions: &[Transaction],
-    year: i32,
-) -> BTreeMap<String, BTreeSet<NaiveDate>> {
-    let crypto: HashSet<&str> = assets
+pub fn needed_rates(input: &TaxInput) -> BTreeMap<String, BTreeSet<NaiveDate>> {
+    let defi = defi_ledger(input);
+    let crypto: HashSet<&str> = input
+        .assets
         .iter()
+        .chain(defi.assets.iter())
         .filter(|a| a.kind != AssetKind::Fiat)
         .map(|a| a.id.as_str())
         .collect();
+    let year = input.year;
     let end = year_end(year);
     let mut out: BTreeMap<String, BTreeSet<NaiveDate>> = BTreeMap::new();
-    for t in transactions {
+    // Debts are valued on December 31 of the year and of the year before.
+    for (_, symbol) in defi.debt_moves.keys() {
+        if stablecoin_peg(symbol) != Some("BRL") {
+            let e = out.entry(symbol.clone()).or_default();
+            e.insert(year_end(year - 1));
+            e.insert(end);
+        }
+    }
+    for t in input.transactions.iter().chain(defi.transactions.iter()) {
         if !crypto.contains(t.asset_id.as_str()) {
             continue;
         }
@@ -297,6 +308,40 @@ pub struct TaxDisposal {
     #[ts(type = "string")]
     pub gain: Decimal,
     pub swap: bool,
+    /// Collateral sold by an Aave liquidation (a forced sale).
+    pub liquidation: bool,
+}
+
+/// Debt on December 31 ("Dívidas e Ônus"): what is owed on an Aave account.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TaxDebt {
+    pub account: String,
+    pub symbol: String,
+    #[ts(type = "string")]
+    pub quantity_prev: Decimal,
+    /// In BRL at the PTAX (or price) of December 31 of the year before.
+    #[ts(type = "string | null")]
+    pub value_prev: Option<Decimal>,
+    #[ts(type = "string")]
+    pub quantity: Decimal,
+    #[ts(type = "string | null")]
+    pub value: Option<Decimal>,
+}
+
+/// Interest received on Aave (lending): income, not a purchase. Its value becomes the cost.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TaxIncome {
+    pub date: NaiveDate,
+    pub account: String,
+    pub symbol: String,
+    #[ts(type = "string")]
+    pub quantity: Decimal,
+    #[ts(type = "string")]
+    pub value: Decimal,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -376,6 +421,10 @@ pub struct TaxReportBr {
     /// Net gain of the year under Law 14,754 (losses offset gains).
     #[ts(type = "string")]
     pub foreign_year_gain: Decimal,
+    pub debts: Vec<TaxDebt>,
+    pub income: Vec<TaxIncome>,
+    #[ts(type = "string")]
+    pub income_total: Decimal,
     pub issues: Vec<TaxIssue>,
     /// Years with transactions, newest first (for the year picker).
     pub years: Vec<i32>,
@@ -389,6 +438,224 @@ pub struct TaxInput<'a> {
     pub transactions: &'a [Transaction],
     /// Self-custody follows the foreign rule (otherwise the national one).
     pub self_custody_foreign: bool,
+    pub defi_accounts: &'a [DefiAccount],
+    pub defi_events: &'a [DefiEvent],
+    /// Coin id of each Aave asset symbol (as the wallets use it), so collateral and wallet coins
+    /// share the same average cost.
+    pub coin_ids: &'a HashMap<String, String>,
+}
+
+/// An Aave account seen as a place of custody: supplies, withdrawals, liquidations and interest
+/// become ledger entries of a virtual wallet (self-custody). Taking a loan or posting collateral
+/// is not a sale (IN RFB 2,291/2025); a liquidation is.
+struct DefiLedger {
+    wallets: Vec<Wallet>,
+    assets: Vec<Asset>,
+    transactions: Vec<Transaction>,
+    /// Ledger transaction id → transfer id linking it to its Aave leg.
+    links: HashMap<Id, Id>,
+    liquidations: HashSet<Id>,
+    income: HashSet<Id>,
+    /// (account label, symbol) → [(date, signed amount)]
+    debt_moves: BTreeMap<(String, String), DebtMoves>,
+}
+
+/// Signed changes of a debt over time.
+type DebtMoves = Vec<(DateTime<Utc>, Decimal)>;
+
+const DEFI_PREFIX: &str = "aave:";
+
+fn is_defi_wallet(id: &str) -> bool {
+    id.starts_with(DEFI_PREFIX)
+}
+
+fn defi_ledger(input: &TaxInput) -> DefiLedger {
+    let mut l = DefiLedger {
+        wallets: vec![],
+        assets: vec![],
+        transactions: vec![],
+        links: HashMap::new(),
+        liquidations: HashSet::new(),
+        income: HashSet::new(),
+        debt_moves: BTreeMap::new(),
+    };
+    let ledger_ids: HashSet<&str> = input.transactions.iter().map(|t| t.id.as_str()).collect();
+    let accounts: HashMap<&str, &DefiAccount> = input
+        .defi_accounts
+        .iter()
+        .map(|a| (a.id.as_str(), a))
+        .collect();
+    let mut asset_ids: HashSet<Id> = HashSet::new();
+    for acc in input.defi_accounts {
+        let mut w = Wallet::new(format!("Aave V3 · {}", acc.label), "#B6509E");
+        w.id = format!("{DEFI_PREFIX}{}", acc.id);
+        w.tax_regime = TaxRegime::SelfCustody;
+        l.wallets.push(w);
+    }
+    let mut events: Vec<&DefiEvent> = input.defi_events.iter().filter(|e| !e.ignored).collect();
+    events.sort_by_key(|e| e.date);
+    for e in events {
+        let Some(acc) = accounts.get(e.account_id.as_str()) else {
+            continue;
+        };
+        let wallet_id = format!("{DEFI_PREFIX}{}", acc.id);
+        let symbol = e.asset.trim().to_uppercase();
+        let price_usd = e.price_usd_at_date();
+        let mut asset_for = |sym: &str| -> Id {
+            let id = format!("{wallet_id}:{sym}");
+            if asset_ids.insert(id.clone()) {
+                l.assets.push(Asset {
+                    id: id.clone(),
+                    wallet_id: wallet_id.clone(),
+                    kind: AssetKind::Crypto,
+                    coin_id: input.coin_ids.get(sym).cloned(),
+                    symbol: sym.to_string(),
+                    name: sym.to_string(),
+                    image: None,
+                    manual_price: None,
+                    manual_price_currency: None,
+                });
+            }
+            id
+        };
+        let tx = |id: String, asset_id: Id, kind: TxType, q: Decimal, price: Option<Decimal>| {
+            Transaction {
+                id,
+                asset_id,
+                tx_type: kind,
+                quantity: q,
+                unit_price: price,
+                price_source: PriceSource::User,
+                price_currency: "USD".into(),
+                fee: Decimal::ZERO,
+                fee_currency: None,
+                funding_source: FundingSource::Own,
+                borrow_round_id: None,
+                transfer_id: None,
+                swap_id: None,
+                origin: None,
+                defi_event_id: Some(e.id.clone()),
+                date: e.date,
+                note: None,
+            }
+        };
+        let link = format!("{DEFI_PREFIX}{}", e.id);
+        match e.event_type {
+            DefiEventType::Supply => {
+                let a = asset_for(&symbol);
+                let out = format!("{}-out", e.id);
+                if e.classification == Classification::OwnCapital
+                    && ledger_ids.contains(out.as_str())
+                {
+                    // Collateral from a wallet of the user: the cost moves with it.
+                    l.links.insert(out, link.clone());
+                    let mut t = tx(format!("{link}:in"), a, TxType::TransferIn, e.amount, None);
+                    t.transfer_id = Some(link);
+                    l.transactions.push(t);
+                } else if e.classification == Classification::OwnCapital {
+                    // Came from outside the tracked wallets: cost estimated by the market.
+                    let mut t = tx(
+                        format!("{link}:in"),
+                        a,
+                        TxType::TransferIn,
+                        e.amount,
+                        price_usd,
+                    );
+                    t.price_source = PriceSource::MarketEstimate;
+                    l.transactions.push(t);
+                } else {
+                    // Bought with borrowed money (leverage): acquired at the value of the day.
+                    l.transactions.push(tx(
+                        format!("{link}:buy"),
+                        a,
+                        TxType::Buy,
+                        e.amount,
+                        price_usd,
+                    ));
+                }
+            }
+            DefiEventType::Withdraw => {
+                let a = asset_for(&symbol);
+                let legs: Vec<String> = ["0", "1"]
+                    .iter()
+                    .map(|i| format!("{}-{i}", e.id))
+                    .filter(|id| ledger_ids.contains(id.as_str()))
+                    .collect();
+                let mut t = tx(
+                    format!("{link}:out"),
+                    a,
+                    TxType::TransferOut,
+                    e.amount,
+                    price_usd,
+                );
+                if !legs.is_empty() {
+                    for id in legs {
+                        l.links.insert(id, link.clone());
+                    }
+                    t.transfer_id = Some(link);
+                }
+                l.transactions.push(t);
+            }
+            DefiEventType::Liquidation => {
+                let a = asset_for(&symbol);
+                // What the user got for the collateral is the debt the liquidator paid off.
+                let debt_symbol = e.debt_asset.as_deref().map(|s| s.trim().to_uppercase());
+                let proceeds_usd = match (&debt_symbol, e.debt_amount) {
+                    (Some(s), Some(q)) if stablecoin_peg(s) == Some("USD") => Some(q),
+                    _ => e.value_usd_at_date,
+                };
+                let price = proceeds_usd
+                    .filter(|_| !e.amount.is_zero())
+                    .map(|v| v / e.amount);
+                let id = format!("{link}:liq");
+                l.liquidations.insert(id.clone());
+                l.transactions
+                    .push(tx(id, a, TxType::Sell, e.amount, price));
+                if let (Some(s), Some(q)) = (debt_symbol, e.debt_amount) {
+                    l.debt_moves
+                        .entry((acc.label.clone(), s))
+                        .or_default()
+                        .push((e.date, -q));
+                }
+            }
+            DefiEventType::Borrow | DefiEventType::Repay => {
+                let sign = if e.event_type == DefiEventType::Borrow {
+                    Decimal::ONE
+                } else {
+                    -Decimal::ONE
+                };
+                l.debt_moves
+                    .entry((acc.label.clone(), symbol))
+                    .or_default()
+                    .push((e.date, sign * e.amount.abs()));
+            }
+            DefiEventType::Adjustment if e.is_debt => {
+                l.debt_moves
+                    .entry((acc.label.clone(), symbol))
+                    .or_default()
+                    .push((e.date, e.amount));
+            }
+            DefiEventType::Adjustment => {
+                let a = asset_for(&symbol);
+                if e.amount > Decimal::ZERO {
+                    // Interest earned on the supply: income at the value of the day.
+                    let id = format!("{link}:income");
+                    l.income.insert(id.clone());
+                    l.transactions
+                        .push(tx(id, a, TxType::Buy, e.amount, price_usd));
+                } else {
+                    l.transactions.push(tx(
+                        format!("{link}:adj"),
+                        a,
+                        TxType::Adjustment,
+                        e.amount,
+                        None,
+                    ));
+                }
+            }
+        }
+    }
+    l
 }
 
 pub fn treatment(regime: TaxRegime, self_custody_foreign: bool) -> TaxTreatment {
@@ -474,12 +741,64 @@ impl Ctx<'_> {
     }
 }
 
+/// When more leaves an Aave account than it holds, the difference is interest: it enters as
+/// income at the value of the day (its cost) before the withdrawal.
+fn interest(
+    ctx: &mut Ctx,
+    pool: &mut Pool,
+    asset: &Asset,
+    wallet: &Wallet,
+    t: &Transaction,
+    q: Decimal,
+    day: NaiveDate,
+) -> Option<TaxIncome> {
+    let extra = q - pool.quantity;
+    if extra <= Decimal::ZERO {
+        return None;
+    }
+    let value = t
+        .unit_price
+        .map(|p| extra * ctx.convert(p, &t.price_currency, day, RateSide::Acquisition))
+        .unwrap_or_default();
+    pool.add(&wallet.id, extra, value);
+    Some(TaxIncome {
+        date: day,
+        account: wallet.name.clone(),
+        symbol: asset.symbol.clone(),
+        quantity: extra,
+        value,
+    })
+}
+
 /// Builds the report for `input.year`.
 pub fn report(input: &TaxInput, rates: &dyn BrlRates) -> TaxReportBr {
-    let wallets: HashMap<&str, &Wallet> =
-        input.wallets.iter().map(|w| (w.id.as_str(), w)).collect();
-    let assets: HashMap<&str, &Asset> = input
+    let defi = defi_ledger(input);
+    let all_wallets: Vec<Wallet> = input
+        .wallets
+        .iter()
+        .cloned()
+        .chain(defi.wallets.iter().cloned())
+        .collect();
+    let all_assets: Vec<Asset> = input
         .assets
+        .iter()
+        .cloned()
+        .chain(defi.assets.iter().cloned())
+        .collect();
+    let all_txs: Vec<Transaction> = input
+        .transactions
+        .iter()
+        .map(|t| match defi.links.get(&t.id) {
+            Some(link) => Transaction {
+                transfer_id: Some(link.clone()),
+                ..t.clone()
+            },
+            None => t.clone(),
+        })
+        .chain(defi.transactions.iter().cloned())
+        .collect();
+    let wallets: HashMap<&str, &Wallet> = all_wallets.iter().map(|w| (w.id.as_str(), w)).collect();
+    let assets: HashMap<&str, &Asset> = all_assets
         .iter()
         .filter(|a| a.kind != AssetKind::Fiat && wallets.contains_key(a.wallet_id.as_str()))
         .map(|a| (a.id.as_str(), a))
@@ -487,8 +806,7 @@ pub fn report(input: &TaxInput, rates: &dyn BrlRates) -> TaxReportBr {
     let prev_end = year_end(input.year - 1);
     let end = year_end(input.year);
 
-    let mut txs: Vec<&Transaction> = input
-        .transactions
+    let mut txs: Vec<&Transaction> = all_txs
         .iter()
         .filter(|t| assets.contains_key(t.asset_id.as_str()))
         .collect();
@@ -516,6 +834,7 @@ pub fn report(input: &TaxInput, rates: &dyn BrlRates) -> TaxReportBr {
     let mut prev: Option<BTreeMap<PoolKey, Pool>> = None;
     let mut done: HashSet<&str> = HashSet::new();
     let mut disposals = vec![];
+    let mut income: Vec<TaxIncome> = vec![];
     let mut touched_wallets: HashSet<&str> = HashSet::new();
 
     let pool_of = |a: &Asset| -> PoolKey {
@@ -558,48 +877,79 @@ pub fn report(input: &TaxInput, rates: &dyn BrlRates) -> TaxReportBr {
 
         // Transfer between two wallets of the user: cost moves, nothing is realized.
         if let Some(pair) = t.transfer_id.as_deref().and_then(|id| legs.get(id)) {
-            let out = pair.iter().find(|x| x.tx_type == TxType::TransferOut);
-            let inn = pair.iter().find(|x| x.tx_type == TxType::TransferIn);
-            if let (Some(out), Some(inn)) = (out, inn) {
-                done.insert(out.id.as_str());
-                done.insert(inn.id.as_str());
-                let src = assets[out.asset_id.as_str()];
-                let dst = assets[inn.asset_id.as_str()];
-                touched_wallets.insert(src.wallet_id.as_str());
-                touched_wallets.insert(dst.wallet_id.as_str());
-                let out_fee_qty = if out.fee_in_asset(&src.symbol) {
-                    out.fee
-                } else {
-                    Decimal::ZERO
-                };
-                let (_, moved_cost, oversold) = pools
-                    .entry(pool_of(src))
-                    .or_default()
-                    .remove(&src.wallet_id, out.quantity.abs() + out_fee_qty);
-                if oversold {
-                    let mut i = issue(TaxIssueKind::Oversold);
-                    i.tx_id = Some(out.id.clone());
-                    ctx.issues.push(i);
-                }
-                // A fee paid in another currency becomes part of the cost.
+            let outs: Vec<&Transaction> = pair
+                .iter()
+                .copied()
+                .filter(|x| x.tx_type == TxType::TransferOut)
+                .collect();
+            let ins: Vec<&Transaction> = pair
+                .iter()
+                .copied()
+                .filter(|x| x.tx_type == TxType::TransferIn)
+                .collect();
+            if !outs.is_empty() && !ins.is_empty() {
+                let mut moved_cost = Decimal::ZERO;
                 let mut extra = Decimal::ZERO;
-                for leg in [out, inn] {
-                    let leg_symbol = &assets[leg.asset_id.as_str()].symbol;
-                    if !leg.fee.is_zero() && !leg.fee_in_asset(leg_symbol) {
+                for leg in outs.iter().chain(ins.iter()) {
+                    done.insert(leg.id.as_str());
+                    let leg_asset = assets[leg.asset_id.as_str()];
+                    touched_wallets.insert(leg_asset.wallet_id.as_str());
+                    // A fee paid in another currency becomes part of the cost.
+                    if !leg.fee.is_zero() && !leg.fee_in_asset(&leg_asset.symbol) {
                         let fc = leg.fee_currency.as_deref().unwrap_or(&leg.price_currency);
                         extra += ctx.convert(leg.fee, fc, day, RateSide::Acquisition);
                     }
                 }
-                let in_fee_qty = if inn.fee_in_asset(&dst.symbol) {
-                    inn.fee
-                } else {
-                    Decimal::ZERO
-                };
-                pools.entry(pool_of(dst)).or_default().add(
-                    &dst.wallet_id,
-                    inn.quantity - in_fee_qty,
-                    moved_cost + extra,
-                );
+                for out in &outs {
+                    let src = assets[out.asset_id.as_str()];
+                    let out_fee_qty = if out.fee_in_asset(&src.symbol) {
+                        out.fee
+                    } else {
+                        Decimal::ZERO
+                    };
+                    let q = out.quantity.abs() + out_fee_qty;
+                    let pool = pools.entry(pool_of(src)).or_default();
+                    // Leaving Aave with more than was supplied: the difference is interest.
+                    if is_defi_wallet(&src.wallet_id) {
+                        if let Some(inc) = interest(
+                            &mut ctx,
+                            pool,
+                            src,
+                            wallets[src.wallet_id.as_str()],
+                            out,
+                            q,
+                            day,
+                        ) {
+                            income.push(inc);
+                        }
+                    }
+                    let (_, cost, oversold) = pool.remove(&src.wallet_id, q);
+                    moved_cost += cost;
+                    if oversold {
+                        let mut i = issue(TaxIssueKind::Oversold);
+                        i.tx_id = Some(out.id.clone());
+                        ctx.issues.push(i);
+                    }
+                }
+                let received: Decimal = ins.iter().map(|x| x.quantity).sum();
+                for inn in &ins {
+                    let dst = assets[inn.asset_id.as_str()];
+                    let in_fee_qty = if inn.fee_in_asset(&dst.symbol) {
+                        inn.fee
+                    } else {
+                        Decimal::ZERO
+                    };
+                    let share = if received.is_zero() {
+                        Decimal::ZERO
+                    } else {
+                        inn.quantity / received
+                    };
+                    pools.entry(pool_of(dst)).or_default().add(
+                        &dst.wallet_id,
+                        inn.quantity - in_fee_qty,
+                        (moved_cost + extra) * share,
+                    );
+                }
                 continue;
             }
         }
@@ -621,7 +971,22 @@ pub fn report(input: &TaxInput, rates: &dyn BrlRates) -> TaxReportBr {
         };
         let pool = pools.entry(key.clone()).or_default();
 
-        if inbound {
+        if inbound && defi.income.contains(&t.id) {
+            let value = t.quantity * price_brl.unwrap_or_default();
+            if price_brl.is_none() {
+                ctx.issues.push(issue(TaxIssueKind::MissingPrice));
+            }
+            pool.add(&wallet.id, t.quantity, value);
+            if day > prev_end {
+                income.push(TaxIncome {
+                    date: day,
+                    account: wallet.name.clone(),
+                    symbol: asset.symbol.clone(),
+                    quantity: t.quantity,
+                    value,
+                });
+            }
+        } else if inbound {
             let unit = match price_brl {
                 Some(p) => p,
                 None if t.tx_type == TxType::Adjustment => pool.avg(),
@@ -634,9 +999,7 @@ pub fn report(input: &TaxInput, rates: &dyn BrlRates) -> TaxReportBr {
                     Decimal::ZERO
                 }
             };
-            if t.tx_type == TxType::Buy
-                && t.price_source == crate::model::PriceSource::MarketEstimate
-            {
+            if t.price_source == PriceSource::MarketEstimate {
                 ctx.issues.push(issue(TaxIssueKind::EstimatedPrice));
             }
             pool.add(
@@ -673,10 +1036,19 @@ pub fn report(input: &TaxInput, rates: &dyn BrlRates) -> TaxReportBr {
                 cost,
                 gain: proceeds - cost,
                 swap: t.swap_id.is_some(),
+                liquidation: defi.liquidations.contains(&t.id),
             });
         } else {
             // Sent outside, negative adjustment: leaves at cost, realizes nothing.
-            let (_, _, oversold) = pool.remove(&wallet.id, t.quantity.abs() + fee_qty);
+            let q = t.quantity.abs() + fee_qty;
+            if is_defi_wallet(&wallet.id) && t.tx_type == TxType::TransferOut {
+                if let Some(inc) = interest(&mut ctx, pool, asset, wallet, t, q, day) {
+                    if day > prev_end {
+                        income.push(inc);
+                    }
+                }
+            }
+            let (_, _, oversold) = pool.remove(&wallet.id, q);
             if oversold {
                 ctx.issues.push(issue(TaxIssueKind::Oversold));
             }
@@ -713,6 +1085,38 @@ pub fn report(input: &TaxInput, rates: &dyn BrlRates) -> TaxReportBr {
     for m in &mut months {
         m.over_exemption = m.national_sales > Decimal::from(MONTHLY_EXEMPTION_BRL);
     }
+
+    // Debts on Aave at the end of each year.
+    let mut debts = vec![];
+    for ((account, symbol), moves) in &defi.debt_moves {
+        let at = |limit: NaiveDate| -> Decimal {
+            moves
+                .iter()
+                .filter(|(d, _)| brazil_day(*d) <= limit)
+                .map(|(_, q)| *q)
+                .sum::<Decimal>()
+                .max(Decimal::ZERO)
+        };
+        let (q_prev, q) = (at(prev_end), at(end));
+        if q_prev.is_zero() && q.is_zero() {
+            continue;
+        }
+        let value = |q: Decimal, d: NaiveDate| -> Option<Decimal> {
+            if q.is_zero() {
+                return Some(Decimal::ZERO);
+            }
+            rates.brl(symbol, d, RateSide::Disposal).map(|r| q * r)
+        };
+        debts.push(TaxDebt {
+            account: format!("Aave V3 · {account}"),
+            symbol: symbol.clone(),
+            quantity_prev: q_prev,
+            value_prev: value(q_prev, prev_end),
+            quantity: q,
+            value: value(q, end),
+        });
+    }
+    let income_total = income.iter().map(|i| i.value).sum();
 
     // Holdings: every pool with a balance at either end of the year.
     let any_asset: HashMap<String, &Asset> = assets.values().map(|a| (asset_key(a), *a)).collect();
@@ -789,6 +1193,9 @@ pub fn report(input: &TaxInput, rates: &dyn BrlRates) -> TaxReportBr {
         months,
         disposals,
         foreign_year_gain,
+        debts,
+        income,
+        income_total,
         issues,
         years,
         rules_date: RULES_DATE.to_string(),
@@ -807,8 +1214,8 @@ mod tests {
         fn brl(&self, currency: &str, _day: NaiveDate, side: RateSide) -> Option<Decimal> {
             match (currency.to_uppercase().as_str(), side) {
                 ("BRL", _) => Some(Decimal::ONE),
-                ("USD" | "USDT", RateSide::Acquisition) => Some(dec!(5.0)),
-                ("USD" | "USDT", RateSide::Disposal) => Some(dec!(4.9)),
+                ("USD" | "USDT" | "USDC", RateSide::Acquisition) => Some(dec!(5.0)),
+                ("USD" | "USDT" | "USDC", RateSide::Disposal) => Some(dec!(4.9)),
                 _ => None,
             }
         }
@@ -872,6 +1279,9 @@ mod tests {
                 assets,
                 transactions: txs,
                 self_custody_foreign: false,
+                defi_accounts: &[],
+                defi_events: &[],
+                coin_ids: &HashMap::new(),
             },
             &Fixed,
         )
@@ -1127,6 +1537,205 @@ mod tests {
             d,
             "0,5 BTC (BTC) em Cold, em autocustódia. Custo de aquisição R$ 150.000,00 (custo médio R$ 300.000,00 por unidade)."
         );
+    }
+
+    fn aave_account() -> DefiAccount {
+        serde_json::from_value(serde_json::json!({
+            "id": "acc", "protocol": "aave-v3", "address": "0x0", "label": "Main", "chains": ["base"]
+        }))
+        .unwrap()
+    }
+
+    fn event(
+        id: &str,
+        kind: &str,
+        asset: &str,
+        amount: &str,
+        usd: Option<&str>,
+        class: &str,
+        ymd: &str,
+    ) -> DefiEvent {
+        let mut v = serde_json::json!({
+            "id": id, "accountId": "acc", "chain": "base", "txHash": id, "type": kind,
+            "asset": asset, "amount": amount, "date": format!("{ymd}T15:00:00Z"),
+            "classification": class
+        });
+        if let Some(u) = usd {
+            v["valueUsdAtDate"] = serde_json::json!(u);
+        }
+        serde_json::from_value(v).unwrap()
+    }
+
+    fn run_defi(
+        wallets: &[Wallet],
+        assets: &[Asset],
+        txs: &[Transaction],
+        events: &[DefiEvent],
+        year: i32,
+    ) -> TaxReportBr {
+        let coins: HashMap<String, String> = [("WBTC".to_string(), "bitcoin".to_string())]
+            .into_iter()
+            .collect();
+        report(
+            &TaxInput {
+                year,
+                wallets,
+                assets,
+                transactions: txs,
+                self_custody_foreign: false,
+                defi_accounts: &[aave_account()],
+                defi_events: events,
+                coin_ids: &coins,
+            },
+            &Fixed,
+        )
+    }
+
+    #[test]
+    fn aave_collateral_keeps_its_cost_and_interest_is_income() {
+        let cold = wallet("Cold", TaxRegime::SelfCustody);
+        let btc = asset(&cold, "BTC", "bitcoin");
+        let buy = tx(
+            &btc,
+            TxType::Buy,
+            dec!(1),
+            Some(dec!(300000)),
+            "BRL",
+            (2025, 1, 10),
+        );
+        // Own capital supplied from Cold (the app writes the outflow at average cost).
+        let mut out = tx(
+            &btc,
+            TxType::TransferOut,
+            dec!(1),
+            Some(dec!(300000)),
+            "BRL",
+            (2025, 2, 1),
+        );
+        out.id = "sup-out".into();
+        out.defi_event_id = Some("sup".into());
+        // Withdrawn later to Cold with 0.01 BTC of interest (recovered + profit legs).
+        let mut back0 = tx(
+            &btc,
+            TxType::TransferIn,
+            dec!(1),
+            Some(dec!(100000)),
+            "USD",
+            (2025, 9, 1),
+        );
+        back0.id = "wd-0".into();
+        let mut back1 = tx(
+            &btc,
+            TxType::TransferIn,
+            dec!(0.01),
+            Some(dec!(100000)),
+            "USD",
+            (2025, 9, 1),
+        );
+        back1.id = "wd-1".into();
+        let events = vec![
+            event(
+                "sup",
+                "supply",
+                "WBTC",
+                "1",
+                Some("60000"),
+                "own_capital",
+                "2025-02-01",
+            ),
+            event(
+                "bor",
+                "borrow",
+                "USDC",
+                "20000",
+                Some("20000"),
+                "leverage",
+                "2025-02-02",
+            ),
+            event(
+                "wd",
+                "withdraw",
+                "WBTC",
+                "1.01",
+                Some("101000"),
+                "withdrawal",
+                "2025-09-01",
+            ),
+        ];
+        let r = run_defi(
+            std::slice::from_ref(&cold),
+            &[btc],
+            &[buy, out, back0, back1],
+            &events,
+            2025,
+        );
+        assert!(
+            r.disposals.is_empty(),
+            "posting and taking back collateral is not a sale"
+        );
+        // Interest: 0.01 BTC × 100,000 USD × 5.0 = 5,000 BRL of income, which becomes cost.
+        assert_eq!(r.income.len(), 1);
+        assert_eq!(r.income[0].value, dec!(5000));
+        assert_eq!(r.income_total, dec!(5000));
+        let h = &r.holdings[0];
+        assert_eq!(h.quantity, dec!(1.01));
+        assert_eq!(h.cost, dec!(305000));
+        assert_eq!(h.wallets, vec!["Cold"]);
+        // The loan is a debt: 20,000 USDC × 4.9.
+        assert_eq!(r.debts.len(), 1);
+        assert_eq!(r.debts[0].quantity, dec!(20000));
+        assert_eq!(r.debts[0].value, Some(dec!(98000)));
+        assert!(r.issues.is_empty(), "{:?}", r.issues);
+    }
+
+    #[test]
+    fn aave_liquidation_is_a_forced_sale() {
+        let events = vec![
+            // Bought with borrowed money: cost = value of the day (10,000 USD × 5.0).
+            event(
+                "sup",
+                "supply",
+                "WBTC",
+                "0.2",
+                Some("10000"),
+                "leverage",
+                "2025-03-01",
+            ),
+            event(
+                "bor",
+                "borrow",
+                "USDC",
+                "8000",
+                Some("8000"),
+                "leverage",
+                "2025-03-01",
+            ),
+            {
+                let mut e = event(
+                    "liq",
+                    "liquidation",
+                    "WBTC",
+                    "0.1",
+                    Some("4200"),
+                    "loss",
+                    "2025-04-10",
+                );
+                e.debt_asset = Some("USDC".into());
+                e.debt_amount = Some(dec!(4000));
+                e
+            },
+        ];
+        let r = run_defi(&[], &[], &[], &events, 2025);
+        assert_eq!(r.disposals.len(), 1);
+        let d = &r.disposals[0];
+        assert!(d.liquidation);
+        // Proceeds: the 4,000 USDC of debt paid off × 4.9; cost: half of 50,000.
+        assert_eq!(d.sale_value, dec!(19600));
+        assert_eq!(d.cost, dec!(25000));
+        assert_eq!(d.gain, dec!(-5400));
+        assert_eq!(r.debts[0].quantity, dec!(4000));
+        assert_eq!(r.holdings[0].wallets, vec!["Aave V3 · Main"]);
+        assert_eq!(r.holdings[0].regime, TaxRegime::SelfCustody);
     }
 
     #[test]

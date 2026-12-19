@@ -766,7 +766,7 @@ const en: Shape<Messages> = {
     classifySave: "Save classification",
     classifySaved: "Wallets classified: {{count}}.",
     selfCustodyForeign: "Self-custody follows the foreign rule (Law 14,754)",
-    selfCustodyHint: "Sources disagree on self-custody. Decide with your accountant.",
+    selfCustodyHint: "Default: the national rule. Change it only if your accountant says so.",
     prefsTitle: "Income tax (Brazil)",
     prefsShow: "Show the income tax report",
     pendingTitle: "Check before declaring",
@@ -775,7 +775,8 @@ const en: Shape<Messages> = {
     issues: {
       unset_regime: "{{wallet}} has no tax regime.",
       missing_price: "{{symbol}} in {{wallet}}, {{date}}: buy or sell without a price.",
-      estimated_price: "{{symbol}} in {{wallet}}, {{date}}: price estimated from the quote, not what was paid.",
+      estimated_price:
+        "{{symbol}} in {{wallet}}, {{date}}: price estimated from the quote, not what was paid.",
       oversold: "{{symbol}} in {{wallet}}, {{date}}: more left than was held.",
       missing_rate: "No {{currency}} exchange rate for {{date}}.",
       missing_cost: "{{symbol}} in {{wallet}}, {{date}}: arrived without an acquisition cost.",
@@ -825,8 +826,18 @@ const en: Shape<Messages> = {
     saleValue: "Sale value",
     cost: "Cost",
     gain: "Gain",
+    liquidation: "liquidation",
+    debtsTitle: "Debts on 12/31/{{year}}",
+    debtsHint:
+      "Loans taken on Aave, in BRL at the December 31 rate. Taking a loan is not a sale (DeCripto: “loan taken”).",
+    account: "Account",
+    incomeTitle: "Income (Aave interest)",
+    incomeHint:
+      "Interest received on what you supplied, at the value of the day. That value becomes the acquisition cost of the coins received.",
+    incomeTotal: "Total for the year",
+    value: "Value",
     aaveNote:
-      "Aave positions are not in this report: how aTokens and open debt are taxed is still under review. Take them to your accountant.",
+      "Aave: supplying and withdrawing collateral is not a sale, it only moves the cost (DeCripto: “collateral deposit” and “collateral return”). A liquidation counts as a sale; interest, as income. The Aave account counts as self-custody.",
   },
 };
 

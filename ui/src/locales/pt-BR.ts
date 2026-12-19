@@ -764,7 +764,7 @@ const ptBR = {
     classifySave: "Salvar classificação",
     classifySaved: "Carteiras classificadas: {{count}}.",
     selfCustodyForeign: "Autocustódia segue a regra do exterior (Lei 14.754)",
-    selfCustodyHint: "As fontes divergem sobre a autocustódia. Decida com seu contador.",
+    selfCustodyHint: "Padrão: regra nacional. Mude só se seu contador orientar.",
     prefsTitle: "Imposto de Renda (Brasil)",
     prefsShow: "Mostrar o relatório de Imposto de Renda",
     pendingTitle: "Antes de declarar, confira",
@@ -823,8 +823,18 @@ const ptBR = {
     saleValue: "Valor de venda",
     cost: "Custo",
     gain: "Ganho",
+    liquidation: "liquidação",
+    debtsTitle: "Dívidas e Ônus em 31/12/{{year}}",
+    debtsHint:
+      "Empréstimos tomados na Aave, em reais pela cotação de 31/12. Tomar empréstimo não é venda (DeCripto: “tomada de empréstimo”).",
+    account: "Conta",
+    incomeTitle: "Rendimentos (juros na Aave)",
+    incomeHint:
+      "Juros recebidos sobre o que você depositou, pelo valor do dia. Esse valor vira o custo de aquisição das moedas recebidas.",
+    incomeTotal: "Total no ano",
+    value: "Valor",
     aaveNote:
-      "Posições na Aave não entram neste relatório: o tratamento de aTokens e de dívida em aberto ainda está em análise. Leve-as ao seu contador.",
+      "Aave: depositar e retirar garantia não é venda, só move o custo (DeCripto: “depósito” e “devolução de garantias”). Liquidação entra como venda; juros, como rendimento. A conta Aave conta como autocustódia.",
   },
 };
 

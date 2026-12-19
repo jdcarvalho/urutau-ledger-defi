@@ -17,4 +17,8 @@ proceeds: string,
 /**
  * Average acquisition cost of what was sold, in BRL.
  */
-cost: string, gain: string, swap: boolean, };
+cost: string, gain: string, swap: boolean, 
+/**
+ * Collateral sold by an Aave liquidation (a forced sale).
+ */
+liquidation: boolean, };
