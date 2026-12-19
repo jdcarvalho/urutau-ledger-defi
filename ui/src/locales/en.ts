@@ -759,7 +759,9 @@ const en: Shape<Messages> = {
       exchange_br: "Brazilian exchange",
       exchange_foreign: "Foreign exchange",
       self_custody: "Self-custody",
+      ignored: "Leave out of tax report",
     },
+    ignoredWallets: "Left out of the report (ignored): {{names}}. Change it in the wallet settings.",
     classifyTitle: "Where are your coins?",
     classifyHint:
       "Each wallet needs a regime: Brazilian exchange (monthly, exempt up to R$ 35 thousand of sales a month), foreign exchange (Law 14,754: 15% on the yearly gain, no exemption) or self-custody.",
@@ -844,7 +846,6 @@ const en: Shape<Messages> = {
     donateText:
       "Urutau is free, ad-free and kept alive by donations. If it saved you hours of spreadsheets (or an accountant's bill), consider supporting the project.",
     donateButton: "Support Urutau",
-    donateDismiss: "Dismiss",
     aaveNote:
       "Aave: supplying and withdrawing collateral is not a sale, it only moves the cost (DeCripto: “collateral deposit” and “collateral return”). A liquidation counts as a sale; interest, as income. The Aave account counts as self-custody.",
   },

@@ -2,6 +2,6 @@
 
 /**
  * Tax treatment of a wallet (Brazil): Brazilian exchange, foreign exchange (Law 14,754) or
- * self-custody. How self-custody is taxed is the user's (accountant's) call.
+ * self-custody, or left out of the report. How self-custody is taxed is the user's (accountant's) call.
  */
-export type TaxRegime = "unset" | "exchange_br" | "exchange_foreign" | "self_custody";
+export type TaxRegime = "unset" | "exchange_br" | "exchange_foreign" | "self_custody" | "ignored";

@@ -67,11 +67,8 @@ describe("income tax report", () => {
     expect(main.textContent).toContain("Onde estão suas moedas?");
     expect(main.textContent).toContain("não substitui um contador");
     expect(main.textContent).toContain("Bens e Direitos em 31/12/");
-    // Donation nudge on top of the report, dismissible.
+    // Donation nudge on top of the report, always visible.
     expect(main.textContent).toContain("O relatório te ajudou?");
-    const dismiss = main.querySelector('button[aria-label="Dispensar"]') as HTMLButtonElement;
-    await act(async () => dismiss.click());
-    expect(main.textContent).not.toContain("O relatório te ajudou?");
 
     const select = main.querySelector('select[aria-label="Regime fiscal de Binance"]') as HTMLSelectElement;
     await act(async () => {

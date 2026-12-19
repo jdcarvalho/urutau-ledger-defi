@@ -757,7 +757,9 @@ const ptBR = {
       exchange_br: "Exchange no Brasil",
       exchange_foreign: "Exchange no exterior",
       self_custody: "Autocustódia",
+      ignored: "Ignorar no IR",
     },
+    ignoredWallets: "Fora do relatório (ignoradas): {{names}}. Mude no cadastro da carteira.",
     classifyTitle: "Onde estão suas moedas?",
     classifyHint:
       "Cada carteira precisa de um regime: exchange no Brasil (apuração mensal, isenção até R$ 35 mil de vendas no mês), exchange no exterior (Lei 14.754: 15% sobre o ganho anual, sem isenção) ou autocustódia.",
@@ -841,7 +843,6 @@ const ptBR = {
     donateText:
       "O Urutau é gratuito, sem anúncios e mantido por doações. Se ele te poupou horas de planilha (ou a conta do contador), considere apoiar o projeto.",
     donateButton: "Apoiar o Urutau",
-    donateDismiss: "Dispensar",
     aaveNote:
       "Aave: depositar e retirar garantia não é venda, só move o custo (DeCripto: “depósito” e “devolução de garantias”). Liquidação entra como venda; juros, como rendimento. A conta Aave conta como autocustódia.",
   },

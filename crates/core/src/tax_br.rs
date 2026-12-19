@@ -150,11 +150,17 @@ pub fn brazil_day(date: DateTime<Utc>) -> NaiveDate {
 /// Currencies (other than BRL) that the report needs rates for, with the days they are needed.
 pub fn needed_rates(input: &TaxInput) -> BTreeMap<String, BTreeSet<NaiveDate>> {
     let defi = defi_ledger(input);
+    let ignored: HashSet<&str> = input
+        .wallets
+        .iter()
+        .filter(|w| w.tax_regime == TaxRegime::Ignored)
+        .map(|w| w.id.as_str())
+        .collect();
     let crypto: HashSet<&str> = input
         .assets
         .iter()
         .chain(defi.assets.iter())
-        .filter(|a| a.kind != AssetKind::Fiat)
+        .filter(|a| a.kind != AssetKind::Fiat && !ignored.contains(a.wallet_id.as_str()))
         .map(|a| a.id.as_str())
         .collect();
     let year = input.year;
@@ -270,7 +276,7 @@ fn describe(a: &Asset, regime: TaxRegime, wallets: &[String], q: Decimal, cost: 
         TaxRegime::ExchangeBr => ", custodiados em exchange no Brasil",
         TaxRegime::ExchangeForeign => ", custodiados em exchange no exterior",
         TaxRegime::SelfCustody => ", em autocustódia",
-        TaxRegime::Unset => "",
+        TaxRegime::Unset | TaxRegime::Ignored => "",
     });
     s.push('.');
     if !q.is_zero() {
@@ -842,7 +848,13 @@ pub fn report(input: &TaxInput, rates: &dyn BrlRates) -> TaxReportBr {
         })
         .chain(defi.transactions.iter().cloned())
         .collect();
-    let wallets: HashMap<&str, &Wallet> = all_wallets.iter().map(|w| (w.id.as_str(), w)).collect();
+    // Ignored wallets are left out entirely: a transfer from one of them is an acquisition in the
+    // destination, a transfer to one of them a plain outflow.
+    let wallets: HashMap<&str, &Wallet> = all_wallets
+        .iter()
+        .filter(|w| w.tax_regime != TaxRegime::Ignored)
+        .map(|w| (w.id.as_str(), w))
+        .collect();
     let assets: HashMap<&str, &Asset> = all_assets
         .iter()
         .filter(|a| a.kind != AssetKind::Fiat && wallets.contains_key(a.wallet_id.as_str()))
@@ -1896,6 +1908,45 @@ mod tests {
             decripto_deadline(2026, 12),
             NaiveDate::from_ymd_opt(2027, 1, 29).unwrap()
         );
+    }
+
+    #[test]
+    fn ignored_wallets_are_left_out() {
+        let br = wallet("BR", TaxRegime::ExchangeBr);
+        let other = wallet("Family", TaxRegime::Ignored);
+        let a = asset(&br, "BTC", "bitcoin");
+        let b = asset(&other, "BTC", "bitcoin");
+        let txs = vec![
+            tx(
+                &a,
+                TxType::Buy,
+                dec!(1),
+                Some(dec!(100000)),
+                "BRL",
+                (2025, 3, 1),
+            ),
+            tx(
+                &b,
+                TxType::Buy,
+                dec!(2),
+                Some(dec!(100000)),
+                "BRL",
+                (2025, 3, 1),
+            ),
+            tx(
+                &b,
+                TxType::Sell,
+                dec!(1),
+                Some(dec!(300000)),
+                "BRL",
+                (2025, 6, 1),
+            ),
+        ];
+        let r = run(&[br, other], &[a, b], &txs, 2025);
+        assert_eq!(r.holdings.len(), 1);
+        assert_eq!(r.holdings[0].quantity, dec!(1));
+        assert!(r.disposals.is_empty());
+        assert!(r.issues.is_empty());
     }
 
     #[test]

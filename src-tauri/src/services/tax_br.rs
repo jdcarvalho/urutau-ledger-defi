@@ -105,6 +105,7 @@ fn regime_pt(r: TaxRegime) -> &'static str {
         TaxRegime::ExchangeForeign => "Exchange no exterior",
         TaxRegime::SelfCustody => "Autocustódia",
         TaxRegime::Unset => "Não classificado",
+        TaxRegime::Ignored => "Ignorada",
     }
 }
 

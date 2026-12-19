@@ -58,7 +58,7 @@ pub struct Wallet {
 }
 
 /// Tax treatment of a wallet (Brazil): Brazilian exchange, foreign exchange (Law 14,754) or
-/// self-custody. How self-custody is taxed is the user's (accountant's) call.
+/// self-custody, or left out of the report. How self-custody is taxed is the user's (accountant's) call.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS, Default,
 )]
@@ -70,6 +70,8 @@ pub enum TaxRegime {
     ExchangeBr,
     ExchangeForeign,
     SelfCustody,
+    /// Left out of the tax report (e.g. someone else's coins tracked in the app).
+    Ignored,
 }
 
 impl TaxRegime {

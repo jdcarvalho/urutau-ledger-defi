@@ -129,7 +129,8 @@
             "unset",
             "exchange_br",
             "exchange_foreign",
-            "self_custody"
+            "self_custody",
+            "ignored"
           ]
         },
         "assets": {

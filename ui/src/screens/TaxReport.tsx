@@ -12,7 +12,13 @@ import { donationAddresses } from "../donations";
 import { pickCsvToSave } from "../files";
 import { useApp, useFmt } from "../store";
 
-export const TAX_REGIMES: TaxRegime[] = ["unset", "exchange_br", "exchange_foreign", "self_custody"];
+export const TAX_REGIMES: TaxRegime[] = [
+  "unset",
+  "exchange_br",
+  "exchange_foreign",
+  "self_custody",
+  "ignored",
+];
 
 /** The Brazilian income tax report is on by default when the base currency is BRL. */
 export function taxReportEnabled(s: Settings): boolean {
@@ -33,13 +39,6 @@ export function TaxReport() {
   const [loading, setLoading] = useState(true);
   const [regimes, setRegimes] = useState<Record<string, TaxRegime>>({});
   const [saving, setSaving] = useState(false);
-  const donateKey = `urutau.taxDonateDismissed.${year}`;
-  const [donateDismissed, setDonateDismissed] = useState(false);
-  useEffect(() => setDonateDismissed(localStorage.getItem(donateKey) === "1"), [donateKey]);
-  const dismissDonate = () => {
-    localStorage.setItem(donateKey, "1");
-    setDonateDismissed(true);
-  };
 
   useEffect(() => {
     let alive = true;
@@ -66,6 +65,7 @@ export function TaxReport() {
     (w) => !w.archived || unset.some((i) => i.walletId === w.id),
   );
   const toClassify = wallets.filter((w) => (w.taxRegime ?? "unset") === "unset");
+  const ignored = wallets.filter((w) => w.taxRegime === "ignored");
 
   const saveRegimes = async () => {
     setSaving(true);
@@ -136,7 +136,7 @@ export function TaxReport() {
         </button>
       </div>
 
-      {hasData && !donateDismissed && donationAddresses().length > 0 && (
+      {hasData && donationAddresses().length > 0 && (
         <div className="callout donate-callout" role="note">
           <span className="grow">
             <strong>♥ {t("tax.donateTitle")}</strong> {t("tax.donateText")}
@@ -144,15 +144,18 @@ export function TaxReport() {
           <button className="btn primary small" onClick={() => openDialog({ kind: "donate" })}>
             {t("tax.donateButton")}
           </button>
-          <button className="icon-btn" aria-label={t("tax.donateDismiss")} onClick={dismissDonate}>
-            ×
-          </button>
         </div>
       )}
 
       <p className="callout warn" role="note">
         {t("tax.disclaimer", { date: f.date(report?.rulesDate ?? null, false) })}
       </p>
+
+      {ignored.length > 0 && (
+        <p className="muted small">
+          {t("tax.ignoredWallets", { names: ignored.map((w) => w.name).join(", ") })}
+        </p>
+      )}
 
       {toClassify.length > 0 && (unset.length > 0 || !hasData) && (
         <section className="card form" aria-label={t("tax.classifyTitle")}>
