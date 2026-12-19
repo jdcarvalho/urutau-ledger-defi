@@ -44,6 +44,14 @@ export async function pickJsonToSave(defaultName: string): Promise<string | null
   return (await save({ defaultPath: defaultName, filters: JSON_FILTER })) ?? null;
 }
 
+/** Asks where to save a .csv file (system dialog). */
+export async function pickCsvToSave(defaultName: string): Promise<string | null> {
+  if (e2ePath()) return e2ePath();
+  if (!isTauri()) return `/mock/${defaultName}`;
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  return (await save({ defaultPath: defaultName, filters: CSV_FILTER })) ?? null;
+}
+
 /** Sends an OS notification when allowed (RF8.6). */
 export async function notify(title: string, body: string): Promise<void> {
   if (!isTauri()) return;

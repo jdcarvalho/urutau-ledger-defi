@@ -39,10 +39,23 @@ pub struct Settings {
     pub onboarded: bool,
     /// Look for a newer release on GitHub now and then (only the app version is sent).
     pub check_updates: bool,
+    /// Brazilian income tax report. `None` = on when the base currency is BRL.
+    pub tax_report: Option<bool>,
+    /// In the tax report, self-custody follows the foreign rule (Law 14,754) instead of the
+    /// national one. The sources disagree: the user decides with an accountant.
+    pub tax_self_custody_foreign: bool,
 }
 
 fn already_onboarded() -> bool {
     true
+}
+
+impl Settings {
+    /// Whether the Brazilian income tax report is shown.
+    pub fn tax_report_enabled(&self) -> bool {
+        self.tax_report
+            .unwrap_or_else(|| self.base_currency.eq_ignore_ascii_case("BRL"))
+    }
 }
 
 impl Default for Settings {
@@ -64,6 +77,8 @@ impl Default for Settings {
             app_lock_grace_minutes: 1,
             onboarded: false,
             check_updates: true,
+            tax_report: None,
+            tax_self_custody_foreign: false,
         }
     }
 }

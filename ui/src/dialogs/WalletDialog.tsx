@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
+import type { TaxRegime } from "../bindings/TaxRegime";
 import type { Wallet } from "../bindings/Wallet";
 import { Modal } from "../components/Modal";
 import { parseInput } from "../lib/decimal";
 import { confirmAction } from "../files";
+import { TAX_REGIMES, taxReportEnabled } from "../screens/TaxReport";
 import { useApp } from "../store";
 
 const COLORS = ["#F7931A", "#F0B90B", "#3861FB", "#16C784", "#9945FF", "#EA3943", "#00B3FF", "#888888"];
 
 export function WalletDialog({ wallet }: { wallet: Wallet | null }) {
   const { t } = useTranslation();
-  const { closeDialog, run, reload, state, navigate, route } = useApp();
+  const { closeDialog, run, reload, state, settings, navigate, route } = useApp();
   const [name, setName] = useState(wallet?.name ?? "");
   const [color, setColor] = useState(wallet?.color ?? COLORS[(state?.wallets.length ?? 0) % COLORS.length]);
   const [icon, setIcon] = useState(wallet?.icon ?? "");
@@ -24,6 +26,7 @@ export function WalletDialog({ wallet }: { wallet: Wallet | null }) {
   const [missionOn, setMissionOn] = useState(!!wallet?.btcMission);
   const [missionTarget, setMissionTarget] = useState(wallet?.btcMission?.target ?? "1");
   const [missionStep, setMissionStep] = useState(wallet?.btcMission?.step ?? "0.1");
+  const [regime, setRegime] = useState<TaxRegime>(wallet?.taxRegime ?? "unset");
   const [busy, setBusy] = useState(false);
   const assets = wallet ? (state?.assets ?? []).filter((a) => a.walletId === wallet.id) : [];
 
@@ -56,6 +59,7 @@ export function WalletDialog({ wallet }: { wallet: Wallet | null }) {
         missionOn && missionTargetDec && missionStepDec
           ? { target: missionTargetDec, step: missionStepDec }
           : null,
+      taxRegime: regime,
     };
     const ok = await run(
       async () => {
@@ -67,7 +71,7 @@ export function WalletDialog({ wallet }: { wallet: Wallet | null }) {
           description: extras.description,
         });
         const needsUpdate =
-          exclude || missionOn || targetDec !== null || (bandDec !== null && bandDec !== "3");
+          exclude || missionOn || regime !== "unset" || targetDec !== null || (bandDec !== null && bandDec !== "3");
         const w = needsUpdate
           ? await api.updateWallet({ ...created, ...extras, cashAssetIds: created.cashAssetIds })
           : created;
@@ -254,6 +258,19 @@ export function WalletDialog({ wallet }: { wallet: Wallet | null }) {
           )}
           {missionInvalid && <small className="error-text">{t("errors.wallet.mission_step")}</small>}
         </fieldset>
+        {settings && taxReportEnabled(settings) && (
+          <label className="field">
+            <span>{t("tax.regime")}</span>
+            <select className="input" value={regime} onChange={(e) => setRegime(e.target.value as TaxRegime)}>
+              {TAX_REGIMES.map((r) => (
+                <option key={r} value={r}>
+                  {t(`tax.regimes.${r}`)}
+                </option>
+              ))}
+            </select>
+            <small className="muted">{t("tax.regimeHint")}</small>
+          </label>
+        )}
         <label className="check">
           <input type="checkbox" checked={exclude} onChange={(e) => setExclude(e.target.checked)} />
           {t("wallet.excludeFromTotal")} <small className="muted">— {t("wallet.excludeHint")}</small>

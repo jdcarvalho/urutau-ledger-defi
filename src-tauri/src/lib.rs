@@ -247,6 +247,8 @@ pub fn run() {
             commands::transfer,
             commands::swap,
             commands::price_quote,
+            commands::tax_report_br,
+            commands::export_tax_report_br,
             commands::simulate_buy,
             commands::get_position,
             commands::refresh_quotes,

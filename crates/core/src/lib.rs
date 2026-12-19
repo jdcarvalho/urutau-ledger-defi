@@ -10,6 +10,7 @@ pub mod portfolio;
 pub mod quote;
 pub mod rebalance;
 pub mod settings;
+pub mod tax_br;
 pub mod update;
 
 pub use error::{CoreError, CoreResult};

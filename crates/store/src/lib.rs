@@ -59,6 +59,10 @@ const MIGRATIONS: &[&str] = &[
     CREATE TABLE defi_snapshots (account_id TEXT PRIMARY KEY REFERENCES defi_accounts(id) ON DELETE CASCADE, data TEXT NOT NULL);
     CREATE TABLE price_history (coin_id TEXT NOT NULL, day TEXT NOT NULL, usd TEXT NOT NULL, PRIMARY KEY (coin_id, day));
     "#,
+    // v3 — PTAX for the income tax report (v1.21)
+    r#"
+    CREATE TABLE fx_history (currency TEXT NOT NULL, day TEXT NOT NULL, buy TEXT NOT NULL, sell TEXT NOT NULL, PRIMARY KEY (currency, day));
+    "#,
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -596,6 +600,55 @@ impl Store {
         Ok(())
     }
 
+    /// PTAX closing quotes (BRL per unit) of a currency between two days, oldest first.
+    pub fn ptax_between(
+        &self,
+        currency: &str,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> StoreResult<Vec<(NaiveDate, Decimal, Decimal)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT day, buy, sell FROM fx_history WHERE currency = ?1 AND day >= ?2 AND day <= ?3 ORDER BY day",
+        )?;
+        let rows = stmt.query_map(
+            params![currency.to_uppercase(), from.to_string(), to.to_string()],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            },
+        )?;
+        let mut out = vec![];
+        for r in rows {
+            let (d, b, s) = r?;
+            if let (Ok(d), Ok(b), Ok(s)) = (d.parse(), b.parse(), s.parse()) {
+                out.push((d, b, s));
+            }
+        }
+        Ok(out)
+    }
+
+    pub fn save_ptax(
+        &self,
+        currency: &str,
+        quotes: &[(NaiveDate, Decimal, Decimal)],
+    ) -> StoreResult<()> {
+        let mut stmt = self.conn.prepare(
+            "INSERT OR REPLACE INTO fx_history (currency, day, buy, sell) VALUES (?1, ?2, ?3, ?4)",
+        )?;
+        for (d, b, s) in quotes {
+            stmt.execute(params![
+                currency.to_uppercase(),
+                d.to_string(),
+                b.to_string(),
+                s.to_string()
+            ])?;
+        }
+        Ok(())
+    }
+
     // ---------- bulk (import/export) ----------
 
     /// Deletes all user data (keeps caches and settings).
@@ -663,6 +716,18 @@ mod tests {
         };
         store.upsert_transaction(&t).unwrap();
         (w, a, t)
+    }
+
+    #[test]
+    fn ptax_round_trip() {
+        let s = Store::in_memory().unwrap();
+        let d = |day| NaiveDate::from_ymd_opt(2025, 12, day).unwrap();
+        let one: Decimal = "5.3463".parse().unwrap();
+        let two: Decimal = "5.3469".parse().unwrap();
+        s.save_ptax("usd", &[(d(1), one, two), (d(5), two, two)])
+            .unwrap();
+        let got = s.ptax_between("USD", d(1), d(3)).unwrap();
+        assert_eq!(got, vec![(d(1), one, two)]);
     }
 
     #[test]

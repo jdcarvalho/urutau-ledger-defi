@@ -354,6 +354,27 @@ export function Preferences() {
         </fieldset>
       </section>
 
+      <section className="card form">
+        <h3 className="card-title">{t("tax.prefsTitle")}</h3>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={draft.taxReport ?? draft.baseCurrency === "BRL"}
+            onChange={(e) => set("taxReport", e.target.checked)}
+          />
+          {t("tax.prefsShow")}
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={draft.taxSelfCustodyForeign}
+            onChange={(e) => set("taxSelfCustodyForeign", e.target.checked)}
+          />
+          {t("tax.selfCustodyForeign")}
+        </label>
+        <p className="muted small">{t("tax.selfCustodyHint")}</p>
+      </section>
+
       {db && (
         <section className="card">
           <h3 className="card-title">{t("prefs.database")}</h3>

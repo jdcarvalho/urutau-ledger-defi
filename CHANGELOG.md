@@ -15,6 +15,19 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   using all of it. The numbers follow what you type before saving, so it also works as a what-if.
   Target and reserve are kept per account and in the export file (`targetLeverage`,
   `reserveUsd`).
+- **Income tax report (Brazil)**: a new **Income tax** screen (on by default when the base currency
+  is BRL; can be turned on or off in Preferences) for the yearly declaration. Each wallet gets a
+  **tax regime** (Brazilian exchange, foreign exchange or self-custody); the report asks to classify
+  the wallets that have none. It shows **Bens e Direitos** on December 31 of the year and of the
+  year before (acquisition cost in BRL per type of asset and regime, average cost across wallets,
+  group 08 code, required/optional, and a description ready to copy into the IRPF program), a
+  **monthly summary** of sales and swaps (national sales with the R$ 35 thousand limit; foreign
+  gains under Law 14,754 added up for the year) and a list of entries to check first (missing or
+  estimated prices, more sold than held, missing exchange rates). Values are converted on the
+  date of each operation with the Banco Central PTAX rate (only dates and currency codes are sent;
+  rates are cached). Whether self-custody follows the foreign rule is a setting. Export as CSV for
+  spreadsheets in Portuguese. It is an estimate to check with an accountant. The regime is kept in
+  the export file (`taxRegime`).
 
 ## [1.20.0] — 2026-12-16
 

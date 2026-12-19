@@ -250,6 +250,25 @@ pub async fn price_quote(
     svc::price_quote(&ctx, query).await
 }
 
+/// Brazilian income tax report for a year.
+#[tauri::command]
+pub async fn tax_report_br(
+    ctx: State<'_, Ctx>,
+    year: i32,
+) -> CmdResult<portfolio_core::tax_br::TaxReportBr> {
+    svc::tax_br::tax_report_br(&ctx, year).await
+}
+
+/// Writes the tax report of a year as CSV (Portuguese spreadsheet format) at `path`.
+#[tauri::command]
+pub async fn export_tax_report_br(
+    ctx: State<'_, Ctx>,
+    year: i32,
+    path: String,
+) -> CmdResult<String> {
+    svc::tax_br::export_tax_report_br(&ctx, year, &path).await
+}
+
 #[tauri::command]
 pub fn simulate_buy(
     ctx: State<'_, Ctx>,

@@ -1,5 +1,8 @@
 // In-memory implementation of every command in ../api.ts, used outside Tauri.
 // Arithmetic uses the exact string decimal helpers (no floats).
+import type { TaxHolding } from "../bindings/TaxHolding";
+import type { TaxIssue } from "../bindings/TaxIssue";
+import type { TaxReportBr } from "../bindings/TaxReportBr";
 import type { DatabaseInfo } from "../bindings/DatabaseInfo";
 import type { AllocationSlice } from "../bindings/AllocationSlice";
 import type { AppState } from "../bindings/AppState";
@@ -628,6 +631,7 @@ const handlers: Record<string, Handler> = {
       cashAssetIds: [],
       order: db.wallets.length,
       createdAt: new Date().toISOString(),
+      taxRegime: "unset",
       btcMission: null,
     };
     db.wallets.push(w);
@@ -950,6 +954,61 @@ const handlers: Record<string, Handler> = {
   },
 
   export_json: ({ path }) => path,
+  export_tax_report_br: ({ path }) => path,
+  // Simplified: holdings from the current positions (BRL cost), no disposals.
+  tax_report_br: ({ year }): TaxReportBr => {
+    const holdings: TaxHolding[] = [];
+    const issues: TaxIssue[] = [];
+    for (const w of db.wallets) {
+      const assets = db.assets.filter((a) => a.walletId === w.id && a.kind !== "fiat");
+      const held = assets.map((a) => ({ a, p: position(a.id) })).filter((x) => D.cmp(x.p.quantity, "0") > 0);
+      if (held.length && w.taxRegime === "unset")
+        issues.push({
+          kind: "unset_regime",
+          walletId: w.id,
+          wallet: w.name,
+          assetId: null,
+          symbol: null,
+          txId: null,
+          date: null,
+          currency: null,
+        });
+      for (const { a, p } of held)
+        holdings.push({
+          assetKey: a.coinId ?? a.symbol,
+          symbol: a.symbol,
+          name: a.name,
+          regime: w.taxRegime,
+          groupCode: a.symbol === "BTC" ? "01" : ["USDT", "USDC"].includes(a.symbol) ? "03" : "02",
+          wallets: [w.name],
+          quantityPrev: p.quantity,
+          costPrev: p.totalCost,
+          quantity: p.quantity,
+          cost: p.totalCost,
+          mandatory: D.cmp(p.totalCost, "5000") >= 0,
+          description: `${p.quantity} ${a.symbol} (${a.name}) em ${w.name}.`,
+        });
+    }
+    const zero = "0";
+    return {
+      year: year as number,
+      selfCustodyForeign: db.settings.taxSelfCustodyForeign,
+      holdings,
+      months: Array.from({ length: 12 }, (_, i) => ({
+        month: i + 1,
+        nationalSales: zero,
+        nationalGain: zero,
+        overExemption: false,
+        foreignSales: zero,
+        foreignGain: zero,
+      })),
+      disposals: [],
+      foreignYearGain: zero,
+      issues,
+      years: [new Date().getFullYear()],
+      rulesDate: "2026-12-19",
+    };
+  },
   preview_import: ({ path }): ImportPreview => {
     if (String(path).includes("invalid"))
       return {

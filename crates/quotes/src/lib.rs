@@ -6,6 +6,7 @@ mod binance;
 mod cmc;
 mod coingecko;
 mod num;
+mod ptax;
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
@@ -20,6 +21,7 @@ use rust_decimal::Decimal;
 pub use binance::Binance;
 pub use cmc::CoinMarketCap;
 pub use coingecko::CoinGecko;
+pub use ptax::{Ptax, PtaxQuote};
 
 #[derive(Debug, Clone, thiserror::Error, PartialEq)]
 pub enum QuoteError {
