@@ -28,7 +28,8 @@ describe("translations", () => {
     for (const f of files(join(__dirname))) {
       const src = readFileSync(f, "utf8");
       for (const m of src.matchAll(/\bt\("([a-zA-Z0-9_.]+)"/g))
-        if (!pt.has(m[1])) missing.push(`${f}: ${m[1]}`);
+        // Plural keys (i18next) live as key_one / key_other.
+        if (!pt.has(m[1]) && !pt.has(`${m[1]}_other`)) missing.push(`${f}: ${m[1]}`);
     }
     expect(missing).toEqual([]);
   });
