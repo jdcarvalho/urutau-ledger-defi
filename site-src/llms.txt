@@ -46,6 +46,7 @@ Practical guides published on the site, each in English and Portuguese:
 
 {{GUIDES}}
 - [All guides]({{SITE}}guides/) · [Todos os guias]({{SITE}}pt/guias/)
+- [Imposto de Renda de cripto sem planilha]({{SITE}}pt/imposto-de-renda-cripto/) (Portuguese): how the Brazilian income tax report works (Bens e Direitos, monthly R$ 35 thousand exemption, Law 14,754, DeCripto), step by step
 - [Frequently asked questions]({{SITE}}#faq): safety, data storage, cost, supported networks, exchange accounts, Windows antivirus warnings, what is sent over the network.
 
 ## Community

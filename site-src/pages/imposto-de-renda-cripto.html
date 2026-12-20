@@ -1,0 +1,68 @@
+<!-- {"slug": "pt/imposto-de-renda-cripto/", "lang": "pt", "title": "Imposto de Renda de cripto sem planilha", "description": "Como o Urutau monta Bens e Direitos, o resumo mensal com a isenção de R$ 35 mil, o ganho no exterior e os avisos da DeCripto a partir das suas transações, no seu computador e de graça.", "date": "2026-12-20"} -->
+<p>Declarar cripto costuma virar uma planilha com dezenas de abas: custo médio por moeda, cotação do dólar de cada dia, vendas mês a mês. O <strong>Urutau</strong> faz essa conta a partir das transações que você já lança nele e entrega o relatório pronto para conferir: <strong>Bens e Direitos em 31/12</strong>, o <strong>resumo mensal</strong> com a isenção de R$ 35 mil, o <strong>ganho no exterior</strong> e os meses em que a <strong>DeCripto</strong> é obrigatória.</p>
+
+<div class="ir-panel panel" role="img" aria-label="Bens e Direitos em 31/12/2026 com o custo em reais por ativo, dados de exemplo">
+  <h4>Bens e Direitos em 31/12/2026 · dados de exemplo</h4>
+  <table class="ir-table">
+    <thead><tr><th scope="col">Código</th><th scope="col">Ativo</th><th scope="col">Regime</th><th scope="col">31/12/2025</th><th scope="col">31/12/2026</th><th scope="col"></th></tr></thead>
+    <tbody>
+      <tr><td>08 · 01</td><td><b>BTC</b> 0,15</td><td>Autocustódia</td><td>R$ 38.200</td><td>R$ 45.000</td><td><span class="chip c-exp">Obrigatório</span></td></tr>
+      <tr><td>08 · 02</td><td><b>ETH</b> 2</td><td>Exchange no exterior</td><td>R$ 30.000</td><td>R$ 30.000</td><td><span class="chip c-exp">Obrigatório</span></td></tr>
+      <tr><td>08 · 03</td><td><b>USDT</b> 8.000</td><td>Exchange no exterior</td><td>R$ 0</td><td>R$ 41.600</td><td><span class="chip c-exp">Obrigatório</span></td></tr>
+      <tr><td>08 · 02</td><td><b>SOL</b> 20</td><td>Exchange no Brasil</td><td>R$ 9.500</td><td>R$ 16.000</td><td><span class="chip c-exp">Obrigatório</span></td></tr>
+      <tr><td>08 · 02</td><td><b>ADA</b> 1.000</td><td>Exchange no Brasil</td><td>R$ 2.000</td><td>R$ 2.000</td><td><span class="chip c-muted">Opcional</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>O que o relatório entrega</h2>
+<ul>
+  <li><strong>Bens e Direitos em 31/12</strong> (grupo 08, Criptoativos): uma linha por ativo e regime, com a situação no fim do ano anterior e do ano atual pelo <strong>custo de aquisição</strong> em reais, a marca “obrigatório” a partir de R$ 5 mil por tipo de ativo e um botão que copia a discriminação para colar no programa do IRPF.</li>
+  <li><strong>Resumo mensal</strong> das vendas e dos swaps: no regime nacional, mostra o total vendido, o ganho e se o mês ficou isento ou passou de R$ 35 mil (nesse caso, o ganho vai para o GCAP).</li>
+  <li><strong>Ganho no exterior</strong> pela Lei 14.754/2023: o ganho do ano em exchanges estrangeiras, tributado em 15% na declaração de ajuste, sem isenção mensal.</li>
+  <li><strong>DeCripto</strong> (IN RFB 2.291/2025): os meses em que suas operações em exchange estrangeira, na Aave ou em autocustódia passaram de R$ 35 mil, com o prazo de entrega de cada um.</li>
+  <li><strong>Aave</strong>: empréstimos em aberto em Dívidas e Ônus, juros recebidos como rendimento e liquidações como venda.</li>
+  <li><strong>Pendências</strong> antes de declarar, com um link para corrigir cada uma, e <strong>exportação em CSV</strong> para levar ao contador.</li>
+</ul>
+
+<h2>Passo a passo</h2>
+<ol>
+  <li><strong>Lance ou importe as transações.</strong> Compras, vendas, swaps e transferências entre carteiras, com data, preço e taxa. Dá para importar o histórico de um portfólio do CoinMarketCap (CSV) ou o arquivo JSON do próprio Urutau.</li>
+  <li><strong>Abra o menu “Imposto de Renda”.</strong> Ele aparece sozinho quando a moeda base é o real, o idioma é português ou o fuso é do Brasil; nos outros casos, ligue em Preferências › Imposto de Renda (Brasil).</li>
+  <li><strong>Diga onde estão suas moedas.</strong> Na primeira vez, o Urutau pede o regime de cada carteira: exchange no Brasil, exchange no exterior, autocustódia ou “ignorar no IR”. É o regime que decide a regra de apuração.</li>
+  <li><strong>Resolva as pendências.</strong> O relatório lista o que deixa a conta menos precisa: compra ou venda sem preço, preço estimado pela cotação em vez do valor pago, entrada sem custo de aquisição, saída maior que o saldo e câmbio faltando.</li>
+  <li><strong>Copie Bens e Direitos.</strong> Para cada linha, use “Copiar discriminação” e cole no programa do IRPF. Confira os códigos do grupo 08 no programa do ano: eles mudam de uma versão para outra.</li>
+  <li><strong>Confira os meses.</strong> Mês acima de R$ 35 mil no regime nacional vai para o GCAP; mês com DeCripto obrigatória mostra até quando entregar.</li>
+  <li><strong>Exporte o CSV</strong> e leve ao seu contador junto com o relatório.</li>
+</ol>
+
+<div class="ir-panel panel" role="img" aria-label="Resumo mensal de 2026 com um mês isento, um mês de DeCripto obrigatória e juros da Aave, dados de exemplo">
+  <h4>Resumo mensal · ano-calendário 2026 · dados de exemplo</h4>
+  <div>
+    <div class="ev"><time>07/2026</time><span>Operações <b>R$ 42.300</b></span><span class="chip c-exp">DeCripto até 31/08</span><small>Exchange estrangeira e autocustódia acima de R$ 35 mil</small></div>
+    <div class="ev"><time>08/2026</time><span>Vendas nacionais <b>R$ 18.900</b></span><span class="chip c-own">Isento</span><small>Abaixo do limite de R$ 35 mil no mês</small></div>
+    <div class="ev"><time>12/2026</time><span>Juros na Aave <b>R$ 640</b></span><span class="chip c-lev">Rendimento</span><small>Pelo valor do dia, PTAX de venda</small></div>
+  </div>
+</div>
+
+<h2>As regras que o Urutau segue</h2>
+<p>Levantamento de 19/12/2026. Onde as fontes divergem, o Urutau deixa a escolha com você.</p>
+<table class="calc">
+  <thead><tr><th scope="col">Situação</th><th scope="col">Como o relatório trata</th></tr></thead>
+  <tbody>
+    <tr><td>Exchange no Brasil</td><td>Ganho apurado por mês; isento quando as vendas do mês somam até R$ 35 mil</td></tr>
+    <tr><td>Exchange no exterior</td><td>Lei 14.754: 15% sobre o ganho do ano, na declaração de ajuste, sem isenção</td></tr>
+    <tr><td>Autocustódia</td><td>Regra nacional por padrão; uma opção troca para a regra do exterior, se o seu contador orientar</td></tr>
+    <tr><td>Swap de uma cripto por outra</td><td>É venda de uma e compra da outra: realiza ganho ou perda</td></tr>
+    <tr><td>Transferência entre suas carteiras</td><td>Não é venda: só leva o custo junto</td></tr>
+    <tr><td>Custo médio</td><td>Por tipo de ativo, somando as carteiras do mesmo regime, em reais na data de cada operação</td></tr>
+    <tr><td>Dólar e outras moedas</td><td>PTAX de venda do Banco Central do dia; sem PTAX no dia, a do último dia útil anterior</td></tr>
+    <tr><td>Aave: depositar e retirar garantia</td><td>Não é venda; o empréstimo em aberto entra em Dívidas e Ônus</td></tr>
+    <tr><td>Aave: juros e liquidação</td><td>Juros são rendimento pelo valor do dia; liquidação entra como venda</td></tr>
+  </tbody>
+</table>
+
+<h2>Seus dados ficam no seu computador</h2>
+<p>O relatório roda inteiro no Urutau, sem conta e sem servidor. A única consulta nova à internet é a cotação PTAX no Banco Central, que recebe só a moeda e a data da cotação, nunca seus valores ou quantidades.</p>
+
+<p class="ir-note"><strong>Estimativa para conferência.</strong> O relatório não substitui um contador e não calcula o imposto devido nem emite DARF. As regras são as levantadas na data acima; confira com um profissional antes de declarar.</p>

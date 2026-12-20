@@ -49,6 +49,7 @@ Practical guides published on the site, each in English and Portuguese:
 - [How to track your crypto portfolio privately](https://urutau.xyz/guides/private-crypto-portfolio-tracker/): What a portfolio tracker learns about you, why it matters for your safety, and how to keep a complete picture of your holdings without handing it to anyone. ([Português](https://urutau.xyz/pt/guias/portfolio-cripto-privado/))
 - [How to calculate the average cost of your crypto, and real profit and loss](https://urutau.xyz/guides/crypto-average-cost/): The weighted average cost formula, how fees, sells and transfers affect it, and how to split realized and unrealized profit, with a worked example. ([Português](https://urutau.xyz/pt/guias/preco-medio-cripto/))
 - [All guides](https://urutau.xyz/guides/) · [Todos os guias](https://urutau.xyz/pt/guias/)
+- [Imposto de Renda de cripto sem planilha](https://urutau.xyz/pt/imposto-de-renda-cripto/) (Portuguese): how the Brazilian income tax report works (Bens e Direitos, monthly R$ 35 thousand exemption, Law 14,754, DeCripto), step by step
 - [Frequently asked questions](https://urutau.xyz/#faq): safety, data storage, cost, supported networks, exchange accounts, Windows antivirus warnings, what is sent over the network.
 
 ## Community
