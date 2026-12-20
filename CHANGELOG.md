@@ -6,6 +6,8 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+## [1.21.0] — 2026-12-20
+
 ### Added
 - **Aave: leverage plan**: the position screen has a new **Leverage** card for markets with debt.
   It shows the effective leverage (collateral ÷ own equity) and the price drop left before
