@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/core", "crates/store", "crates/quotes", "crates/defi", "crates/io", "src-tauri"]
 
 [workspace.package]
-version = "1.20.0"
+version = "1.21.0"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/jdcarvalho/urutau-ledger-defi"
