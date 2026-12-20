@@ -48,6 +48,11 @@ Practical guides published on the site, each in English and Portuguese:
 - [All guides]({{SITE}}guides/) · [Todos os guias]({{SITE}}pt/guias/)
 - [Frequently asked questions]({{SITE}}#faq): safety, data storage, cost, supported networks, exchange accounts, Windows antivirus warnings, what is sent over the network.
 
+## Community
+
+- [Community]({{SITE}}community/) · [Comunidade]({{SITE}}pt/comunidade/): report a bug or suggest an idea on GitHub
+- [Report a bug]({{REPO}}/issues/new?template=bug_report.yml) · [Suggest a feature]({{REPO}}/issues/new?template=feature_request.yml)
+
 ## Source and documentation
 
 - [Source code]({{REPO}})
