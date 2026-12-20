@@ -749,6 +749,10 @@ kbd {
   background: linear-gradient(135deg, #16c784, #0fa36b);
   font-size: 18px;
 }
+.ir-b {
+  background: linear-gradient(135deg, #009c3b, #c9a400);
+  font-size: 16px;
+}
 .txt h3 {
   font-size: clamp(24px, 2.6vw, 32px);
   font-weight: 800;
