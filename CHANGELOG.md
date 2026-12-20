@@ -6,6 +6,11 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Added
+- **Transactions by year and month**: the transactions list on the asset screen is split into
+  month groups (with the count of each month) and, when there is more than one year, gets a year
+  filter.
+
 ## [1.21.0] — 2026-12-20
 
 ### Added

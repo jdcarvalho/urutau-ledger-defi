@@ -28,6 +28,7 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
   const [positions, setPositions] = useState<Record<string, PositionStats>>({});
   const [txs, setTxs] = useState<Transaction[]>([]);
   const [days, setDays] = useState(30);
+  const [txYear, setTxYear] = useState<number | null>(null);
   const [chart, setChart] = useState<ChartPoint[] | null>(null);
   const [chartDays, setChartDays] = useState(30);
   const [chartLoading, setChartLoading] = useState(true);
@@ -124,6 +125,30 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
     }
     return out;
   }, [txs, positions, row?.price]);
+
+  // Years with transactions (newest first) and the visible transactions grouped by month, in
+  // the order they come from the backend (newest first).
+  const txYears = useMemo(
+    () => [...new Set(txs.map((tx) => txLocalDate(tx.date).getFullYear()))].sort((a, b) => b - a),
+    [txs],
+  );
+  const year = txYear !== null && txYears.includes(txYear) ? txYear : null;
+  const txMonths = useMemo(() => {
+    const groups: { key: string; label: string; txs: Transaction[] }[] = [];
+    for (const tx of txs) {
+      const d = txLocalDate(tx.date);
+      if (year !== null && d.getFullYear() !== year) continue;
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      let g = groups[groups.length - 1];
+      if (!g || g.key !== key) {
+        const label = d.toLocaleDateString(f.locale, { month: "long", year: "numeric" });
+        g = { key, label: label.charAt(0).toLocaleUpperCase(f.locale) + label.slice(1), txs: [] };
+        groups.push(g);
+      }
+      g.txs.push(tx);
+    }
+    return groups;
+  }, [txs, year, f.locale]);
 
   const removeTx = async (tx: Transaction) => {
     if (!(await confirmAction(t("tx.deleteConfirm")))) return;
@@ -276,7 +301,32 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
       )}
 
       <section className="card">
-        <h3 className="card-title">{t("asset.transactions")}</h3>
+        <div className="txs-head">
+          <h3 className="card-title">{t("asset.transactions")}</h3>
+          {txYears.length > 1 && (
+            <div className="seg small" role="radiogroup" aria-label={t("asset.txYear")}>
+              <button
+                role="radio"
+                aria-checked={year === null}
+                className={year === null ? "on" : ""}
+                onClick={() => setTxYear(null)}
+              >
+                {t("asset.allYears")}
+              </button>
+              {txYears.map((y) => (
+                <button
+                  key={y}
+                  role="radio"
+                  aria-checked={year === y}
+                  className={year === y ? "on" : ""}
+                  onClick={() => setTxYear(y)}
+                >
+                  {y}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         {txs.length === 0 ? (
           <p className="muted">{t("asset.noTransactions")}</p>
         ) : (
@@ -294,76 +344,90 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
                 <th />
               </tr>
             </thead>
-            <tbody>
-              {txs.map((tx) => (
-                <tr key={tx.id} className={`tx-row tx-${txDirection(tx.type)}`}>
-                  <td>{f.date(tx.date)}</td>
-                  <td>
-                    <span className={`tx-type tx-${txDirection(tx.type)}`}>
-                      <span className="tx-arrow" aria-hidden="true">
-                        {TX_ARROW[txDirection(tx.type)]}
-                      </span>
-                      {t(`tx.types.${tx.type}`)}
-                    </span>
-                    {tx.origin && tx.origin !== "manual" && (
-                      <span className="badge subtle">{t(`tx.origin.${tx.origin}`)}</span>
-                    )}
-                  </td>
-                  <td>{walletOf(tx.assetId)?.name}</td>
-                  <td className={`num tx-qty tx-${txDirection(tx.type)}`}>
-                    {TX_SIGN[txDirection(tx.type)]}
-                    {f.crypto(tx.quantity)}
-                  </td>
-                  <td className="num">
-                    {f.privacy ? "••••" : f.price(tx.unitPrice, tx.priceCurrency)}
-                    {tx.priceSource === "market_estimate" && (
-                      <span className="badge est">{t("table.estimated")}</span>
-                    )}
-                  </td>
-                  <td className="num tx-pnl">
-                    {(() => {
-                      const p = txPnl.get(tx.id);
-                      if (!p) return "—";
-                      return (
-                        <span title={t(p.realized ? "asset.txPnlRealized" : "asset.txPnlOpen")}>
-                          <Signed value={p.value}>{f.signedFiat(p.value)}</Signed>
-                          {p.pct !== null && <Change value={p.pct} className="small" />}
+            {txMonths.map((m) => (
+              <tbody key={m.key}>
+                <tr className="tx-month">
+                  <th colSpan={9}>
+                    {m.label} <span className="muted">· {t("asset.txCount", { count: m.txs.length })}</span>
+                  </th>
+                </tr>
+                {m.txs.map((tx) => (
+                  <tr key={tx.id} className={`tx-row tx-${txDirection(tx.type)}`}>
+                    <td>{f.date(tx.date)}</td>
+                    <td>
+                      <span className={`tx-type tx-${txDirection(tx.type)}`}>
+                        <span className="tx-arrow" aria-hidden="true">
+                          {TX_ARROW[txDirection(tx.type)]}
                         </span>
-                      );
-                    })()}
-                  </td>
-                  <td>
-                    <span className={`chip-static ${tx.fundingSource}`}>{t(`tx.${tx.fundingSource}`)}</span>
-                  </td>
-                  <td className="muted ellipsis">{tx.note}</td>
-                  <td className="actions-cell">
-                    <div className="row-actions">
-                      {(tx.type === "buy" || tx.type === "sell" || tx.type === "adjustment") && !tx.swapId && (
+                        {t(`tx.types.${tx.type}`)}
+                      </span>
+                      {tx.origin && tx.origin !== "manual" && (
+                        <span className="badge subtle">{t(`tx.origin.${tx.origin}`)}</span>
+                      )}
+                    </td>
+                    <td>{walletOf(tx.assetId)?.name}</td>
+                    <td className={`num tx-qty tx-${txDirection(tx.type)}`}>
+                      {TX_SIGN[txDirection(tx.type)]}
+                      {f.crypto(tx.quantity)}
+                    </td>
+                    <td className="num">
+                      {f.privacy ? "••••" : f.price(tx.unitPrice, tx.priceCurrency)}
+                      {tx.priceSource === "market_estimate" && (
+                        <span className="badge est">{t("table.estimated")}</span>
+                      )}
+                    </td>
+                    <td className="num tx-pnl">
+                      {(() => {
+                        const p = txPnl.get(tx.id);
+                        if (!p) return "—";
+                        return (
+                          <span title={t(p.realized ? "asset.txPnlRealized" : "asset.txPnlOpen")}>
+                            <Signed value={p.value}>{f.signedFiat(p.value)}</Signed>
+                            {p.pct !== null && <Change value={p.pct} className="small" />}
+                          </span>
+                        );
+                      })()}
+                    </td>
+                    <td>
+                      <span className={`chip-static ${tx.fundingSource}`}>{t(`tx.${tx.fundingSource}`)}</span>
+                    </td>
+                    <td className="muted ellipsis">{tx.note}</td>
+                    <td className="actions-cell">
+                      <div className="row-actions">
+                        {(tx.type === "buy" || tx.type === "sell" || tx.type === "adjustment") &&
+                          !tx.swapId && (
+                            <button
+                              className="icon-btn"
+                              aria-label={t("common.edit")}
+                              onClick={() => openDialog({ kind: "tx", opts: { edit: tx } })}
+                            >
+                              ✎
+                            </button>
+                          )}
                         <button
                           className="icon-btn"
-                          aria-label={t("common.edit")}
-                          onClick={() => openDialog({ kind: "tx", opts: { edit: tx } })}
+                          aria-label={t("common.delete")}
+                          onClick={() => void removeTx(tx)}
                         >
-                          ✎
+                          🗑
                         </button>
-                      )}
-                      <button
-                        className="icon-btn"
-                        aria-label={t("common.delete")}
-                        onClick={() => void removeTx(tx)}
-                      >
-                        🗑
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
           </table>
         )}
       </section>
     </div>
   );
+}
+
+/** A transaction's date as a local Date; a bare date ("2026-12-19") is local midnight, not UTC. */
+function txLocalDate(iso: string): Date {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(iso);
 }
 
 type TxDirection = "in" | "out" | "neutral";

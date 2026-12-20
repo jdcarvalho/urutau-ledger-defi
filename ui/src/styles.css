@@ -1805,6 +1805,30 @@ tr.selected td {
   color: inherit;
   font-weight: inherit;
 }
+/* Header of the transactions card: title and the year filter side by side. */
+.txs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.txs-head .card-title {
+  margin-bottom: 0;
+}
+/* Month heading between groups of transactions. */
+.txs tr.tx-month th {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  padding: 14px 8px 6px;
+}
+.txs tbody:first-of-type tr.tx-month th {
+  padding-top: 6px;
+}
+.txs tr.tx-month .muted {
+  font-weight: 400;
+}
 .txs td.tx-pnl {
   white-space: nowrap;
 }
