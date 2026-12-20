@@ -1255,6 +1255,23 @@ kbd {
   color: #b9c2d3;
   font-size: 14.5px;
 }
+.sign-alert {
+  margin: 22px 0 0;
+  padding: 14px 16px;
+  border: 1px solid rgb(247 147 26 / 35%);
+  border-left: 4px solid var(--btc);
+  border-radius: 12px;
+  background: rgb(247 147 26 / 8%);
+  color: #e6d9c6;
+  font-size: 14.5px;
+}
+.sign-alert strong {
+  color: #fff;
+}
+.sign-alert a {
+  color: #ffc178;
+  font-weight: 600;
+}
 details {
   margin-top: 10px;
 }
