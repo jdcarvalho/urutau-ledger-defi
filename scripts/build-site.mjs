@@ -13,6 +13,7 @@
 // Output, all static so search engines and agents read it without running JavaScript:
 //   site/index.html, site/pt/index.html          landing page in English and Portuguese
 //   site/guides/…, site/pt/guias/…                guides and their index pages
+//   site/community/, site/pt/comunidade/          community page (bug reports, feature requests)
 //   site/i18n.js                                  landing texts in both languages (switch in place)
 //   site/robots.txt, site/sitemap.xml, site/llms.txt
 //
@@ -92,6 +93,7 @@ const ORDER = GUIDES.en.map((g) => g.id);
 const guide = (lang, id) => GUIDES[lang].find((g) => g.id === id);
 const guidesIndexPath = (lang) => (lang === "pt" ? "pt/guias/" : "guides/");
 const guidePath = (g) => `${guidesIndexPath(g.lang)}${g.slug}/`;
+const communityPath = (lang) => (lang === "pt" ? "pt/comunidade/" : "community/");
 
 // ---------- landing page ----------
 
@@ -245,6 +247,7 @@ const T = {
     guides: "Guides",
     faq: "FAQ",
     download: "Download",
+    community: "Community",
     support: "Support",
     skip: "Skip to content",
     sections: "Sections",
@@ -272,6 +275,7 @@ const T = {
     guides: "Guias",
     faq: "Perguntas",
     download: "Download",
+    community: "Comunidade",
     support: "Apoie",
     skip: "Pular para o conteúdo",
     sections: "Seções",
@@ -343,6 +347,7 @@ ${GENERATED}
           <a href="/${guidesIndexPath(lang)}">${t.guides}</a>
           <a href="${t.home}#faq">${t.faq}</a>
           <a href="${t.home}#download">${t.download}</a>
+          <a href="/${communityPath(lang)}">${t.community}</a>
           <a class="heart" href="${t.home}#support">♥ ${t.support}</a>
         </nav>
         <div class="top-right">
@@ -365,6 +370,7 @@ ${body}
       <div class="wrap foot-row">
         <span>${t.license}</span>
         <a href="/${guidesIndexPath(lang)}">${t.guides}</a>
+        <a href="/${communityPath(lang)}">${t.community}</a>
         <a href="${t.home}#support">${t.support}</a>
         <a href="${REPO}">${t.source}</a>
       </div>
@@ -474,12 +480,83 @@ ${GUIDES[lang]
   });
 }
 
+// ---------- community ----------
+
+const ICON_BUG =
+  '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1V6a3 3 0 1 1 6 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/><path d="M12 20v-9M6.5 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M20.97 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>';
+const ICON_IDEA =
+  '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></svg>';
+
+const COMMUNITY = {
+  en: {
+    title: "Community",
+    description: "Report a bug or suggest an idea for Urutau Ledger & DeFi, straight on GitHub.",
+    lead: "Found something wrong or missing? Tell us on GitHub: every report and idea is read.",
+    cards: [
+      { href: `${REPO}/issues/new?template=bug_report.yml`, cls: "bug", icon: ICON_BUG, title: "Report a bug", text: "Something is not working as it should." },
+      { href: `${REPO}/issues/new?template=feature_request.yml`, cls: "idea", icon: ICON_IDEA, title: "Suggest an idea", text: "A new feature or an improvement." },
+    ],
+    note: "Issues on GitHub are public: leave addresses, amounts and API keys out of screenshots and files.",
+  },
+  pt: {
+    title: "Comunidade",
+    description: "Reporte um bug ou sugira uma ideia para o Urutau Ledger & DeFi, direto no GitHub.",
+    lead: "Achou algo errado ou sentiu falta de alguma coisa? Conte no GitHub: todo relato e toda ideia são lidos.",
+    cards: [
+      { href: `${REPO}/issues/new?template=bug_report.yml`, cls: "bug", icon: ICON_BUG, title: "Reportar um bug", text: "Algo não funciona como deveria." },
+      { href: `${REPO}/issues/new?template=feature_request.yml`, cls: "idea", icon: ICON_IDEA, title: "Sugerir uma ideia", text: "Uma nova funcionalidade ou melhoria." },
+    ],
+    note: "As issues no GitHub são públicas: não deixe endereços, valores e chaves de API nas capturas de tela e arquivos.",
+  },
+};
+
+function communityPage(lang) {
+  const t = T[lang];
+  const c = COMMUNITY[lang];
+  const path = communityPath(lang);
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: c.title,
+    description: c.description,
+    url: `${SITE}${path}`,
+    inLanguage: lang === "pt" ? "pt-BR" : "en",
+  };
+  const body = `      <section class="community wrap-narrow">
+        <h1>${c.title}</h1>
+        <p class="article-lead">${c.lead}</p>
+        <div class="community-tiles">
+${c.cards
+  .map(
+    (k) => `          <a class="community-tile ${k.cls}" href="${esc(k.href)}" rel="noopener">
+            <span class="community-icon">${k.icon}</span>
+            <strong>${k.title}</strong>
+            <span>${k.text}</span>
+          </a>`,
+  )
+  .join("\n")}
+        </div>
+        <p class="community-note">${c.note}</p>
+      </section>`;
+  return shell({
+    lang,
+    path,
+    alt: communityPath(lang === "pt" ? "en" : "pt"),
+    title: c.title,
+    description: c.description,
+    ld,
+    body,
+    ogType: "website",
+  });
+}
+
 // ---------- sitemap and llms.txt ----------
 
 function sitemap() {
   const pairs = [
     ["", "pt/"],
     [guidesIndexPath("en"), guidesIndexPath("pt")],
+    [communityPath("en"), communityPath("pt")],
     ...ORDER.map((id) => [guidePath(guide("en", id)), guidePath(guide("pt", id))]),
   ];
   const lastmod = (p) => {
@@ -522,6 +599,8 @@ const out = {
     `window.URUTAU_I18N = ${JSON.stringify(dict, null, 1)};\n`,
   [`site/${guidesIndexPath("en")}index.html`]: guidesIndex("en"),
   [`site/${guidesIndexPath("pt")}index.html`]: guidesIndex("pt"),
+  [`site/${communityPath("en")}index.html`]: communityPage("en"),
+  [`site/${communityPath("pt")}index.html`]: communityPage("pt"),
   ...Object.fromEntries([...GUIDES.en, ...GUIDES.pt].map((g) => [`site/${guidePath(g)}index.html`, guidePage(g)])),
   "site/robots.txt": fromTemplate("site-src/robots.txt"),
   "site/sitemap.xml": sitemap(),
