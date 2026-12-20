@@ -1,7 +1,9 @@
 use super::*;
 use chrono::TimeZone;
 use portfolio_core::defi::{BorrowKind, Classification, DefiEventType};
-use portfolio_core::model::{new_id, AssetKind, FundingSource, PriceSource, TxOrigin, TxType};
+use portfolio_core::model::{
+    new_id, AssetKind, FundingSource, PriceSource, TaxRegime, TxOrigin, TxType,
+};
 use rust_decimal_macros::dec;
 
 const PRD_EXAMPLE: &str = include_str!("../tests/prd_example.json");
@@ -21,6 +23,7 @@ fn populated_store() -> Store {
     w.description = Some("Cold".into());
     w.cash_target_pct = Some(dec!(20));
     w.order = 1;
+    w.tax_regime = TaxRegime::SelfCustody;
     let hold = Wallet::new("HOLD", "#000000");
     let btc = Asset {
         id: new_id(),
@@ -235,6 +238,7 @@ fn round_trip_preserves_every_field() {
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(text.contains("\"0.000000000000000001\""));
     assert!(!text.contains("walletId"));
+    assert!(text.contains("\"taxRegime\": \"self_custody\""));
 }
 
 #[test]

@@ -21,6 +21,7 @@ import type { DefiEvent } from "./bindings/DefiEvent";
 import type { DefiProbe } from "./bindings/DefiProbe";
 import type { DefiPositionView } from "./bindings/DefiPositionView";
 import type { ImportMode } from "./bindings/ImportMode";
+import type { TaxReportBr } from "./bindings/TaxReportBr";
 import type { ImportPreview } from "./bindings/ImportPreview";
 import type { ImportResult } from "./bindings/ImportResult";
 import type { PortfolioView } from "./bindings/PortfolioView";
@@ -64,6 +65,8 @@ export const api = {
   transfer: (input: TransferInput) => invoke<Transaction[]>("transfer", { input }),
   swap: (input: SwapInput) => invoke<Transaction[]>("swap", { input }),
   priceQuote: (query: PriceQuery) => invoke<string | null>("price_quote", { query }),
+  taxReportBr: (year: number) => invoke<TaxReportBr>("tax_report_br", { year }),
+  exportTaxReportBr: (year: number, path: string) => invoke<string>("export_tax_report_br", { year, path }),
   simulateBuy: (input: SimulateBuyInput) => invoke<BuySimulation | null>("simulate_buy", { input }),
   getPosition: (assetId: string) => invoke<PositionStats>("get_position", { assetId }),
 

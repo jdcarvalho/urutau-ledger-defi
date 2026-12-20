@@ -34,6 +34,7 @@ export type Route =
     }
   | { kind: "defi"; accountId: string }
   | { kind: "deposits" }
+  | { kind: "tax" }
   | { kind: "preferences" };
 
 export interface TxSheetOptions {

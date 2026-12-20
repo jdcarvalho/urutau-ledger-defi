@@ -12,6 +12,7 @@ import { errorText } from "../errors";
 import { confirmAction, pickFolder } from "../files";
 import * as D from "../lib/decimal";
 import { useApp, useFmt } from "../store";
+import { taxReportEnabled } from "./TaxReport";
 
 export const CURRENCIES = ["BRL", "USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "ARS", "MXN"];
 
@@ -352,6 +353,27 @@ export function Preferences() {
             </label>
           ))}
         </fieldset>
+      </section>
+
+      <section className="card form">
+        <h3 className="card-title">{t("tax.prefsTitle")}</h3>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={taxReportEnabled(draft)}
+            onChange={(e) => set("taxReport", e.target.checked)}
+          />
+          {t("tax.prefsShow")}
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={draft.taxSelfCustodyForeign}
+            onChange={(e) => set("taxSelfCustodyForeign", e.target.checked)}
+          />
+          {t("tax.selfCustodyForeign")}
+        </label>
+        <p className="muted small">{t("tax.selfCustodyHint")}</p>
       </section>
 
       {db && (

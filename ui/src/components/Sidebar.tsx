@@ -3,11 +3,12 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { Wallet } from "../bindings/Wallet";
 import { donationAddresses } from "../donations";
+import { taxReportEnabled } from "../screens/TaxReport";
 import { useApp } from "../store";
 
 export function Sidebar() {
   const { t } = useTranslation();
-  const { state, route, navigate, openDialog, run, reload } = useApp();
+  const { state, settings, route, navigate, openDialog, run, reload } = useApp();
   const [showArchived, setShowArchived] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   if (!state) return <nav className="sidebar" />;
@@ -125,6 +126,15 @@ export function Sidebar() {
         <button className="nav-item add" onClick={() => openDialog({ kind: "wallet", wallet: null })}>
           + {t("sidebar.newWallet")}
         </button>
+        {settings && taxReportEnabled(settings) && (
+          <button
+            className={`nav-item ${route.kind === "tax" ? "active" : ""}`}
+            aria-current={route.kind === "tax" ? "page" : undefined}
+            onClick={() => navigate({ kind: "tax" })}
+          >
+            🧾 {t("tax.menu")}
+          </button>
+        )}
         <button
           className={`nav-item ${route.kind === "preferences" ? "active" : ""}`}
           onClick={() => navigate({ kind: "preferences" })}

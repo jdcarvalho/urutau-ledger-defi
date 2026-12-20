@@ -50,4 +50,13 @@ onboarded: boolean,
 /**
  * Look for a newer release on GitHub now and then (only the app version is sent).
  */
-checkUpdates: boolean, };
+checkUpdates: boolean, 
+/**
+ * Brazilian income tax report. `None` = automatic (BRL, Portuguese or a Brazilian time zone).
+ */
+taxReport: boolean | null, 
+/**
+ * In the tax report, self-custody follows the foreign rule (Law 14,754) instead of the
+ * national one. The sources disagree: the user decides with an accountant.
+ */
+taxSelfCustodyForeign: boolean, };

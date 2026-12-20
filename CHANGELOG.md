@@ -15,6 +15,27 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   using all of it. The numbers follow what you type before saving, so it also works as a what-if.
   Target and reserve are kept per account and in the export file (`targetLeverage`,
   `reserveUsd`).
+- **Income tax report (Brazil)**: a new **Income tax** screen (on by default when the base currency
+  is BRL, the language is Portuguese or the computer is on a Brazilian time zone, so it also shows
+  up for people who track in dollars; can be turned on or off in Preferences) for the yearly
+  declaration. Each wallet gets a **tax regime** (Brazilian exchange, foreign exchange,
+  self-custody or **ignore**, which leaves the wallet out of the report); the report asks to
+  classify the wallets that have none. It shows **Bens e Direitos** on December 31 of the year and of the
+  year before (acquisition cost in BRL per type of asset and regime, average cost across wallets,
+  group 08 code, required/optional, and a description ready to copy into the IRPF program), a
+  **monthly summary** of sales and swaps (national sales with the R$ 35 thousand limit; foreign
+  gains under Law 14,754 added up for the year) and a list of entries to check first (missing or
+  estimated prices, more sold than held, missing exchange rates). Values are converted on the
+  date of each operation with the Banco Central PTAX selling rate (IN RFB 2,291/2025, art. 11) (only dates and currency codes are sent;
+  rates are cached). Self-custody follows the national rule by default (a setting can change it).
+  **Aave accounts** count as self-custody: supplying and withdrawing collateral moves the cost
+  without a sale (DeCripto “collateral deposit/return”), a liquidation is a sale, interest is
+  listed as income at the value of the day, and loans appear as debts on December 31. The monthly summary also flags the
+  months when the **DeCripto** is due (operations on foreign exchanges, Aave or self-custody above
+  R$ 35 thousand, from July 2026) with the deadline. Export as
+  CSV for spreadsheets in Portuguese. It is an estimate to check with an accountant. A note at the top invites people who found the report useful to
+  support the project. The regime is
+  kept in the export file (`taxRegime`).
 
 ## [1.20.0] — 2026-12-16
 

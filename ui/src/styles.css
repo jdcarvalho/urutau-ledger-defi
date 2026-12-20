@@ -1111,6 +1111,7 @@ table.mini {
 .asset-detail,
 .defi,
 .deposits,
+.tax,
 .prefs {
   display: flex;
   flex-direction: column;
@@ -1883,4 +1884,37 @@ table.cmc-tokens .warn-text {
 .menu [role="menuitem"]:focus-visible {
   background: var(--surface-2);
   outline: none;
+}
+
+/* Income tax report (Brazil) */
+.tax-issues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tax-issues li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tax details > summary {
+  cursor: pointer;
+  margin-bottom: 0;
+}
+.tax details[open] > summary {
+  margin-bottom: 10px;
+}
+.tax tfoot td {
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+.donate-callout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
 }

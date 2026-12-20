@@ -124,6 +124,15 @@
         "createdAt": {
           "$ref": "#/$defs/dateTime"
         },
+        "taxRegime": {
+          "enum": [
+            "unset",
+            "exchange_br",
+            "exchange_foreign",
+            "self_custody",
+            "ignored"
+          ]
+        },
         "assets": {
           "type": "array",
           "items": {

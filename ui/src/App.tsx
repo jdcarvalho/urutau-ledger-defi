@@ -20,6 +20,7 @@ import { NewDeposits } from "./screens/NewDeposits";
 import { PortfolioScreen } from "./screens/PortfolioScreen";
 import { FirstRun } from "./screens/FirstRun";
 import { Preferences } from "./screens/Preferences";
+import { TaxReport } from "./screens/TaxReport";
 import { useShortcuts } from "./shortcuts";
 import { AppProvider, useApp } from "./store";
 
@@ -57,6 +58,8 @@ function Main() {
       return <DefiPosition key={route.accountId} accountId={route.accountId} />;
     case "deposits":
       return <NewDeposits />;
+    case "tax":
+      return <TaxReport />;
     case "preferences":
       return <Preferences />;
   }

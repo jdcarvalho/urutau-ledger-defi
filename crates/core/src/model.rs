@@ -52,6 +52,32 @@ pub struct Wallet {
     /// `None` = disabled.
     #[serde(default)]
     pub btc_mission: Option<BtcMission>,
+    /// Where the coins are held, for the Brazilian income tax report.
+    #[serde(default)]
+    pub tax_regime: TaxRegime,
+}
+
+/// Tax treatment of a wallet (Brazil): Brazilian exchange, foreign exchange (Law 14,754) or
+/// self-custody, or left out of the report. How self-custody is taxed is the user's (accountant's) call.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS, Default,
+)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum TaxRegime {
+    #[default]
+    Unset,
+    ExchangeBr,
+    ExchangeForeign,
+    SelfCustody,
+    /// Left out of the tax report (e.g. someone else's coins tracked in the app).
+    Ignored,
+}
+
+impl TaxRegime {
+    pub fn is_unset(&self) -> bool {
+        *self == TaxRegime::Unset
+    }
 }
 
 /// Goal of accumulating BTC in a wallet, shown as a progress bar with milestones.
@@ -99,6 +125,7 @@ impl Wallet {
             order: 0,
             created_at: Utc::now(),
             btc_mission: None,
+            tax_regime: TaxRegime::Unset,
         }
     }
 
