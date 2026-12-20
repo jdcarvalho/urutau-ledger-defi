@@ -6,6 +6,9 @@
 // {{FAQ}} and {{GUIDE_CARDS}} (from site-src/faq.json and the guides), {{QR_BTC}}, {{QR_EVM}},
 // {{ADDR_BTC}}, {{ADDR_EVM}} and {{URI_BTC}} (donation addresses from ui/src/donations.ts).
 //
+// Pages: site-src/pages/*.html, one language each (e.g. the Brazilian income tax page). Same JSON
+// header as a guide, with "slug" (the full path, e.g. "pt/imposto-de-renda-cripto/") and "lang".
+//
 // Guides: site-src/guides/en/*.html and site-src/guides/pt/*.html. Each starts with a JSON
 // comment: <!-- {"id": "...", "slug": "...", "title": "...", "description": "...",
 // "date": "YYYY-MM-DD"} -->. The same id pairs the English and Portuguese versions.
@@ -14,6 +17,7 @@
 //   site/index.html, site/pt/index.html          landing page in English and Portuguese
 //   site/guides/…, site/pt/guias/…                guides and their index pages
 //   site/community/, site/pt/comunidade/          community page (bug reports, feature requests)
+//   site/<slug>                                   one-language pages from site-src/pages/*.html
 //   site/i18n.js                                  landing texts in both languages (switch in place)
 //   site/robots.txt, site/sitemap.xml, site/llms.txt
 //
@@ -302,12 +306,21 @@ const T = {
 const GH_ICON =
   '<svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
 
-/** Shared shell of the guide pages: head, top bar, footer. `alt` is the path of the other language. */
+/**
+ * Shared shell of the guide pages: head, top bar, footer. `alt` is the path of the other language,
+ * or null for a page in one language only (the switch then leads to the other home page).
+ */
 function shell({ lang, path, alt, title, description, ld, body, ogType = "article" }) {
   const t = T[lang];
   const pt = lang === "pt";
-  const enPath = pt ? alt : path;
-  const ptPath = pt ? path : alt;
+  const enPath = pt ? (alt ?? "") : path;
+  const ptPath = pt ? path : (alt ?? "pt/");
+  const alternates =
+    alt === null
+      ? `<link rel="alternate" hreflang="${pt ? "pt-BR" : "en"}" href="${SITE}${path}" />`
+      : `<link rel="alternate" hreflang="en" href="${SITE}${enPath}" />
+    <link rel="alternate" hreflang="pt-BR" href="${SITE}${ptPath}" />
+    <link rel="alternate" hreflang="x-default" href="${SITE}${enPath}" />`;
   return `<!DOCTYPE html>
 ${GENERATED}
 <html lang="${pt ? "pt-BR" : "en"}">
@@ -318,9 +331,7 @@ ${GENERATED}
     <title>${esc(title)} · Urutau</title>
     <meta name="description" content="${esc(description)}" />
     <link rel="canonical" href="${SITE}${path}" />
-    <link rel="alternate" hreflang="en" href="${SITE}${enPath}" />
-    <link rel="alternate" hreflang="pt-BR" href="${SITE}${ptPath}" />
-    <link rel="alternate" hreflang="x-default" href="${SITE}${enPath}" />
+    ${alternates}
     <meta property="og:type" content="${ogType}" />
     <meta property="og:site_name" content="Urutau Ledger &amp; DeFi" />
     <meta property="og:url" content="${SITE}${path}" />
@@ -550,6 +561,69 @@ ${c.cards
   });
 }
 
+// ---------- one-language pages ----------
+
+const PAGES = readdirSync(new URL("site-src/pages/", root))
+  .filter((f) => f.endsWith(".html"))
+  .sort()
+  .map((f) => {
+    const src = read(`site-src/pages/${f}`);
+    const m = src.match(/^<!--\s*(\{[\s\S]*?\})\s*-->\n/);
+    if (!m) throw new Error(`page ${f}: missing JSON header`);
+    const meta = JSON.parse(m[1]);
+    for (const k of ["slug", "lang", "title", "description", "date"]) {
+      if (!meta[k]) throw new Error(`page ${f}: missing "${k}"`);
+    }
+    if (!/^[a-z0-9/-]+\/$/.test(meta.slug)) throw new Error(`page ${f}: slug must be a path ending in /`);
+    return { ...meta, body: src.slice(m[0].length).trim() };
+  });
+
+function onePage(pg) {
+  const t = T[pg.lang];
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        headline: pg.title,
+        description: pg.description,
+        inLanguage: pg.lang === "pt" ? "pt-BR" : "en",
+        datePublished: pg.date,
+        dateModified: pg.updated || pg.date,
+        mainEntityOfPage: `${SITE}${pg.slug}`,
+        image: `${SITE}og.png`,
+        author: { "@type": "Organization", name: "Urutau Ledger & DeFi", url: SITE },
+        publisher: { "@type": "Organization", name: "Urutau Ledger & DeFi", url: SITE, logo: `${SITE}icon.png` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Urutau", item: `${SITE}${pg.lang === "pt" ? "pt/" : ""}` },
+          { "@type": "ListItem", position: 2, name: pg.title, item: `${SITE}${pg.slug}` },
+        ],
+      },
+    ],
+  };
+  const body = `      <article class="article wrap-narrow">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="${t.home}">Urutau</a></nav>
+        <h1>${pg.title}</h1>
+        <p class="article-lead">${pg.description}</p>
+        <p class="article-meta">${t.updated} <time datetime="${pg.updated || pg.date}">${t.date(pg.updated || pg.date)}</time> · ${t.read(readingMinutes(pg.body))}</p>
+        <div class="prose">
+${pg.body}
+        </div>
+        <aside class="cta-box">
+          <img src="/icon.png" alt="" width="56" height="56" />
+          <div>
+            <h2>${t.ctaTitle}</h2>
+            <p>${t.ctaText}</p>
+          </div>
+          <a class="btn main" href="${t.home}#download">${t.ctaButton}</a>
+        </aside>
+      </article>`;
+  return shell({ lang: pg.lang, path: pg.slug, alt: null, title: pg.title, description: pg.description, ld, body });
+}
+
 // ---------- sitemap and llms.txt ----------
 
 function sitemap() {
@@ -569,9 +643,14 @@ function sitemap() {
     <xhtml:link rel="alternate" hreflang="pt-BR" href="${SITE}${pt}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${en}" />
   </url>`;
+  const single = (pg) => `  <url>
+    <loc>${SITE}${pg.slug}</loc>
+    <lastmod>${pg.updated || pg.date}</lastmod>
+  </url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${pairs.flatMap(([en, pt]) => [entry(en, en, pt), entry(pt, en, pt)]).join("\n")}
+${PAGES.map(single).join("\n")}
   <url>
     <loc>${SITE}llms.txt</loc>
   </url>
@@ -601,6 +680,7 @@ const out = {
   [`site/${guidesIndexPath("pt")}index.html`]: guidesIndex("pt"),
   [`site/${communityPath("en")}index.html`]: communityPage("en"),
   [`site/${communityPath("pt")}index.html`]: communityPage("pt"),
+  ...Object.fromEntries(PAGES.map((pg) => [`site/${pg.slug}index.html`, onePage(pg)])),
   ...Object.fromEntries([...GUIDES.en, ...GUIDES.pt].map((g) => [`site/${guidePath(g)}index.html`, guidePage(g)])),
   "site/robots.txt": fromTemplate("site-src/robots.txt"),
   "site/sitemap.xml": sitemap(),

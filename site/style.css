@@ -1537,6 +1537,53 @@ summary {
   border-radius: 0 10px 10px 0;
   font-weight: 600;
 }
+.pillar-more {
+  margin-top: 18px;
+  font-weight: 700;
+}
+/* Income tax page: sample panels and the disclaimer. */
+.ir-panel {
+  margin: 28px 0;
+}
+.ir-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.ir-table th,
+.ir-table td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.ir-table th {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.ir-table td:nth-child(4),
+.ir-table td:nth-child(5),
+.ir-table th:nth-child(4),
+.ir-table th:nth-child(5) {
+  text-align: right;
+}
+.ir-panel:has(.ir-table) {
+  overflow-x: auto;
+}
+.c-muted {
+  background: var(--soft);
+  color: var(--muted);
+}
+.ir-note {
+  margin-top: 36px;
+  padding: 14px 18px;
+  border-left: 3px solid #f5a623;
+  background: rgb(245 166 35 / 10%);
+  border-radius: 0 10px 10px 0;
+  font-size: 15px;
+}
 .calc {
   width: 100%;
   border-collapse: collapse;
