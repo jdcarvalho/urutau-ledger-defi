@@ -38,10 +38,15 @@ const byText = (text: string) =>
 describe("income tax report", () => {
   it("is on by default for BRL and can be forced either way", () => {
     const s = { baseCurrency: "BRL", taxReport: null } as Settings;
-    expect(taxReportEnabled(s)).toBe(true);
-    expect(taxReportEnabled({ ...s, baseCurrency: "USD" })).toBe(false);
-    expect(taxReportEnabled({ ...s, baseCurrency: "USD", taxReport: true })).toBe(true);
-    expect(taxReportEnabled({ ...s, taxReport: false })).toBe(false);
+    const utc = "UTC";
+    expect(taxReportEnabled(s, utc)).toBe(true);
+    const usdEn = { ...s, baseCurrency: "USD", language: "en" };
+    expect(taxReportEnabled(usdEn, utc)).toBe(false);
+    // A Brazilian tracking in dollars, in English: the clock gives it away.
+    expect(taxReportEnabled(usdEn, "America/Sao_Paulo")).toBe(true);
+    expect(taxReportEnabled({ ...usdEn, language: "pt-BR" }, utc)).toBe(true);
+    expect(taxReportEnabled({ ...usdEn, taxReport: true }, utc)).toBe(true);
+    expect(taxReportEnabled({ ...s, taxReport: false }, "America/Sao_Paulo")).toBe(false);
   });
 
   it("shows bare dates as calendar days", () => {

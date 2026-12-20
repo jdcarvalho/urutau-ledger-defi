@@ -52,7 +52,7 @@ onboarded: boolean,
  */
 checkUpdates: boolean, 
 /**
- * Brazilian income tax report. `None` = on when the base currency is BRL.
+ * Brazilian income tax report. `None` = automatic (BRL, Portuguese or a Brazilian time zone).
  */
 taxReport: boolean | null, 
 /**

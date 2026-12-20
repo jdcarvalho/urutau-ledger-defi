@@ -12,6 +12,7 @@ import { errorText } from "../errors";
 import { confirmAction, pickFolder } from "../files";
 import * as D from "../lib/decimal";
 import { useApp, useFmt } from "../store";
+import { taxReportEnabled } from "./TaxReport";
 
 export const CURRENCIES = ["BRL", "USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "ARS", "MXN"];
 
@@ -359,7 +360,7 @@ export function Preferences() {
         <label className="check">
           <input
             type="checkbox"
-            checked={draft.taxReport ?? draft.baseCurrency === "BRL"}
+            checked={taxReportEnabled(draft)}
             onChange={(e) => set("taxReport", e.target.checked)}
           />
           {t("tax.prefsShow")}

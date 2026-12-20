@@ -20,9 +20,44 @@ export const TAX_REGIMES: TaxRegime[] = [
   "ignored",
 ];
 
-/** The Brazilian income tax report is on by default when the base currency is BRL. */
-export function taxReportEnabled(s: Settings): boolean {
-  return s.taxReport ?? s.baseCurrency === "BRL";
+/** Time zones of Brazil (IANA). */
+const BRAZIL_TIME_ZONES = new Set([
+  "America/Sao_Paulo",
+  "America/Bahia",
+  "America/Fortaleza",
+  "America/Recife",
+  "America/Maceio",
+  "America/Belem",
+  "America/Araguaina",
+  "America/Santarem",
+  "America/Manaus",
+  "America/Cuiaba",
+  "America/Campo_Grande",
+  "America/Porto_Velho",
+  "America/Boa_Vista",
+  "America/Rio_Branco",
+  "America/Eirunepe",
+  "America/Noronha",
+]);
+
+function systemTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The Brazilian income tax report is on by default for whoever looks Brazilian: base currency
+ * BRL, Portuguese, or the computer's clock on a Brazilian time zone (many Brazilians track in
+ * dollars, in English). Read locally; the user can always turn it off.
+ */
+export function taxReportEnabled(s: Settings, timeZone = systemTimeZone()): boolean {
+  return (
+    s.taxReport ??
+    (s.baseCurrency === "BRL" || s.language.toLowerCase().startsWith("pt") || BRAZIL_TIME_ZONES.has(timeZone))
+  );
 }
 
 /** Until May the declaration being prepared is about last year. */
