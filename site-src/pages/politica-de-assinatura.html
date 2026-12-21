@@ -1,0 +1,35 @@
+<!-- {"slug": "pt/politica-de-assinatura/", "lang": "pt", "title": "Política de assinatura de código", "description": "Como os instaladores do Urutau são compilados e assinados, quem aprova cada versão e o que o app envia pela rede.", "date": "2026-12-21"} -->
+<p><strong>Situação (dezembro de 2026):</strong> o Urutau pediu à <a href="https://signpath.org">SignPath Foundation</a> a assinatura de código gratuita para projetos de código aberto. Até o pedido ser aprovado, os instaladores de Windows e macOS <strong>ainda não são assinados</strong>, e o sistema pode avisar na primeira abertura. Esta página será atualizada quando a assinatura começar. A versão de referência desta política é a <a href="/code-signing-policy/">em inglês</a>.</p>
+
+<h2>O que é assinado</h2>
+<p>Só os instaladores do Urutau Ledger &amp; DeFi compilados a partir do repositório público do projeto: <a href="https://github.com/jdcarvalho/urutau-ledger-defi">github.com/jdcarvalho/urutau-ledger-defi</a>. Bibliotecas de terceiros não são assinadas por este projeto.</p>
+
+<h2>Como as versões são compiladas</h2>
+<ul>
+  <li>Toda versão é compilada no <strong>GitHub Actions</strong> a partir de um commit com tag do código público, com o workflow guardado no próprio repositório (<code>.github/workflows/release.yml</code>). Nenhum instalador é compilado num computador pessoal.</li>
+  <li>O nome do produto e a versão nos metadados dos arquivos são os mesmos em todas as compilações de uma versão.</li>
+  <li>Cada versão é <strong>aprovada manualmente</strong> antes de ser publicada e assinada.</li>
+  <li>Todos da equipe usam autenticação em dois fatores no GitHub e no serviço de assinatura.</li>
+</ul>
+
+<h2>Papéis da equipe</h2>
+<table class="calc">
+  <thead><tr><th scope="col">Papel</th><th scope="col">Membros</th></tr></thead>
+  <tbody>
+    <tr><td>Commit e revisão</td><td><a href="https://github.com/jdcarvalho">jdcarvalho</a></td></tr>
+    <tr><td>Aprovação</td><td><a href="https://github.com/jdcarvalho">jdcarvalho</a></td></tr>
+  </tbody>
+</table>
+<p>Contribuições de fora da equipe são revisadas antes do merge.</p>
+
+<h2>Privacidade</h2>
+<p>Este programa não transfere nenhuma informação para outros sistemas em rede, a não ser quando quem o instala ou usa pede isso.</p>
+<p>O Urutau não tem conta, servidor próprio nem telemetria. Suas carteiras, transações e preferências ficam num banco de dados local, no seu computador. Para mostrar preços e posições, o app faz consultas que levam só o necessário:</p>
+<ul>
+  <li><strong>Preços e câmbio:</strong> APIs públicas de preço (CoinGecko, Binance e, com a sua chave, CoinMarketCap) recebem só as moedas consultadas; o Banco Central recebe só a moeda e a data da cotação.</li>
+  <li><strong>Posições na Aave V3:</strong> a API da Aave e nós públicos das blockchains recebem os endereços públicos que você decidiu acompanhar. O app nunca pede chave privada nem conexão de carteira.</li>
+  <li><strong>Atualizações:</strong> o app consulta o GitHub para saber de versões novas e baixa delas de lá.</li>
+</ul>
+
+<h2>Contato</h2>
+<p>Para relatar um problema com um arquivo assinado, abra uma issue no <a href="https://github.com/jdcarvalho/urutau-ledger-defi/issues">repositório do projeto</a>.</p>
