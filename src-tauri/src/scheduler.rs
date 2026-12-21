@@ -7,21 +7,46 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::services as svc;
 use crate::state::Ctx;
 
-/// Urutau Sync: shortly after opening, then every minute while it is on.
-const URUTAU_SYNC_EVERY_SECS: u64 = 60;
+use std::time::Duration;
+
+/// Urutau Sync looks every 30 s, locally, for changes to send.
+const URUTAU_SYNC_TICK: Duration = Duration::from_secs(30);
+/// With nothing to send, it asks the service for news every 5 minutes; after a failure (offline,
+/// unpaid) it also waits this long, so a computer doesn't keep knocking.
+const URUTAU_SYNC_IDLE: Duration = Duration::from_secs(5 * 60);
+
+/// Whether to sync now: a local change goes out at the next tick; otherwise every 5 minutes.
+fn urutau_sync_due(since_last: Option<Duration>, pending: bool, last_failed: bool) -> bool {
+    match since_last {
+        None => true,
+        Some(d) if d >= URUTAU_SYNC_IDLE => true,
+        Some(_) => pending && !last_failed,
+    }
+}
 
 fn start_urutau_sync(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        let mut last: Option<(std::time::Instant, bool)> = None;
         loop {
             let ctx = app.state::<Ctx>();
-            let on = ctx.store().sync_enabled().unwrap_or(false);
-            if on {
-                if let Err(e) = crate::commands::do_urutau_sync(&app, &ctx).await {
+            let (on, pending) = {
+                let store = ctx.store();
+                let on = store.sync_enabled().unwrap_or(false);
+                (on, on && store.outbox_len().unwrap_or(0) > 0)
+            };
+            let since = last.map(|(t, _)| t.elapsed());
+            let failed = last.is_some_and(|(_, f)| f);
+            if on && urutau_sync_due(since, pending, failed) {
+                let result = crate::commands::do_urutau_sync(&app, &ctx).await;
+                if let Err(e) = &result {
                     tracing::warn!("urutau sync: {} {}", e.code, e.message);
                 }
+                last = Some((std::time::Instant::now(), result.is_err()));
+            } else if !on {
+                last = None;
             }
-            tokio::time::sleep(std::time::Duration::from_secs(URUTAU_SYNC_EVERY_SECS)).await;
+            tokio::time::sleep(URUTAU_SYNC_TICK).await;
         }
     });
 }
@@ -87,5 +112,30 @@ pub fn after_quotes(app: &AppHandle, ctx: &Ctx) {
             serde_json::json!({ "walletId": wallet.id }),
         );
         // The OS notification is sent by the UI (settings.notifications) to avoid duplicates.
+    }
+}
+
+#[cfg(test)]
+mod urutau_sync_tests {
+    use super::*;
+
+    #[test]
+    fn changes_go_out_at_once_and_news_are_fetched_every_five_minutes() {
+        let min = |m: u64| Some(Duration::from_secs(m * 60));
+        assert!(urutau_sync_due(None, false, false), "right after opening");
+        assert!(urutau_sync_due(min(1), true, false), "a local change");
+        assert!(!urutau_sync_due(min(1), false, false), "nothing new: wait");
+        assert!(
+            urutau_sync_due(min(5), false, false),
+            "five minutes: fetch news"
+        );
+        assert!(
+            !urutau_sync_due(min(1), true, true),
+            "failed: don't knock every 30 s"
+        );
+        assert!(
+            urutau_sync_due(min(5), true, true),
+            "failed: try again after five minutes"
+        );
     }
 }

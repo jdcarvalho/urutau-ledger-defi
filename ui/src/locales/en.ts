@@ -412,8 +412,7 @@ const en: Shape<Messages> = {
   sync: {
     title: "Urutau Sync",
     intro: "Use Urutau on more than one computer, with the same data on all of them.",
-    point1:
-      "Wallets, transactions, Aave positions and classifications go back and forth by themselves, every minute.",
+    point1: "Wallets, transactions, Aave positions and classifications go back and forth by themselves.",
     point2: "Everything leaves your computer already encrypted. Urutau's server keeps it but can't read it.",
     point3: "No email and no sign-up: the account is a number and a 12-word phrase only you have.",
     price: "R$ 120 a year.",
@@ -462,7 +461,8 @@ const en: Shape<Messages> = {
     turnOff: "Turn off",
     offConfirm:
       "Turn sync off on this computer? The data here stays as it is, and the account and the other computers are not changed. To turn it on again you will need the account number and the phrase.",
-    deviceHint: "Syncs by itself every minute while the app is open.",
+    deviceHint:
+      "While the app is open, your changes go out within half a minute and the other computers' arrive every 5 minutes.",
   },
 
   update: {

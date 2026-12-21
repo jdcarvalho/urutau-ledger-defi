@@ -284,14 +284,14 @@ mod tests {
             let hlc = clock.tick(i);
             mac.push(vec![Op::put(
                 Entity::Wallet,
-                format!("w{i}"),
+                format!("carteira-secreta-{i}"),
                 hlc,
                 json!(i),
             )])
             .unwrap();
         }
         // The service never sees the content.
-        assert!(!server.dump().contains("w1"));
+        assert!(!server.dump().contains("carteira-secreta"));
 
         let pc = Session::join(
             HttpTransport::new(&server.url, &number).unwrap(),

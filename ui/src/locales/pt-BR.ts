@@ -408,7 +408,7 @@ const ptBR = {
   sync: {
     title: "Urutau Sync",
     intro: "Use o Urutau em mais de um computador, com os mesmos dados em todos.",
-    point1: "Carteiras, transações, posições Aave e classificações vão e voltam sozinhas, a cada minuto.",
+    point1: "Carteiras, transações, posições Aave e classificações vão e voltam sozinhas.",
     point2: "Tudo sai do seu computador já criptografado. O servidor do Urutau guarda, mas não consegue ler.",
     point3: "Sem e-mail e sem cadastro: a conta é um número e uma frase de 12 palavras que só você tem.",
     price: "R$ 120 por ano.",
@@ -457,7 +457,8 @@ const ptBR = {
     turnOff: "Desligar",
     offConfirm:
       "Desligar a sincronização neste computador? Os dados daqui ficam como estão, e a conta e os outros computadores não são alterados. Para ligar de novo, você vai precisar do número da conta e da frase.",
-    deviceHint: "Sincroniza sozinho a cada minuto com o app aberto.",
+    deviceHint:
+      "Com o app aberto, suas mudanças saem em até meio minuto e as dos outros computadores chegam a cada 5 minutos.",
   },
 
   update: {
