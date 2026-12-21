@@ -178,7 +178,59 @@ pub struct DefiEvent {
     pub ignored: bool,
 }
 
+/// Namespace of the Aave event ids (UUID v5). Never change it: ids already stored and synced
+/// would stop matching.
+const AAVE_EVENT_NAMESPACE: uuid::Uuid =
+    uuid::Uuid::from_u128(0x0c21e3f2_3af0_4877_8417_ded99826f0f8);
+
+/// Id of an event read from Aave, the same on every device: derived from the user's address and
+/// the event's natural key, so devices that read the same history independently agree on it
+/// (borrow rounds, classifications and wallet entries point at events by id).
+pub fn aave_event_id(
+    address: &str,
+    chain: &str,
+    tx_hash: &str,
+    log_index: u32,
+    event_type: DefiEventType,
+) -> Id {
+    let kind = serde_json::to_value(event_type)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_default();
+    let name = format!(
+        "aave|{}|{}|{}|{}|{}",
+        address.trim().to_lowercase(),
+        chain,
+        tx_hash.to_lowercase(),
+        log_index,
+        kind
+    );
+    uuid::Uuid::new_v5(&AAVE_EVENT_NAMESPACE, name.as_bytes()).to_string()
+}
+
+/// Prefix of the tx hash of adjustments the user enters by hand (they keep a random id).
+pub const ADJUSTMENT_TX_PREFIX: &str = "adjustment:";
+
 impl DefiEvent {
+    /// Entered by hand, not read from the chain.
+    pub fn is_manual(&self) -> bool {
+        self.tx_hash.starts_with(ADJUSTMENT_TX_PREFIX)
+    }
+
+    /// The id this event should have (see [`aave_event_id`]); manual adjustments keep theirs.
+    pub fn deterministic_id(&self, address: &str) -> Id {
+        if self.is_manual() {
+            return self.id.clone();
+        }
+        aave_event_id(
+            address,
+            &self.chain,
+            &self.tx_hash,
+            self.log_index,
+            self.event_type,
+        )
+    }
+
     pub fn price_usd_at_date(&self) -> Option<Decimal> {
         let v = self.value_usd_at_date?;
         (!self.amount.is_zero()).then(|| v / self.amount.abs())
@@ -940,5 +992,34 @@ mod tests {
             }],
         );
         assert!(!gap[0].is_interest);
+    }
+}
+
+#[cfg(test)]
+mod event_id_tests {
+    use super::*;
+
+    #[test]
+    fn aave_event_ids_are_stable_and_ignore_case() {
+        let a = aave_event_id("0xAbC", "base", "0xDEAD", 2, DefiEventType::Supply);
+        assert_eq!(
+            a,
+            aave_event_id(" 0xabc ", "base", "0xdead", 2, DefiEventType::Supply)
+        );
+        assert_ne!(
+            a,
+            aave_event_id("0xabc", "base", "0xdead", 3, DefiEventType::Supply)
+        );
+        assert_ne!(
+            a,
+            aave_event_id("0xabc", "base", "0xdead", 2, DefiEventType::Withdraw)
+        );
+        assert_ne!(
+            a,
+            aave_event_id("0xabc", "arbitrum", "0xdead", 2, DefiEventType::Supply)
+        );
+        assert!(uuid::Uuid::parse_str(&a).is_ok());
+        // Pinned: a change here would break ids already stored and synced.
+        assert_eq!(a, "9e07ecbd-1094-5909-ac20-2be9bc897f1b");
     }
 }

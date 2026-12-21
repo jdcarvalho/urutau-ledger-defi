@@ -1887,7 +1887,7 @@ pub fn create_adjustment(
         account_id: account_id.into(),
         chain: line.chain.clone(),
         market: String::new(),
-        tx_hash: format!("adjustment:{}", new_id()),
+        tx_hash: format!("{}{}", portfolio_core::defi::ADJUSTMENT_TX_PREFIX, new_id()),
         log_index: 0,
         event_type: DefiEventType::Adjustment,
         asset: line.asset.clone(),

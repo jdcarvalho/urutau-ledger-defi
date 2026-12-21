@@ -401,6 +401,7 @@ pub async fn apply_import(
     let applied = portfolio_io::apply(&mut store, &file, mode)?;
     // Files from before one network per Aave account may bring accounts with several.
     svc::split_multichain_accounts(&mut store)?;
+    store.rekey_defi_events()?;
     let accounts: Vec<String> = store.defi_accounts()?.into_iter().map(|a| a.id).collect();
     for a in accounts {
         let _ = svc::sync_hold_entries(&mut store, &a);

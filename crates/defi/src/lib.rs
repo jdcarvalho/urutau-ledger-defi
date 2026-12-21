@@ -365,6 +365,10 @@ impl AaveService {
             }
         }
         graphql::assign_log_indexes(&mut events);
+        // Same id on every device that reads this history (needs the log index).
+        for e in &mut events {
+            e.id = e.deterministic_id(&user);
+        }
         events.sort_by(|a, b| {
             (a.date, &a.tx_hash, a.log_index).cmp(&(b.date, &b.tx_hash, b.log_index))
         });

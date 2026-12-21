@@ -187,6 +187,10 @@ pub fn run() {
             if let Err(e) = services::split_multichain_accounts(&mut store) {
                 eprintln!("split_multichain_accounts: {e:?}");
             }
+            // Aave events get the id every device computes the same way (Urutau Sync).
+            if let Err(e) = store.rekey_defi_events() {
+                eprintln!("rekey_defi_events: {e:?}");
+            }
             let ctx = Ctx::new(store, dir, app.package_info().version.to_string());
             *ctx.db_path.lock().unwrap() = db_path;
             *ctx.db_missing.lock().unwrap() = db_missing;
