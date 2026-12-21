@@ -13,7 +13,7 @@ pub mod engine;
 pub mod hlc;
 pub mod merge;
 pub mod op;
-pub mod phrase;
+pub mod recovery;
 pub mod transport;
 
 pub use engine::Session;
@@ -24,17 +24,20 @@ pub use op::{Entity, Op};
 pub enum SyncError {
     #[error("clock: {0}")]
     Clock(String),
-    #[error("wrong recovery phrase or corrupted key file")]
+    #[error("wrong recovery key or corrupted key file")]
     WrongPassphrase,
     #[error("batch could not be decrypted (wrong key, tampered or out of place)")]
     Decrypt,
     #[error("unsupported format version {0}")]
     Version(u32),
-    #[error("the recovery phrase has {0} words, it needs {n}", n = crate::phrase::WORDS)]
-    PhraseLength(usize),
-    /// 1-based position of a word that is not in the list.
-    #[error("word {0} of the recovery phrase is not in the list")]
-    PhraseWord(usize),
+    #[error("the recovery key has {0} characters, it needs {n}", n = crate::recovery::LEN)]
+    RecoveryKeyLength(usize),
+    /// 1-based position of a character that is not in the key's alphabet.
+    #[error("character {0} of the recovery key is not valid")]
+    RecoveryKeyChar(usize),
+    /// The check characters don't match: a typo somewhere.
+    #[error("the recovery key has a typo")]
+    RecoveryKeyTypo,
     #[error("invalid data: {0}")]
     Invalid(String),
     /// Creating a sync where one already exists (key file present, account number taken).

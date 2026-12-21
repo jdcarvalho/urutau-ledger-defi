@@ -134,12 +134,13 @@ export const api = {
   // Urutau Sync: end-to-end encrypted sync through the service, by annual subscription.
   urutauSyncStatus: () => invoke<UrutauSyncStatus>("urutau_sync_status"),
   /** Twelve new words to show; nothing is stored until `urutauSyncSubscribe`. */
-  urutauSyncNewPhrase: () => invoke<string>("urutau_sync_new_phrase"),
-  /** First computer: creates the anonymous account with the key wrapped by the phrase. */
-  urutauSyncSubscribe: (phrase: string) => invoke<UrutauSyncStatus>("urutau_sync_subscribe", { phrase }),
-  /** Another computer: joins the account with its number and the phrase. */
-  urutauSyncJoin: (account: string, phrase: string) =>
-    invoke<UrutauSyncStatus>("urutau_sync_join", { account, phrase }),
+  urutauSyncNewKey: () => invoke<string>("urutau_sync_new_key"),
+  /** First computer: creates the anonymous account with the key wrapped by the recovery key. */
+  urutauSyncSubscribe: (recoveryKey: string) =>
+    invoke<UrutauSyncStatus>("urutau_sync_subscribe", { recoveryKey }),
+  /** Another computer: joins the account with its number and the recovery key. */
+  urutauSyncJoin: (account: string, recoveryKey: string) =>
+    invoke<UrutauSyncStatus>("urutau_sync_join", { account, recoveryKey }),
   /** Opens the payment page of this computer's account in the browser. */
   urutauSyncPay: () => invoke<void>("urutau_sync_pay"),
   urutauSyncNow: () => invoke<UrutauSyncRun>("urutau_sync_now"),

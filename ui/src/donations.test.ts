@@ -14,8 +14,8 @@ describe("donations", () => {
 
   it("encodes Bitcoin as a BIP-21 URI and EVM as the plain address", () => {
     expect(donationUri(list[0])).toBe("bitcoin:bc1qexampleexampleexampleexample0000");
-    expect(donationUri({ id: "evm", scheme: null, address: "0xAbC0000000000000000000000000000000000001" })).toBe(
-      "0xAbC0000000000000000000000000000000000001",
-    );
+    expect(
+      donationUri({ id: "evm", scheme: null, address: "0xAbC0000000000000000000000000000000000001" }),
+    ).toBe("0xAbC0000000000000000000000000000000000001");
   });
 });

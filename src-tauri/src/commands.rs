@@ -693,11 +693,11 @@ pub fn urutau_sync_status(ctx: State<'_, Ctx>) -> CmdResult<UrutauSyncStatus> {
 }
 
 #[tauri::command]
-pub fn urutau_sync_new_phrase() -> CmdResult<String> {
-    svc::urutau_sync::new_phrase()
+pub fn urutau_sync_new_key() -> CmdResult<String> {
+    svc::urutau_sync::new_recovery_key()
 }
 
-/// Runs a setup step off the async workers: deriving the key from the phrase (Argon2id) and
+/// Runs a setup step off the async workers: deriving the key from the recovery key (Argon2id) and
 /// talking to the service take a moment.
 async fn blocking_with_store<T: Send + 'static>(
     app: &AppHandle,
@@ -714,28 +714,31 @@ async fn blocking_with_store<T: Send + 'static>(
     .map_err(|e| CmdError::new("sync.error", e.to_string()))?
 }
 
-/// First device: creates the account (anonymous number) with the key wrapped by `phrase`, then
+/// First device: creates the account (anonymous number) with the key wrapped by `recovery_key`, then
 /// tries a first sync (it waits for the payment).
 #[tauri::command]
 pub async fn urutau_sync_subscribe(
     app: AppHandle,
     ctx: State<'_, Ctx>,
-    phrase: String,
+    recovery_key: String,
 ) -> CmdResult<UrutauSyncStatus> {
-    blocking_with_store(&app, move |s| svc::urutau_sync::subscribe(s, &phrase)).await?;
+    blocking_with_store(&app, move |s| svc::urutau_sync::subscribe(s, &recovery_key)).await?;
     let _ = do_urutau_sync(&app, &ctx).await;
     svc::urutau_sync::status(&ctx.store())
 }
 
-/// Another device: joins the account with its number and recovery phrase, then syncs.
+/// Another device: joins the account with its number and recovery key, then syncs.
 #[tauri::command]
 pub async fn urutau_sync_join(
     app: AppHandle,
     ctx: State<'_, Ctx>,
     account: String,
-    phrase: String,
+    recovery_key: String,
 ) -> CmdResult<UrutauSyncStatus> {
-    blocking_with_store(&app, move |s| svc::urutau_sync::join(s, &account, &phrase)).await?;
+    blocking_with_store(&app, move |s| {
+        svc::urutau_sync::join(s, &account, &recovery_key)
+    })
+    .await?;
     let _ = do_urutau_sync(&app, &ctx).await;
     svc::urutau_sync::status(&ctx.store())
 }

@@ -821,10 +821,10 @@ mod tests {
     fn two_databases_sync_through_an_encrypted_folder() {
         use portfolio_sync::crypto::KdfParams;
         use portfolio_sync::transport::{folder::FolderTransport, Cursor};
-        use portfolio_sync::{phrase, Session};
+        use portfolio_sync::{recovery, Session};
 
         let dir = tempfile::tempdir().unwrap();
-        let words = phrase::generate().unwrap();
+        let words = recovery::generate().unwrap();
         let mut mac = Session::create(
             FolderTransport::new(dir.path()).unwrap(),
             "mac",

@@ -1393,9 +1393,8 @@ handlers.open_external = ({ url }) => {
 };
 
 // Urutau Sync: the preview keeps the status in memory. A new account waits for the payment
-// until "Pagar assinatura" is used; joining accepts the sample account with the sample phrase.
-export const MOCK_SYNC_PHRASE =
-  "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zumbido";
+// until "Pagar assinatura" is used; joining accepts the sample account with the sample key.
+export const MOCK_SYNC_KEY = "URUTAU-K7QM-4XRT-9BWD-2HNE-6YCP-3FA8-GMVJ";
 export const MOCK_SYNC_ACCOUNT = "4821730596142087";
 const syncOff = () => ({
   enabled: false,
@@ -1407,16 +1406,17 @@ const syncOff = () => ({
   waiting: 0,
 });
 let urutauSync = syncOff();
-const syncWords = (phrase: unknown) =>
-  String(phrase ?? "")
-    .trim()
-    .split(/[\s,;]+/)
-    .filter(Boolean);
+/** The key's 28 characters, read like the engine does (no check of the check characters). */
+const syncKey = (key: unknown) =>
+  String(key ?? "")
+    .toUpperCase()
+    .replace(/[\s\-_]/g, "")
+    .replace(/^URUTAU/, "");
 handlers.urutau_sync_status = () => urutauSync;
-handlers.urutau_sync_new_phrase = () => MOCK_SYNC_PHRASE;
-handlers.urutau_sync_subscribe = ({ phrase }) => {
+handlers.urutau_sync_new_key = () => MOCK_SYNC_KEY;
+handlers.urutau_sync_subscribe = ({ recoveryKey }) => {
   if (urutauSync.enabled) fail("sync.already_on");
-  if (syncWords(phrase).length !== 12) fail("sync.phrase_length");
+  if (syncKey(recoveryKey).length !== 28) fail("sync.key_length");
   urutauSync = {
     ...syncOff(),
     enabled: true,
@@ -1426,13 +1426,13 @@ handlers.urutau_sync_subscribe = ({ phrase }) => {
   };
   return urutauSync;
 };
-handlers.urutau_sync_join = ({ account, phrase }) => {
+handlers.urutau_sync_join = ({ account, recoveryKey }) => {
   if (urutauSync.enabled) fail("sync.already_on");
   const digits = String(account ?? "").replace(/\D/g, "");
   if (!/^[1-9]\d{15}$/.test(digits)) fail("sync.bad_account", "account");
-  if (syncWords(phrase).length !== 12) fail("sync.phrase_length");
+  if (syncKey(recoveryKey).length !== 28) fail("sync.key_length");
   if (digits !== MOCK_SYNC_ACCOUNT) fail("sync.no_account");
-  if (syncWords(phrase).join(" ").toLowerCase() !== MOCK_SYNC_PHRASE) fail("sync.wrong_phrase");
+  if (syncKey(recoveryKey) !== syncKey(MOCK_SYNC_KEY)) fail("sync.wrong_key");
   urutauSync = {
     ...syncOff(),
     enabled: true,

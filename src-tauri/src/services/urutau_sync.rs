@@ -1,10 +1,10 @@
 //! Urutau Sync: end-to-end encrypted sync through the Urutau Sync service, by annual subscription.
 //!
-//! - **Account:** an anonymous 16-digit number plus the 12-word recovery phrase. The phrase wraps
+//! - **Account:** an anonymous 16-digit number plus the recovery key (`URUTAU-` + 28 letters and digits). The key wraps
 //!   the master key (key file kept by the service); the service only gets the hash of an auth key
 //!   derived from the master key, never the key that encrypts the data.
 //! - **On this device:** account number, device id, clock and read position in the database
-//!   (outside what syncs); the master key in the OS vault. The phrase is never stored.
+//!   (outside what syncs); the master key in the OS vault. The recovery key is never stored.
 //! - **A sync** runs in three steps so the database isn't locked while the network answers:
 //!   [`prepare`] (database) → [`exchange`] (network, blocking) → [`finish`] (database).
 
@@ -14,7 +14,7 @@ use portfolio_store::Store;
 use portfolio_sync::crypto::{KdfParams, Key, KEY_LEN};
 use portfolio_sync::transport::http::{new_account_number, valid_account_number, HttpTransport};
 use portfolio_sync::transport::Cursor;
-use portfolio_sync::{phrase, Clock, Hlc, Op, Session, SyncError};
+use portfolio_sync::{recovery, Clock, Hlc, Op, Session, SyncError};
 
 use crate::state::{CmdError, CmdResult};
 
@@ -37,9 +37,10 @@ const LAST_ERROR: &str = "lastError";
 impl From<SyncError> for CmdError {
     fn from(e: SyncError) -> Self {
         let code = match &e {
-            SyncError::WrongPassphrase => "sync.wrong_phrase",
-            SyncError::PhraseLength(_) => "sync.phrase_length",
-            SyncError::PhraseWord(_) => "sync.phrase_word",
+            SyncError::WrongPassphrase => "sync.wrong_key",
+            SyncError::RecoveryKeyLength(_) => "sync.key_length",
+            SyncError::RecoveryKeyChar(_) => "sync.key_char",
+            SyncError::RecoveryKeyTypo => "sync.key_typo",
             SyncError::Decrypt => "sync.decrypt",
             SyncError::Version(_) => "sync.version",
             SyncError::Clock(_) => "sync.clock",
@@ -52,7 +53,7 @@ impl From<SyncError> for CmdError {
             _ => "sync.error",
         };
         let mut err = CmdError::new(code, e.to_string());
-        if let SyncError::PhraseWord(n) = e {
+        if let SyncError::RecoveryKeyChar(n) = e {
             err.field = Some(n.to_string());
         }
         err
@@ -132,9 +133,9 @@ pub fn status(store: &Store) -> CmdResult<UrutauSyncStatus> {
     })
 }
 
-/// Twelve words for a new account, shown to the user; nothing is stored until [`subscribe`].
-pub fn new_phrase() -> CmdResult<String> {
-    Ok(phrase::generate()?)
+/// A recovery key for a new account, shown to the user; nothing is stored until [`subscribe`].
+pub fn new_recovery_key() -> CmdResult<String> {
+    Ok(recovery::generate()?)
 }
 
 /// Page that pays (or renews) the annual subscription of this device's account.
@@ -169,7 +170,7 @@ pub(crate) fn subscribe_with(
     if store.sync_enabled()? {
         return Err(CmdError::new("sync.already_on", "sync is already on"));
     }
-    let words = phrase::parse(words)?;
+    let words = recovery::parse(words)?;
     let device = new_device_id();
     // A random number is taken only by chance: try another.
     for _ in 0..3 {
@@ -186,7 +187,7 @@ pub(crate) fn subscribe_with(
     Err(SyncError::Exists.into())
 }
 
-/// Another device: joins an existing account with its number and recovery phrase.
+/// Another device: joins an existing account with its number and recovery key.
 pub fn join(store: &mut Store, account: &str, words: &str) -> CmdResult<()> {
     join_with(store, &api_base(), account, words)
 }
@@ -378,7 +379,7 @@ mod tests {
     #[test]
     fn two_databases_sync_through_the_service() {
         let server = TestServer::start();
-        let words = new_phrase().unwrap();
+        let words = new_recovery_key().unwrap();
         let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
         a.upsert_wallet(&Wallet::new("Cold", "#000")).unwrap();
 
@@ -395,7 +396,13 @@ mod tests {
             "sync.bad_account"
         );
         let typed = format!("{} {}", &account[..8], &account[8..]);
-        join_with(&mut b, &server.url, &typed, &words.to_uppercase()).unwrap();
+        join_with(
+            &mut b,
+            &server.url,
+            &typed,
+            &words.to_lowercase().replace('-', " "),
+        )
+        .unwrap();
 
         assert_eq!(run_with(&mut a, &server.url).unwrap().0.sent, 1);
         assert_eq!(run_with(&mut b, &server.url).unwrap().0.applied, 1);
@@ -428,17 +435,17 @@ mod tests {
     #[test]
     fn joining_checks_the_phrase_and_the_account() {
         let server = TestServer::start();
-        let words = new_phrase().unwrap();
+        let words = new_recovery_key().unwrap();
         let mut a = Store::in_memory().unwrap();
         let account = subscribe_with(&mut a, &server.url, &words, fast()).unwrap();
 
         let mut b = Store::in_memory().unwrap();
-        let other = new_phrase().unwrap();
+        let other = new_recovery_key().unwrap();
         assert_eq!(
             join_with(&mut b, &server.url, &account, &other)
                 .unwrap_err()
                 .code,
-            "sync.wrong_phrase"
+            "sync.wrong_key"
         );
         assert_eq!(
             join_with(&mut b, &server.url, "9999999999999999", &words)
@@ -447,10 +454,23 @@ mod tests {
             "sync.no_account"
         );
         assert_eq!(
-            join_with(&mut b, &server.url, &account, "abacate abaixo")
+            join_with(&mut b, &server.url, &account, "URUTAU-ABCD")
                 .unwrap_err()
                 .code,
-            "sync.phrase_length"
+            "sync.key_length"
+        );
+        let mut typo = words.clone().into_bytes();
+        typo[7] = if typo[7] == b'A' { b'B' } else { b'A' };
+        assert_eq!(
+            join_with(
+                &mut b,
+                &server.url,
+                &account,
+                std::str::from_utf8(&typo).unwrap()
+            )
+            .unwrap_err()
+            .code,
+            "sync.key_typo"
         );
         assert_eq!(
             join_with(&mut b, "http://127.0.0.1:9", &account, &words)

@@ -244,8 +244,7 @@ mod tests {
     use crate::{Clock, Entity, Op, Session};
     use serde_json::json;
 
-    const PHRASE: &str =
-        "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zumbido";
+    const PHRASE: &str = "URUTAU-K7QM-4XRT-9BWD-2HNE-6YCP-3FA8-GMVJ";
 
     #[test]
     fn account_numbers_are_16_digits_without_a_leading_zero() {
@@ -296,7 +295,7 @@ mod tests {
         let pc = Session::join(
             HttpTransport::new(&server.url, &number).unwrap(),
             "pc",
-            &PHRASE.to_uppercase(),
+            &PHRASE.to_lowercase(),
         )
         .unwrap();
         let mut cursor = Cursor::new();
@@ -377,7 +376,7 @@ mod tests {
             Session::join(
                 HttpTransport::new(&base, &number).unwrap(),
                 "d-live00000003",
-                &crate::phrase::generate().unwrap()
+                &crate::recovery::generate().unwrap()
             ),
             Err(SyncError::WrongPassphrase)
         ));

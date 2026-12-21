@@ -27,7 +27,11 @@ const flush = () => act(() => new Promise((r) => setTimeout(r, 30)));
 
 let host: HTMLDivElement;
 beforeAll(() => {
-  window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never;
+  window.matchMedia ??= (() => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as never;
 });
 afterEach(() => {
   host?.remove();
@@ -36,8 +40,7 @@ afterEach(() => {
 
 const byText = (text: string) =>
   Array.from(document.querySelectorAll("button, a")).find((b) => b.textContent?.includes(text)) as
-    | HTMLElement
-    | undefined;
+    HTMLElement | undefined;
 
 describe("Support Urutau", () => {
   it("opens from the sidebar with a QR code and copy button per address", async () => {
@@ -58,7 +61,9 @@ describe("Support Urutau", () => {
     expect(dialog.textContent).toContain(FAKE[0].address);
     expect(dialog.textContent).toContain("Arbitrum");
 
-    const copy = Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "Copiar endereço")!;
+    const copy = Array.from(dialog.querySelectorAll("button")).find(
+      (b) => b.textContent === "Copiar endereço",
+    )!;
     await act(async () => copy.click());
     await flush();
     expect(writeText).toHaveBeenCalledWith(FAKE[0].address);

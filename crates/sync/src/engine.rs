@@ -4,7 +4,7 @@
 
 use crate::batch::{open_batch, seal_batch, Batch, BATCH_VERSION};
 use crate::crypto::{KdfParams, Key, KeyFile, Keys};
-use crate::phrase::parse;
+use crate::recovery::parse;
 use crate::transport::{valid_device_id, Cursor, Envelope, Transport};
 use crate::{Op, SyncError, SyncResult};
 
@@ -133,10 +133,8 @@ mod tests {
     use crate::{Clock, Entity};
     use serde_json::json;
 
-    const PHRASE: &str =
-        "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zumbido";
-    const WRONG: &str =
-        "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zoologia";
+    const PHRASE: &str = "URUTAU-K7QM-4XRT-9BWD-2HNE-6YCP-3FA8-GMVJ";
+    const WRONG: &str = "URUTAU-K7QM-4XRT-9BWD-2HNE-6YCP-3FA8-GNJW";
 
     struct Device {
         session: Session<FolderTransport>,

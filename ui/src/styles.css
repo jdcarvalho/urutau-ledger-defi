@@ -1944,37 +1944,27 @@ table.cmc-tokens .warn-text {
 }
 
 /* Urutau Sync */
-.sync-words {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px 16px;
-  list-style: none;
-  padding: 12px 14px;
-  margin: 0;
-  background: var(--surface-2);
-  border-radius: var(--radius);
-  font-family: var(--mono);
-}
-.sync-words .num {
-  display: inline-block;
-  min-width: 2ch;
-  text-align: right;
-}
-.sync-how {
-  margin: 0;
-  padding-left: 20px;
+.sync-key-row {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--muted);
-}
-.sync-check {
-  display: flex;
-  gap: 12px;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
-.sync-check .field {
-  flex: 0 1 160px;
+.sync-key {
+  font-family: var(--mono);
+  font-size: 1.15em;
+  letter-spacing: 0.04em;
+  padding: 10px 14px;
+  border: 1px dashed color-mix(in srgb, var(--primary) 55%, var(--border));
+  border-radius: var(--radius);
+  background: var(--surface);
+  user-select: all;
+  word-break: break-all;
+}
+.sync-key-input {
+  width: 100%;
+  font-family: var(--mono);
+  letter-spacing: 0.03em;
 }
 /* Destaque do Urutau Sync: o gradiente azul e rosa da identidade do site. */
 .card.urutau-sync {

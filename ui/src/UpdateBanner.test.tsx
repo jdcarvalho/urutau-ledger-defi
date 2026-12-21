@@ -16,7 +16,11 @@ const flush = () => act(() => new Promise((r) => setTimeout(r, 30)));
 
 let host: HTMLDivElement;
 beforeAll(() => {
-  window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never;
+  window.matchMedia ??= (() => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as never;
 });
 afterEach(() => {
   host?.remove();

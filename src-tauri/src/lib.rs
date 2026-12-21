@@ -277,7 +277,7 @@ pub fn run() {
             commands::delete_defi_account,
             commands::sync_defi,
             commands::urutau_sync_status,
-            commands::urutau_sync_new_phrase,
+            commands::urutau_sync_new_key,
             commands::urutau_sync_subscribe,
             commands::urutau_sync_join,
             commands::urutau_sync_pay,
