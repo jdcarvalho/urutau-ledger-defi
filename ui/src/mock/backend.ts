@@ -1391,6 +1391,46 @@ handlers.open_external = ({ url }) => {
   openedUrls.push(url as string);
 };
 
+// Urutau Sync: the preview keeps the status in memory and "syncs" without a folder.
+const MOCK_PHRASE = "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zumbido";
+let urutauSync = {
+  enabled: false,
+  folder: null as string | null,
+  device: null as string | null,
+  lastSyncAt: null as string | null,
+  lastError: null as string | null,
+  pending: 0,
+  waiting: 0,
+};
+handlers.urutau_sync_status = () => urutauSync;
+handlers.urutau_sync_new_phrase = () => MOCK_PHRASE;
+handlers.urutau_sync_setup = ({ folder, phrase, create }) => {
+  if (urutauSync.enabled) fail("sync.already_on");
+  if (!String(folder ?? "").trim()) fail("sync.folder", "folder");
+  const words = String(phrase ?? "").trim().split(/[\s,;]+/).filter(Boolean);
+  if (words.length !== 12) fail("sync.phrase_length");
+  if (!create && words.join(" ").toLowerCase() !== MOCK_PHRASE) fail("sync.wrong_phrase");
+  urutauSync = {
+    ...urutauSync,
+    enabled: true,
+    folder: String(folder),
+    device: "d-preview00001",
+    lastSyncAt: new Date().toISOString(),
+    lastError: null,
+  };
+  return urutauSync;
+};
+handlers.urutau_sync_now = () => {
+  if (!urutauSync.enabled) fail("sync.off");
+  urutauSync = { ...urutauSync, lastSyncAt: new Date().toISOString() };
+  emitLocal("urutau-synced", { status: urutauSync, run: { sent: 0, applied: 0, skipped: 0, waiting: 0 } });
+  return { sent: 0, applied: 0, skipped: 0, waiting: 0 };
+};
+handlers.urutau_sync_disable = () => {
+  urutauSync = { ...urutauSync, enabled: false, folder: null, device: null, lastSyncAt: null };
+  return urutauSync;
+};
+
 export async function mockInvoke(cmd: string, args: Args): Promise<unknown> {
   const h = handlers[cmd];
   if (!h) throw { code: "unknown", message: `mock: unknown command ${cmd}`, field: null };

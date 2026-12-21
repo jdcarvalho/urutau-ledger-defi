@@ -7,7 +7,27 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::services as svc;
 use crate::state::Ctx;
 
+/// Urutau Sync: shortly after opening, then every minute while it is on.
+const URUTAU_SYNC_EVERY_SECS: u64 = 60;
+
+fn start_urutau_sync(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+        loop {
+            let ctx = app.state::<Ctx>();
+            let on = ctx.store().sync_enabled().unwrap_or(false);
+            if on {
+                if let Err(e) = crate::commands::do_urutau_sync(&app, &ctx).await {
+                    tracing::warn!("urutau sync: {} {}", e.code, e.message);
+                }
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(URUTAU_SYNC_EVERY_SECS)).await;
+        }
+    });
+}
+
 pub fn start(app: AppHandle) {
+    start_urutau_sync(app.clone());
     tauri::async_runtime::spawn(async move {
         // Catalog for autocomplete (once, then renewed every 7 days).
         {

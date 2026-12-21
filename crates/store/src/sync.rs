@@ -338,6 +338,19 @@ impl Store {
         Ok(())
     }
 
+    /// Ops waiting for a parent (e.g. a classification whose event this device hasn't read).
+    pub fn pending_len(&self) -> StoreResult<u32> {
+        Ok(self
+            .conn
+            .query_row("SELECT COUNT(*) FROM sync_pending", [], |r| r.get(0))?)
+    }
+
+    /// Forgets the device-local values (device id, clock, cursor, folder).
+    pub fn clear_sync_state(&self) -> StoreResult<()> {
+        self.conn.execute("DELETE FROM sync_state", [])?;
+        Ok(())
+    }
+
     pub fn outbox_len(&self) -> StoreResult<u32> {
         Ok(self
             .conn

@@ -246,6 +246,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void latest.current.reload();
       }),
       onBackendEvent("defi-synced", () => void latest.current.reload()),
+      onBackendEvent<{ run: { applied: number } | null }>("urutau-synced", ({ run }) => {
+        if (run && run.applied > 0) void latest.current.reload();
+      }),
       onBackendEvent<{ walletId: string }>("rebalance-suggested", ({ walletId }) => {
         const { settings: s, state: st, t: tr } = latest.current;
         const w = st?.wallets.find((x) => x.id === walletId);

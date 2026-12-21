@@ -41,6 +41,8 @@ import type { TransferInput } from "./bindings/TransferInput";
 import type { SwapInput } from "./bindings/SwapInput";
 import type { PriceQuery } from "./bindings/PriceQuery";
 import type { UpdateInfo } from "./bindings/UpdateInfo";
+import type { UrutauSyncRun } from "./bindings/UrutauSyncRun";
+import type { UrutauSyncStatus } from "./bindings/UrutauSyncStatus";
 import type { Wallet } from "./bindings/Wallet";
 import type { WalletInput } from "./bindings/WalletInput";
 
@@ -129,6 +131,16 @@ export const api = {
   createAdjustment: (accountId: string, line: ReconciliationLine) =>
     invoke<DefiEvent>("create_adjustment", { accountId, line }),
 
+  // Urutau Sync through a shared folder (iCloud Drive, Dropbox, Syncthing…).
+  urutauSyncStatus: () => invoke<UrutauSyncStatus>("urutau_sync_status"),
+  /** Twelve new words to show; nothing is stored until `urutauSyncSetup`. */
+  urutauSyncNewPhrase: () => invoke<string>("urutau_sync_new_phrase"),
+  /** `create`: first device, starts the sync in `folder`; otherwise joins it with the phrase. */
+  urutauSyncSetup: (folder: string, phrase: string, create: boolean) =>
+    invoke<UrutauSyncStatus>("urutau_sync_setup", { folder, phrase, create }),
+  urutauSyncNow: () => invoke<UrutauSyncRun>("urutau_sync_now"),
+  urutauSyncDisable: () => invoke<UrutauSyncStatus>("urutau_sync_disable"),
+
   // Updates: latest published release newer than this app (null when up to date or turned off).
   checkForUpdate: (force: boolean) => invoke<UpdateInfo | null>("check_for_update", { force }),
   /** Downloads, verifies and installs the newer release, then restarts (only when `canInstall`). */
@@ -140,6 +152,7 @@ export const api = {
 // Backend → UI events (listen with @tauri-apps/api/event):
 //   "quotes-updated"   payload: RefreshResult   (manual, automatic or tray refresh)
 //   "defi-synced"      payload: { accountId: string, result: SyncResult }
+//   "urutau-synced"    payload: { status: UrutauSyncStatus | null, run: UrutauSyncRun | null }
 //   "rebalance-suggested" payload: { walletId: string }
 //   "update-progress"  payload: { downloaded: number, total: number | null } (bytes, while installing an update)
 //   "menu"             payload: "new-wallet" | "new-transaction" | "refresh" | "export" | "import" | "preferences" | "privacy" | "donate"

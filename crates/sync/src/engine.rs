@@ -10,6 +10,7 @@ use crate::{Op, SyncError, SyncResult};
 
 pub struct Session<T: Transport> {
     transport: T,
+    master: Key,
     keys: Keys,
     device: String,
 }
@@ -33,6 +34,7 @@ impl<T: Transport> Session<T> {
         Ok(Session {
             transport,
             keys: Keys::derive(&master),
+            master,
             device: device.into(),
         })
     }
@@ -48,8 +50,25 @@ impl<T: Transport> Session<T> {
         Ok(Session {
             transport,
             keys: Keys::derive(&master),
+            master,
             device: device.into(),
         })
+    }
+
+    /// A device that already joined: the master key it kept, no phrase.
+    pub fn resume(transport: T, device: &str, master: Key) -> SyncResult<Self> {
+        check_device(device)?;
+        Ok(Session {
+            transport,
+            keys: Keys::derive(&master),
+            master,
+            device: device.into(),
+        })
+    }
+
+    /// The master key, for the device to keep (in the OS vault) and [`Session::resume`] later.
+    pub fn master(&self) -> &Key {
+        &self.master
     }
 
     pub fn device(&self) -> &str {
@@ -237,6 +256,32 @@ mod tests {
             PHRASE
         )
         .is_err());
+    }
+
+    #[test]
+    fn a_device_resumes_with_the_kept_key_and_clock() {
+        let dir = tempfile::tempdir().unwrap();
+        let mac = Session::create(
+            FolderTransport::new(dir.path()).unwrap(),
+            "mac",
+            PHRASE,
+            KdfParams::insecure_for_tests(),
+        )
+        .unwrap();
+        let kept = Key::from_bytes(*mac.master().bytes());
+        let mut clock = Clock::new("mac", None).unwrap();
+        let first = clock.tick(10);
+        drop(mac);
+
+        let mut mac =
+            Session::resume(FolderTransport::new(dir.path()).unwrap(), "mac", kept).unwrap();
+        let mut clock = Clock::new("mac", clock.last().as_ref()).unwrap();
+        let second = clock.tick(5); // the wall clock went back
+        assert!(second > first);
+        mac.push(vec![Op::put(Entity::Wallet, "w", second, json!(1))])
+            .unwrap();
+        let pc = Session::join(FolderTransport::new(dir.path()).unwrap(), "pc", PHRASE).unwrap();
+        assert_eq!(pc.pull(&mut Cursor::new()).unwrap().len(), 1);
     }
 
     #[test]

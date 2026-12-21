@@ -28,6 +28,7 @@ use crate::state::{CmdError, CmdResult, Ctx};
 
 pub mod cmc_import;
 pub mod tax_br;
+pub mod urutau_sync;
 
 pub const CATALOG_MAX_AGE_DAYS: i64 = 7;
 

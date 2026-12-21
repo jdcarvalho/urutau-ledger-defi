@@ -630,6 +630,93 @@ pub async fn sync_defi(
     Ok(do_sync(&app, &ctx, &account_id).await)
 }
 
+// --- Urutau Sync -------------------------------------------------------------------------
+
+/// Sends and receives; then reads the history of Aave accounts that arrived and derives the
+/// wallet entries of those whose records changed. Emits `urutau-synced` with the status.
+pub async fn do_urutau_sync(app: &AppHandle, ctx: &Ctx) -> CmdResult<UrutauSyncRun> {
+    let _one = ctx.urutau_sync_lock.lock().await;
+    let result = svc::urutau_sync::run(&mut ctx.store());
+    if let Ok((run, accounts)) = &result {
+        for id in accounts {
+            let unread = ctx
+                .store()
+                .defi_account(id)
+                .is_ok_and(|a| a.last_synced_at.is_none());
+            if unread {
+                // A new account from another device: read its history here.
+                do_sync(app, ctx, id).await;
+            } else {
+                let _ = svc::sync_hold_entries(&mut ctx.store(), id);
+            }
+        }
+        // Classifications that waited for the history just read.
+        let mut store = ctx.store();
+        if let Ok(more) = svc::urutau_sync::apply_waiting(&mut store) {
+            for id in more {
+                let _ = svc::sync_hold_entries(&mut store, &id);
+            }
+        }
+        drop(store);
+        if run.applied > 0 || !accounts.is_empty() {
+            tray::update(app);
+        }
+    }
+    let status = svc::urutau_sync::status(&ctx.store()).ok();
+    let _ = app.emit(
+        "urutau-synced",
+        serde_json::json!({ "status": status, "run": result.as_ref().ok().map(|r| &r.0) }),
+    );
+    result.map(|r| r.0)
+}
+
+#[tauri::command]
+pub fn urutau_sync_status(ctx: State<'_, Ctx>) -> CmdResult<UrutauSyncStatus> {
+    svc::urutau_sync::status(&ctx.store())
+}
+
+#[tauri::command]
+pub fn urutau_sync_new_phrase() -> CmdResult<String> {
+    svc::urutau_sync::new_phrase()
+}
+
+/// `create`: the first device starts the sync in `folder`; otherwise this device joins it with
+/// the recovery phrase. Then syncs once.
+#[tauri::command]
+pub async fn urutau_sync_setup(
+    app: AppHandle,
+    ctx: State<'_, Ctx>,
+    folder: String,
+    phrase: String,
+    create: bool,
+) -> CmdResult<UrutauSyncStatus> {
+    // Deriving the key from the phrase takes a moment (Argon2id): off the async workers.
+    let app2 = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri::Manager;
+        let ctx = app2.state::<Ctx>();
+        let mut store = ctx.store();
+        svc::urutau_sync::setup(&mut store, &folder, &phrase, create)
+    })
+    .await
+    .map_err(|e| CmdError::new("sync.error", e.to_string()))??;
+    let _ = do_urutau_sync(&app, &ctx).await;
+    svc::urutau_sync::status(&ctx.store())
+}
+
+#[tauri::command]
+pub async fn urutau_sync_now(app: AppHandle, ctx: State<'_, Ctx>) -> CmdResult<UrutauSyncRun> {
+    do_urutau_sync(&app, &ctx).await
+}
+
+#[tauri::command]
+pub async fn urutau_sync_disable(ctx: State<'_, Ctx>) -> CmdResult<UrutauSyncStatus> {
+    let _one = ctx.urutau_sync_lock.lock().await;
+    let mut store = ctx.store();
+    svc::urutau_sync::disable(&mut store)?;
+    svc::urutau_sync::status(&store)
+}
+
 #[tauri::command]
 pub fn get_defi_position(ctx: State<'_, Ctx>, account_id: String) -> CmdResult<DefiPositionView> {
     svc::defi_position(&ctx.store(), &account_id)

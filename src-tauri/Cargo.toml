@@ -16,6 +16,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 portfolio-core.workspace = true
 portfolio-store.workspace = true
+portfolio-sync.workspace = true
 portfolio-quotes.workspace = true
 portfolio-defi.workspace = true
 portfolio-io.workspace = true
