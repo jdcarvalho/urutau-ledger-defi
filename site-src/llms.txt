@@ -46,7 +46,7 @@ Practical guides published on the site, each in English and Portuguese:
 
 {{GUIDES}}
 - [All guides]({{SITE}}guides/) · [Todos os guias]({{SITE}}pt/guias/)
-- [Imposto de Renda de cripto sem planilha]({{SITE}}pt/imposto-de-renda-cripto/) (Portuguese): how the Brazilian income tax report works (Bens e Direitos, monthly R$ 35 thousand exemption, Law 14,754, DeCripto), step by step
+- [Como declarar a DeCripto e o Imposto de Renda de cripto]({{SITE}}pt/imposto-de-renda-cripto/) (Portuguese): how to file the monthly DeCripto (IN RFB 2,291/2025: who files, R$ 35 thousand threshold, deadline, penalties, self-custody wallets and DeFi) and how the Brazilian income tax report works (Bens e Direitos, Law 14,754), step by step
 - [Frequently asked questions]({{SITE}}#faq): safety, data storage, cost, supported networks, exchange accounts, Windows antivirus warnings, what is sent over the network.
 
 ## Community
