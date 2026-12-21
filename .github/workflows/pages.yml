@@ -3,6 +3,7 @@ name: Download page
 # Publishes site/ (the download page) to GitHub Pages. The page reads the releases from the GitHub
 # API when it opens, so it only needs a new deploy when site/ itself changes.
 # One-time setup: Settings → Pages → Source: GitHub Actions.
+# To publish again without a commit: Actions → Download page → Run workflow (branch main).
 on:
   push:
     branches: [main]
@@ -14,26 +15,35 @@ permissions:
   pages: write
   id-token: write
 
+# One deploy at a time, never cancelled halfway: a deploy cancelled in the middle can leave the
+# Pages deployment "in progress", and the next run then fails. A run queued behind another waits.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  # Two jobs, as in GitHub's own Pages workflow: the artifact is uploaded once per run, so
+  # "Re-run failed jobs" repeats only the deploy and finds exactly one artifact to publish.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
   deploy:
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/configure-pages@v6
-      # One artifact name per attempt: a re-run keeps the artifact of the earlier attempt, and
-      # deploy-pages refuses to choose between two artifacts with the same name.
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-          name: github-pages-${{ github.run_attempt }}
       - id: deployment
         uses: actions/deploy-pages@v5
         with:
-          artifact_name: github-pages-${{ github.run_attempt }}
+          # Pages sometimes takes a while to finish a deployment; wait longer and tolerate a few
+          # transient status errors before giving up.
+          timeout: 1200000
+          error_count: 20
