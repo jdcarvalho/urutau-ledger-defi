@@ -270,8 +270,6 @@ const T = {
       "Practical guides on tracking a crypto portfolio and Aave V3 positions: real profit on leveraged positions, health factor and keeping your data private.",
     license: "Free software under the AGPL-3.0-or-later license.",
     source: "Source code",
-    codeSigning: "Code signing policy",
-    codeSigningPath: "/code-signing-policy/",
     breadcrumbHome: "Urutau",
     date: (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }),
   },
@@ -300,8 +298,6 @@ const T = {
       "Guias práticos para acompanhar um portfólio cripto e posições na Aave V3: lucro real em posições alavancadas, health factor e privacidade dos seus dados.",
     license: "Software livre sob a licença AGPL-3.0-or-later.",
     source: "Código-fonte",
-    codeSigning: "Política de assinatura",
-    codeSigningPath: "/pt/politica-de-assinatura/",
     breadcrumbHome: "Urutau",
     date: (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" }),
   },
@@ -388,7 +384,6 @@ ${body}
         <a href="/${communityPath(lang)}">${t.community}</a>
         <a href="${t.home}#support">${t.support}</a>
         <a href="${REPO}">${t.source}</a>
-        <a href="${t.codeSigningPath}">${t.codeSigning}</a>
       </div>
     </footer>
   </body>
