@@ -416,7 +416,7 @@ const en: Shape<Messages> = {
     point2: "Everything leaves your computer already encrypted. Urutau's server keeps it but can't read it.",
     point3: "No email and no sign-up: the account is a number and a recovery key only you have.",
     price: "US$ 22 a year.",
-    priceDonor: "Urutau donors pay US$ 18.",
+    priceDonor: "Urutau donors pay US$ 18. Paid in crypto.",
     subscribe: "Subscribe",
     soon: "Subscribe (soon)",
     soonHint: "Subscriptions open soon. Subscribers can join with the account number and the recovery key.",

@@ -412,7 +412,7 @@ const ptBR = {
     point2: "Tudo sai do seu computador já criptografado. O servidor do Urutau guarda, mas não consegue ler.",
     point3: "Sem e-mail e sem cadastro: a conta é um número e uma chave de recuperação que só você tem.",
     price: "US$ 22 por ano.",
-    priceDonor: "Quem doou ao Urutau paga US$ 18. No Pix, em reais pela cotação do dólar na hora.",
+    priceDonor: "Quem doou ao Urutau paga US$ 18. Pagamento em cripto.",
     subscribe: "Assinar",
     soon: "Assinar (em breve)",
     soonHint:
