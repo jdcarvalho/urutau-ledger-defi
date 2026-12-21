@@ -13,6 +13,7 @@ import { confirmAction, pickFolder } from "../files";
 import * as D from "../lib/decimal";
 import { useApp, useFmt } from "../store";
 import { taxReportEnabled } from "./TaxReport";
+import { UrutauSyncCard } from "./UrutauSyncCard";
 
 export const CURRENCIES = ["BRL", "USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "ARS", "MXN"];
 
@@ -375,6 +376,8 @@ export function Preferences() {
         </label>
         <p className="muted small">{t("tax.selfCustodyHint")}</p>
       </section>
+
+      <UrutauSyncCard />
 
       {db && (
         <section className="card">

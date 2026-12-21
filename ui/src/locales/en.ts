@@ -407,6 +407,51 @@ const en: Shape<Messages> = {
     saving: "Saving…",
     autosave: "Changes are saved automatically.",
   },
+  sync: {
+    title: "Urutau Sync",
+    intro:
+      "Keep wallets, transactions and Aave positions the same on more than one computer. Everything is encrypted here before it leaves, with a key only you have.",
+    folders:
+      "Free with a folder you already sync: iCloud Drive, Dropbox, Google Drive, OneDrive or Syncthing.",
+    startHere: "Start on this computer",
+    joinExisting: "Join an existing sync",
+    pickFolderNew: "Choose an empty folder inside the folder you sync (for example, Dropbox/Urutau).",
+    pickFolderJoin: "Choose the same folder the other computer uses and type the recovery phrase.",
+    chooseFolder: "Choose folder…",
+    writeDown: "This is your recovery phrase. Write the 12 words down on paper, in order.",
+    phraseLabel: "Recovery phrase",
+    notASeedTitle: "It is not a wallet phrase.",
+    notASeed:
+      "It only opens Urutau Sync. Never type a crypto wallet seed here, and don't use these words in any wallet.",
+    noRecovery:
+      "Without the phrase you can't join from another computer, and nobody can recover it, not even Urutau. This computer keeps working without it.",
+    wroteIt: "I wrote the 12 words down",
+    next: "Continue",
+    checkWords: "To check, type these words of the phrase:",
+    wordN: "Word {{n}}",
+    turnOn: "Turn sync on",
+    creating: "Creating the key…",
+    showAgain: "Show the phrase again",
+    typePhrase: "Recovery phrase",
+    joinHint:
+      "You can type only the first 4 letters of each word; accents and capitals don't matter. What is already on this computer gets synced too.",
+    join: "Join",
+    joining: "Opening the key…",
+    on: "On",
+    lastSync: "Last sync: {{when}}",
+    neverSynced: "Not synced yet",
+    pending_one: "{{count}} change waiting to be sent.",
+    pending_other: "{{count}} changes waiting to be sent.",
+    waiting_one: "{{count}} change waiting for the Aave history to be read on this computer.",
+    waiting_other: "{{count}} changes waiting for the Aave history to be read on this computer.",
+    now: "Sync now",
+    syncing: "Syncing…",
+    turnOff: "Turn off",
+    offConfirm:
+      "Turn sync off on this computer? The data here stays as it is, and the folder and the other computers are not changed. To turn it on again you will need the phrase.",
+    deviceHint:
+      "Syncs by itself every minute while the app is open. This computer shows up in the folder as {{device}}.",
+  },
   update: {
     available: "Urutau {{version}} is available.",
     current: "You have {{version}}.",
@@ -707,7 +752,8 @@ const en: Shape<Messages> = {
       wrong_phrase: "The recovery phrase does not match this folder's.",
       phrase_length: "The recovery phrase has 12 words.",
       phrase_word: "Word {{field}} of the phrase is not known. Check the spelling.",
-      decrypt: "A record in the folder could not be opened with your key. It was changed or belongs to another sync.",
+      decrypt:
+        "A record in the folder could not be opened with your key. It was changed or belongs to another sync.",
       version: "The folder was written by a newer Urutau. Update the app on this computer.",
       folder: "The sync folder was not found or cannot be read.",
       clock: "Another computer's clock is far ahead.",

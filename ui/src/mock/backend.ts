@@ -1407,7 +1407,10 @@ handlers.urutau_sync_new_phrase = () => MOCK_PHRASE;
 handlers.urutau_sync_setup = ({ folder, phrase, create }) => {
   if (urutauSync.enabled) fail("sync.already_on");
   if (!String(folder ?? "").trim()) fail("sync.folder", "folder");
-  const words = String(phrase ?? "").trim().split(/[\s,;]+/).filter(Boolean);
+  const words = String(phrase ?? "")
+    .trim()
+    .split(/[\s,;]+/)
+    .filter(Boolean);
   if (words.length !== 12) fail("sync.phrase_length");
   if (!create && words.join(" ").toLowerCase() !== MOCK_PHRASE) fail("sync.wrong_phrase");
   urutauSync = {

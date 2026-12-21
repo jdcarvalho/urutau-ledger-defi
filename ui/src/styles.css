@@ -1942,3 +1942,37 @@ table.cmc-tokens .warn-text {
   gap: 12px;
   background: color-mix(in srgb, var(--primary) 14%, transparent);
 }
+
+/* Urutau Sync */
+.sync-words {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 16px;
+  list-style: none;
+  padding: 12px 14px;
+  margin: 0;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  font-family: var(--mono);
+}
+.sync-words .num {
+  display: inline-block;
+  min-width: 2ch;
+  text-align: right;
+}
+.sync-check {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sync-check .field {
+  flex: 0 1 160px;
+}
+.urutau-sync p {
+  margin: 0;
+}
+.urutau-sync textarea {
+  width: 100%;
+  font-family: var(--mono);
+  resize: vertical;
+}

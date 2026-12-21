@@ -403,6 +403,52 @@ const ptBR = {
     saving: "Salvando…",
     autosave: "As mudanças são salvas automaticamente.",
   },
+  sync: {
+    title: "Urutau Sync",
+    intro:
+      "Mantenha carteiras, transações e posições Aave iguais em mais de um computador. Tudo é criptografado aqui antes de sair, com uma chave que só você tem.",
+    folders:
+      "Grátis usando uma pasta que você já sincroniza: iCloud Drive, Dropbox, Google Drive, OneDrive ou Syncthing.",
+    startHere: "Começar neste computador",
+    joinExisting: "Entrar numa sincronização existente",
+    pickFolderNew:
+      "Escolha uma pasta vazia dentro da pasta que você sincroniza (por exemplo, Dropbox/Urutau).",
+    pickFolderJoin: "Escolha a mesma pasta que o outro computador usa e digite a frase de recuperação.",
+    chooseFolder: "Escolher pasta…",
+    writeDown: "Esta é a sua frase de recuperação. Anote as 12 palavras, na ordem, em papel.",
+    phraseLabel: "Frase de recuperação",
+    notASeedTitle: "Não é a frase de uma carteira.",
+    notASeed:
+      "Ela só abre o Urutau Sync. Nunca digite aqui a seed de uma carteira de cripto, e não use estas palavras em carteira nenhuma.",
+    noRecovery:
+      "Sem a frase não dá para entrar em outro computador, e ninguém consegue recuperá-la, nem o Urutau. Este computador continua funcionando sem ela.",
+    wroteIt: "Anotei as 12 palavras",
+    next: "Continuar",
+    checkWords: "Para conferir, digite estas palavras da frase:",
+    wordN: "Palavra {{n}}",
+    turnOn: "Ligar a sincronização",
+    creating: "Criando a chave…",
+    showAgain: "Ver a frase de novo",
+    typePhrase: "Frase de recuperação",
+    joinHint:
+      "Pode digitar só as 4 primeiras letras de cada palavra; acentos e maiúsculas não importam. O que já existe neste computador também passa a ser sincronizado.",
+    join: "Entrar",
+    joining: "Abrindo a chave…",
+    on: "Ligada",
+    lastSync: "Última sincronização: {{when}}",
+    neverSynced: "Ainda não sincronizou",
+    pending_one: "{{count}} alteração esperando envio.",
+    pending_other: "{{count}} alterações esperando envio.",
+    waiting_one: "{{count}} alteração esperando o histórico da Aave ser lido neste computador.",
+    waiting_other: "{{count}} alterações esperando o histórico da Aave ser lido neste computador.",
+    now: "Sincronizar agora",
+    syncing: "Sincronizando…",
+    turnOff: "Desligar",
+    offConfirm:
+      "Desligar a sincronização neste computador? Os dados daqui ficam como estão, e a pasta e os outros computadores não são alterados. Para ligar de novo, você vai precisar da frase.",
+    deviceHint:
+      "Sincroniza sozinho a cada minuto com o app aberto. Este computador aparece na pasta como {{device}}.",
+  },
   update: {
     available: "Urutau {{version}} está disponível.",
     current: "Você usa a {{version}}.",
@@ -705,7 +751,8 @@ const ptBR = {
       wrong_phrase: "A frase de recuperação não confere com a desta pasta.",
       phrase_length: "A frase de recuperação tem 12 palavras.",
       phrase_word: "A palavra {{field}} da frase não é conhecida. Confira a grafia.",
-      decrypt: "Um registro da pasta não pôde ser aberto com a sua chave. Ele foi alterado ou é de outra sincronização.",
+      decrypt:
+        "Um registro da pasta não pôde ser aberto com a sua chave. Ele foi alterado ou é de outra sincronização.",
       version: "A pasta foi escrita por uma versão mais nova do Urutau. Atualize o app neste computador.",
       folder: "A pasta de sincronização não foi encontrada ou não pode ser lida.",
       clock: "O relógio de outro computador está muito adiantado.",
