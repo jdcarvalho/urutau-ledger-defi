@@ -405,14 +405,13 @@ const ptBR = {
   },
   sync: {
     title: "Urutau Sync",
-    intro:
-      "Mantenha carteiras, transações e posições Aave iguais em mais de um computador. Tudo é criptografado aqui antes de sair, com uma chave que só você tem.",
-    folders:
-      "Grátis usando uma pasta que você já sincroniza: iCloud Drive, Dropbox, Google Drive, OneDrive ou Syncthing.",
-    startHere: "Começar neste computador",
-    joinExisting: "Entrar numa sincronização existente",
-    pickFolderNew:
-      "Escolha uma pasta vazia dentro da pasta que você sincroniza (por exemplo, Dropbox/Urutau).",
+    intro: "Use o Urutau em mais de um computador, com os mesmos dados nos dois. Grátis.",
+    how1: "Escolha uma pasta que já sincroniza entre os seus computadores.",
+    how2: "O Urutau grava nela uma cópia criptografada das suas carteiras, transações e posições Aave. Só os seus computadores conseguem ler, nem o próprio Urutau.",
+    how3: "No outro computador, escolha a mesma pasta e digite a frase de 12 palavras que o Urutau mostra no primeiro.",
+    startHere: "É o meu primeiro computador",
+    joinExisting: "Já ativei em outro computador",
+    pickFolderNew: "Escolha uma pasta vazia, dentro de uma pasta que sincroniza entre os seus computadores.",
     pickFolderJoin: "Escolha a mesma pasta que o outro computador usa e digite a frase de recuperação.",
     chooseFolder: "Escolher pasta…",
     writeDown: "Esta é a sua frase de recuperação. Anote as 12 palavras, na ordem, em papel.",

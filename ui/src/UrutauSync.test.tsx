@@ -86,7 +86,7 @@ describe("Urutau Sync in Preferences", () => {
   it("starts a sync: folder, phrase written down, three words checked, then on", async () => {
     await openPrefs();
     expect(card().textContent).toContain("Urutau Sync");
-    await click(byText("Começar neste computador"));
+    await click(byText("É o meu primeiro computador"));
     await click(byText("Escolher pasta"));
 
     const shown = Array.from(card().querySelectorAll(".sync-words strong")).map((s) => s.textContent);
@@ -116,7 +116,7 @@ describe("Urutau Sync in Preferences", () => {
 
   it("joins with the phrase, shows a wrong phrase as an error, and turns off", async () => {
     await openPrefs();
-    await click(byText("Entrar numa sincronização existente"));
+    await click(byText("Já ativei em outro computador"));
     expect((byText("Entrar") as HTMLButtonElement | undefined)?.textContent).toBeDefined();
     await click(byText("Escolher pasta"));
     const area = card().querySelector("textarea");
@@ -131,7 +131,7 @@ describe("Urutau Sync in Preferences", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     await click(byText("Desligar"));
     expect(confirm).toHaveBeenCalled();
-    expect(card().textContent).toContain("Começar neste computador");
+    expect(card().textContent).toContain("É o meu primeiro computador");
     confirm.mockRestore();
   });
 });

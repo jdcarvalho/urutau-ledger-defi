@@ -84,8 +84,12 @@ export function UrutauSyncCard() {
         <>
           {step.kind === "idle" && (
             <>
-              <p className="muted">{t("sync.intro")}</p>
-              <p className="muted small">{t("sync.folders")}</p>
+              <p>{t("sync.intro")}</p>
+              <ol className="sync-how">
+                <li>{t("sync.how1")}</li>
+                <li>{t("sync.how2")}</li>
+                <li>{t("sync.how3")}</li>
+              </ol>
               <div className="row-actions">
                 <button className="btn primary" onClick={() => setStep({ kind: "create-folder" })}>
                   {t("sync.startHere")}

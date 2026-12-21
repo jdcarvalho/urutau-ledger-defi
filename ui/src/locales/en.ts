@@ -409,13 +409,13 @@ const en: Shape<Messages> = {
   },
   sync: {
     title: "Urutau Sync",
-    intro:
-      "Keep wallets, transactions and Aave positions the same on more than one computer. Everything is encrypted here before it leaves, with a key only you have.",
-    folders:
-      "Free with a folder you already sync: iCloud Drive, Dropbox, Google Drive, OneDrive or Syncthing.",
-    startHere: "Start on this computer",
-    joinExisting: "Join an existing sync",
-    pickFolderNew: "Choose an empty folder inside the folder you sync (for example, Dropbox/Urutau).",
+    intro: "Use Urutau on more than one computer, with the same data on all of them. Free.",
+    how1: "Choose a folder that already syncs between your computers.",
+    how2: "Urutau writes an encrypted copy of your wallets, transactions and Aave positions there. Only your computers can read it, not even Urutau itself.",
+    how3: "On the other computer, choose the same folder and type the 12-word phrase Urutau shows on the first one.",
+    startHere: "This is my first computer",
+    joinExisting: "I already set it up on another computer",
+    pickFolderNew: "Choose an empty folder, inside a folder that syncs between your computers.",
     pickFolderJoin: "Choose the same folder the other computer uses and type the recovery phrase.",
     chooseFolder: "Choose folder…",
     writeDown: "This is your recovery phrase. Write the 12 words down on paper, in order.",
