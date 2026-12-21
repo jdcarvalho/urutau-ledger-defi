@@ -1,5 +1,50 @@
-<!-- {"slug": "pt/imposto-de-renda-cripto/", "lang": "pt", "title": "Imposto de Renda de cripto sem planilha", "description": "Como o Urutau monta Bens e Direitos, o resumo mensal com a isenção de R$ 35 mil, o ganho no exterior e os avisos da DeCripto a partir das suas transações, no seu computador e de graça.", "date": "2026-12-20"} -->
-<p>Declarar cripto costuma virar uma planilha com dezenas de abas: custo médio por moeda, cotação do dólar de cada dia, vendas mês a mês. O <strong>Urutau</strong> faz essa conta a partir das transações que você já lança nele e entrega o relatório pronto para conferir: <strong>Bens e Direitos em 31/12</strong>, o <strong>resumo mensal</strong> com a isenção de R$ 35 mil, o <strong>ganho no exterior</strong> e os meses em que a <strong>DeCripto</strong> é obrigatória.</p>
+<!-- {"slug": "pt/imposto-de-renda-cripto/", "lang": "pt", "title": "Como declarar a DeCripto e o Imposto de Renda de cripto", "description": "Software gratuito para a DeCripto e o IR de cripto: soma carteira própria, exchange no exterior e Aave, avisa os meses acima de R$ 35 mil e monta Bens e Direitos.", "date": "2026-12-20", "updated": "2026-12-21"} -->
+<p>Desde julho de 2026, quem usa <strong>carteira própria</strong>, exchange no exterior ou DeFi pode ter de entregar a <strong>DeCripto</strong> todo mês, além de declarar as criptomoedas no Imposto de Renda. O <strong>Urutau</strong> é um <strong>software gratuito</strong> que faz essa conta a partir das transações que você já lança nele: avisa os meses em que a DeCripto é obrigatória, com o prazo, e entrega o relatório do IR pronto para conferir, com <strong>Bens e Direitos em 31/12</strong>, o <strong>resumo mensal</strong> com a isenção de R$ 35 mil e o <strong>ganho no exterior</strong>.</p>
+
+<div class="ir-panel panel" role="img" aria-label="Resumo mensal de 2026 com um mês de DeCripto obrigatória, um mês isento e juros da Aave, dados de exemplo">
+  <h4>Resumo mensal · ano-calendário 2026 · dados de exemplo</h4>
+  <div>
+    <div class="ev"><time>07/2026</time><span>Operações <b>R$ 42.300</b></span><span class="chip c-exp">DeCripto até 31/08</span><small>Exchange estrangeira e carteira própria acima de R$ 35 mil</small></div>
+    <div class="ev"><time>08/2026</time><span>Vendas nacionais <b>R$ 18.900</b></span><span class="chip c-own">Isento</span><small>Abaixo do limite de R$ 35 mil no mês</small></div>
+    <div class="ev"><time>12/2026</time><span>Juros na Aave <b>R$ 640</b></span><span class="chip c-lev">Rendimento</span><small>Pelo valor do dia, PTAX de venda</small></div>
+  </div>
+</div>
+
+<h2>O que é a DeCripto e quem precisa declarar</h2>
+<p>A <strong>DeCripto</strong> (Declaração de Criptoativos) é a declaração mensal criada pela <strong>Instrução Normativa RFB 2.291/2025</strong>, que substituiu a antiga IN 1.888. Para a pessoa física, ela vale desde <strong>1º de julho de 2026</strong>.</p>
+<table class="calc">
+  <thead><tr><th scope="col">Pergunta</th><th scope="col">Resposta (IN RFB 2.291/2025)</th></tr></thead>
+  <tbody>
+    <tr><td>Quem entrega</td><td>A pessoa física que faz operações por <strong>exchange no exterior</strong>, por <strong>plataforma descentralizada</strong> (DeFi, como a Aave) ou <strong>sem intermediário</strong> (carteira própria, P2P) (art. 5º, II)</td></tr>
+    <tr><td>A partir de quanto</td><td>Quando essas operações passam de <strong>R$ 35 mil no mês</strong>, somadas (art. 5º, § 3º)</td></tr>
+    <tr><td>Quem não entrega</td><td>Quem opera só em exchange brasileira: a própria exchange informa à Receita</td></tr>
+    <tr><td>Prazo</td><td>Até o <strong>último dia útil do mês seguinte</strong>, às 23h59 de Brasília (art. 12)</td></tr>
+    <tr><td>Onde</td><td>No sistema <strong>Coleta Nacional</strong>, dentro do e-CAC da Receita Federal (art. 3º)</td></tr>
+    <tr><td>Multa por atraso</td><td>R$ 100 por mês ou fração, pela metade se você entregar antes de a Receita agir (art. 13)</td></tr>
+    <tr><td>Multa por erro ou omissão</td><td>1,5% do valor da operação; sem multa se você retificar antes de a Receita agir (arts. 13 e 15)</td></tr>
+  </tbody>
+</table>
+
+<h2>Como declarar a DeCripto, passo a passo</h2>
+<ol>
+  <li><strong>Lance as operações no Urutau.</strong> Compras, vendas, swaps e transferências, com data, quantidade, preço e taxa. Dá para importar o histórico de um portfólio do CoinMarketCap (CSV) ou o arquivo JSON do próprio Urutau.</li>
+  <li><strong>Marque o regime de cada carteira.</strong> Exchange no Brasil, exchange no exterior ou autocustódia (carteira própria). Só as duas últimas, e a Aave, entram na soma da DeCripto.</li>
+  <li><strong>Abra o menu “Imposto de Renda”.</strong> O resumo mensal mostra, mês a mês, o valor das operações que contam para a DeCripto e marca os meses acima de R$ 35 mil com a data limite de entrega.</li>
+  <li><strong>Separe as operações do mês.</strong> Para cada uma, a DeCripto pede: data, tipo (compra, venda, permuta, transferência de entrada ou de saída…), criptoativo, quantidade (até a décima casa decimal), valor em reais sem as taxas, valor das taxas e a exchange estrangeira ou plataforma usada (art. 9º). Tudo isso está nas transações que você lançou no Urutau.</li>
+  <li><strong>Entregue no e-CAC.</strong> Entre no e-CAC, abra a Coleta Nacional, preencha a DeCripto do mês e guarde o recibo.</li>
+  <li><strong>Errou? Retifique logo.</strong> Corrigir antes de qualquer procedimento da Receita evita a multa de 1,5%.</li>
+</ol>
+
+<h2>Carteira própria na DeCripto: autocustódia, DeFi e Aave</h2>
+<p>Na regra da DeCripto, a carteira própria (autocustódia) conta como <strong>operação sem intermediário</strong>, e a Aave como <strong>plataforma descentralizada</strong>. As duas entram na soma de R$ 35 mil do mês, junto com a exchange no exterior.</p>
+<ul>
+  <li><strong>Endereço da carteira:</strong> a Receita só exige os endereços de envio e recebimento se intimar você durante uma fiscalização (art. 17). Na declaração do mês, eles não são obrigatórios.</li>
+  <li><strong>Transferência entre suas carteiras:</strong> o Urutau conta a transferência uma vez só, pela saída, quando as duas carteiras estão fora de exchange brasileira. Quando sai de uma exchange brasileira para a sua carteira, a entrada conta na soma do mês.</li>
+  <li><strong>Aave:</strong> o Urutau soma os empréstimos tomados e pagos na Aave, pelo dólar do dia convertido em reais pela PTAX de venda.</li>
+  <li><strong>Valor em reais:</strong> a IN manda converter o valor em moeda estrangeira para dólar e depois para reais pela PTAX de venda do Banco Central (art. 11). O Urutau faz isso sozinho.</li>
+</ul>
+
+<h2>O relatório de Imposto de Renda</h2>
 
 <div class="ir-panel panel" role="img" aria-label="Bens e Direitos em 31/12/2026 com o custo em reais por ativo, dados de exemplo">
   <h4>Bens e Direitos em 31/12/2026 · dados de exemplo</h4>
@@ -15,19 +60,19 @@
   </table>
 </div>
 
-<h2>O que o relatório entrega</h2>
+<h3>O que o relatório entrega</h3>
 <ul>
   <li><strong>Bens e Direitos em 31/12</strong> (grupo 08, Criptoativos): uma linha por ativo e regime, com a situação no fim do ano anterior e do ano atual pelo <strong>custo de aquisição</strong> em reais, a marca “obrigatório” a partir de R$ 5 mil por tipo de ativo e um botão que copia a discriminação para colar no programa do IRPF.</li>
   <li><strong>Resumo mensal</strong> das vendas e dos swaps: no regime nacional, mostra o total vendido, o ganho e se o mês ficou isento ou passou de R$ 35 mil (nesse caso, o ganho vai para o GCAP).</li>
   <li><strong>Ganho no exterior</strong> pela Lei 14.754/2023: o ganho do ano em exchanges estrangeiras, tributado em 15% na declaração de ajuste, sem isenção mensal.</li>
-  <li><strong>DeCripto</strong> (IN RFB 2.291/2025): os meses em que suas operações em exchange estrangeira, na Aave ou em autocustódia passaram de R$ 35 mil, com o prazo de entrega de cada um.</li>
+  <li><strong>DeCripto</strong>: os meses em que suas operações em exchange estrangeira, na Aave ou em carteira própria passaram de R$ 35 mil, com o prazo de entrega de cada um.</li>
   <li><strong>Aave</strong>: empréstimos em aberto em Dívidas e Ônus, juros recebidos como rendimento e liquidações como venda.</li>
   <li><strong>Pendências</strong> antes de declarar, com um link para corrigir cada uma, e <strong>exportação em CSV</strong> para levar ao contador.</li>
 </ul>
 
-<h2>Passo a passo</h2>
+<h3>Passo a passo do Imposto de Renda</h3>
 <ol>
-  <li><strong>Lance ou importe as transações.</strong> Compras, vendas, swaps e transferências entre carteiras, com data, preço e taxa. Dá para importar o histórico de um portfólio do CoinMarketCap (CSV) ou o arquivo JSON do próprio Urutau.</li>
+  <li><strong>Lance ou importe as transações</strong>, como no passo a passo da DeCripto acima.</li>
   <li><strong>Abra o menu “Imposto de Renda”.</strong> Ele aparece sozinho quando a moeda base é o real, o idioma é português ou o fuso é do Brasil; nos outros casos, ligue em Preferências › Imposto de Renda (Brasil).</li>
   <li><strong>Diga onde estão suas moedas.</strong> Na primeira vez, o Urutau pede o regime de cada carteira: exchange no Brasil, exchange no exterior, autocustódia ou “ignorar no IR”. É o regime que decide a regra de apuração.</li>
   <li><strong>Resolva as pendências.</strong> O relatório lista o que deixa a conta menos precisa: compra ou venda sem preço, preço estimado pela cotação em vez do valor pago, entrada sem custo de aquisição, saída maior que o saldo e câmbio faltando.</li>
@@ -36,25 +81,16 @@
   <li><strong>Exporte o CSV</strong> e leve ao seu contador junto com o relatório.</li>
 </ol>
 
-<div class="ir-panel panel" role="img" aria-label="Resumo mensal de 2026 com um mês isento, um mês de DeCripto obrigatória e juros da Aave, dados de exemplo">
-  <h4>Resumo mensal · ano-calendário 2026 · dados de exemplo</h4>
-  <div>
-    <div class="ev"><time>07/2026</time><span>Operações <b>R$ 42.300</b></span><span class="chip c-exp">DeCripto até 31/08</span><small>Exchange estrangeira e autocustódia acima de R$ 35 mil</small></div>
-    <div class="ev"><time>08/2026</time><span>Vendas nacionais <b>R$ 18.900</b></span><span class="chip c-own">Isento</span><small>Abaixo do limite de R$ 35 mil no mês</small></div>
-    <div class="ev"><time>12/2026</time><span>Juros na Aave <b>R$ 640</b></span><span class="chip c-lev">Rendimento</span><small>Pelo valor do dia, PTAX de venda</small></div>
-  </div>
-</div>
-
 <h2>As regras que o Urutau segue</h2>
-<p>Levantamento de 19/12/2026. Onde as fontes divergem, o Urutau deixa a escolha com você.</p>
+<p>Levantamento de 21/12/2026. Onde as fontes divergem, o Urutau deixa a escolha com você.</p>
 <table class="calc">
   <thead><tr><th scope="col">Situação</th><th scope="col">Como o relatório trata</th></tr></thead>
   <tbody>
-    <tr><td>Exchange no Brasil</td><td>Ganho apurado por mês; isento quando as vendas do mês somam até R$ 35 mil</td></tr>
-    <tr><td>Exchange no exterior</td><td>Lei 14.754: 15% sobre o ganho do ano, na declaração de ajuste, sem isenção</td></tr>
-    <tr><td>Autocustódia</td><td>Regra nacional por padrão; uma opção troca para a regra do exterior, se o seu contador orientar</td></tr>
+    <tr><td>Exchange no Brasil</td><td>Ganho apurado por mês; isento quando as vendas do mês somam até R$ 35 mil. Não entra na DeCripto</td></tr>
+    <tr><td>Exchange no exterior</td><td>Lei 14.754: 15% sobre o ganho do ano, na declaração de ajuste, sem isenção. Entra na DeCripto</td></tr>
+    <tr><td>Autocustódia (carteira própria)</td><td>Regra nacional por padrão; uma opção troca para a regra do exterior, se o seu contador orientar. Entra na DeCripto</td></tr>
     <tr><td>Swap de uma cripto por outra</td><td>É venda de uma e compra da outra: realiza ganho ou perda</td></tr>
-    <tr><td>Transferência entre suas carteiras</td><td>Não é venda: só leva o custo junto</td></tr>
+    <tr><td>Transferência entre suas carteiras</td><td>Não é venda: só leva o custo junto. Na DeCripto, conta uma vez</td></tr>
     <tr><td>Custo médio</td><td>Por tipo de ativo, somando as carteiras do mesmo regime, em reais na data de cada operação</td></tr>
     <tr><td>Dólar e outras moedas</td><td>PTAX de venda do Banco Central do dia; sem PTAX no dia, a do último dia útil anterior</td></tr>
     <tr><td>Aave: depositar e retirar garantia</td><td>Não é venda; o empréstimo em aberto entra em Dívidas e Ônus</td></tr>
@@ -62,7 +98,29 @@
   </tbody>
 </table>
 
+<h2>Como escolher um software para a DeCripto</h2>
+<p>O melhor software para a DeCripto é o que acerta a soma do mês sem você montar planilha. Antes de escolher, confira se ele:</p>
+<ul>
+  <li><strong>Separa o regime por carteira</strong>: exchange brasileira fica fora da DeCripto; exchange estrangeira, carteira própria e DeFi entram.</li>
+  <li><strong>Converte pela PTAX de venda</strong> do dia de cada operação, como manda a IN.</li>
+  <li><strong>Avisa o prazo</strong> de cada mês obrigatório, para evitar a multa de R$ 100 por mês de atraso.</li>
+  <li><strong>Entende DeFi</strong>: empréstimos, garantias e juros na Aave têm tratamento próprio.</li>
+  <li><strong>Serve também para o IR anual</strong>: custo médio, Bens e Direitos e ganho no exterior saem das mesmas transações.</li>
+  <li><strong>Protege seus dados</strong>: o histórico de operações mostra o seu patrimônio inteiro.</li>
+</ul>
+<p>O Urutau faz tudo isso de graça, sem cadastro e sem mandar seus dados para servidor nenhum. É software livre: qualquer um pode conferir o código.</p>
+
+<h2>Perguntas frequentes sobre a DeCripto</h2>
+<h3>Quem só usa exchange brasileira precisa entregar a DeCripto?</h3>
+<p>Não. Nesse caso quem informa as operações à Receita é a própria exchange. Você continua declarando as criptomoedas no Imposto de Renda anual.</p>
+<h3>Preciso informar o endereço da minha carteira na DeCripto?</h3>
+<p>Não na declaração do mês. Pelo art. 17 da IN 2.291/2025, os endereços de envio e recebimento só são obrigatórios se a Receita intimar você durante uma fiscalização. Guarde-os mesmo assim.</p>
+<h3>Qual o prazo e a multa da DeCripto?</h3>
+<p>O prazo é o último dia útil do mês seguinte ao das operações: as de dezembro de 2026 vencem no último dia útil de janeiro de 2027. A multa por atraso é de R$ 100 por mês ou fração, reduzida à metade se você entregar antes de a Receita agir.</p>
+<h3>Qual o melhor software para declarar a DeCripto?</h3>
+<p>Depende de onde estão suas moedas. Se você usa carteira própria, exchange no exterior ou Aave, procure um que some essas operações por mês, em reais pela PTAX, e avise o prazo. O Urutau faz isso de graça, no seu computador, e usa as mesmas transações para o Imposto de Renda anual.</p>
+
 <h2>Seus dados ficam no seu computador</h2>
 <p>O relatório roda inteiro no Urutau, sem conta e sem servidor. A única consulta nova à internet é a cotação PTAX no Banco Central, que recebe só a moeda e a data da cotação, nunca seus valores ou quantidades.</p>
 
-<p class="ir-note"><strong>Estimativa para conferência.</strong> O relatório não substitui um contador e não calcula o imposto devido nem emite DARF. As regras são as levantadas na data acima; confira com um profissional antes de declarar.</p>
+<p class="ir-note"><strong>Estimativa para conferência.</strong> O Urutau não entrega a DeCripto por você, não calcula o imposto devido nem emite DARF. As regras são as levantadas na data acima, a partir do texto da IN RFB 2.291/2025; confira com um profissional antes de declarar.</p>

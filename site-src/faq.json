@@ -41,12 +41,12 @@
   },
   {
     "q": {
-      "en": "Does Urutau calculate my Brazilian income tax?",
-      "pt": "O Urutau calcula meu Imposto de Renda?"
+      "en": "Does Urutau help with the DeCripto and the Brazilian income tax?",
+      "pt": "O Urutau ajuda a declarar a DeCripto e o Imposto de Renda?"
     },
     "a": {
       "en": "It puts together what the Brazilian income tax return asks for: Bens e Direitos on December 31 at acquisition cost in reais, a monthly summary with the R$ 35 thousand exemption, foreign gains under Law 14,754 and the months when the DeCripto is due. It is an estimate to check with an accountant: it does not compute the tax due or issue a DARF. <a href=\"/pt/imposto-de-renda-cripto/\">Step by step (in Portuguese)</a>.",
-      "pt": "Ele monta o que a declaração pede: Bens e Direitos em 31/12 pelo custo de aquisição em reais, o resumo mensal com a isenção de R$ 35 mil, o ganho no exterior pela Lei 14.754 e os meses em que a DeCripto é obrigatória. É uma estimativa para conferir com o contador: não calcula o imposto devido nem emite DARF. <a href=\"/pt/imposto-de-renda-cripto/\">Veja o passo a passo</a>."
+      "pt": "Ele monta o que a declaração pede: Bens e Direitos em 31/12 pelo custo de aquisição em reais, o resumo mensal com a isenção de R$ 35 mil, o ganho no exterior pela Lei 14.754 e os meses em que a DeCripto é obrigatória. É uma estimativa para conferir com o contador: não calcula o imposto devido nem emite DARF. <a href=\"/pt/imposto-de-renda-cripto/\">Veja como declarar a DeCripto e o IR</a>."
     }
   },
   {
