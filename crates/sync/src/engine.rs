@@ -1,0 +1,282 @@
+//! A sync session on one device: holds the keys, seals what this device changed and opens what
+//! the others wrote. Applying the ops (last-writer-wins) is up to the caller, through
+//! [`crate::merge::winners`].
+
+use crate::batch::{open_batch, seal_batch, Batch, BATCH_VERSION};
+use crate::crypto::{KdfParams, Key, KeyFile, Keys};
+use crate::phrase::parse;
+use crate::transport::{valid_device_id, Cursor, Envelope, Transport};
+use crate::{Op, SyncError, SyncResult};
+
+pub struct Session<T: Transport> {
+    transport: T,
+    keys: Keys,
+    device: String,
+}
+
+impl<T: Transport> Session<T> {
+    /// First device: makes the master key and stores it wrapped by the recovery phrase.
+    pub fn create(
+        mut transport: T,
+        device: &str,
+        phrase: &str,
+        kdf: KdfParams,
+    ) -> SyncResult<Self> {
+        check_device(device)?;
+        if transport.key_file()?.is_some() {
+            return Err(SyncError::Invalid(
+                "sync is already set up here: join it with the recovery phrase".into(),
+            ));
+        }
+        let master = Key::random()?;
+        transport.put_key_file(&KeyFile::wrap(&master, phrase, kdf)?)?;
+        Ok(Session {
+            transport,
+            keys: Keys::derive(&master),
+            device: device.into(),
+        })
+    }
+
+    /// Another device: opens the existing key file with the recovery phrase, as the user typed it.
+    pub fn join(transport: T, device: &str, phrase: &str) -> SyncResult<Self> {
+        check_device(device)?;
+        let phrase = &parse(phrase)?;
+        let kf = transport
+            .key_file()?
+            .ok_or_else(|| SyncError::Invalid("sync is not set up here yet".into()))?;
+        let master = kf.unwrap_key(phrase)?;
+        Ok(Session {
+            transport,
+            keys: Keys::derive(&master),
+            device: device.into(),
+        })
+    }
+
+    pub fn device(&self) -> &str {
+        &self.device
+    }
+
+    pub fn keys(&self) -> &Keys {
+        &self.keys
+    }
+
+    /// Sends this device's changes as one batch. Returns its sequence number.
+    pub fn push(&mut self, ops: Vec<Op>) -> SyncResult<Option<u64>> {
+        if ops.is_empty() {
+            return Ok(None);
+        }
+        let seq = self.transport.next_seq(&self.device)?;
+        let batch = Batch {
+            v: BATCH_VERSION,
+            device: self.device.clone(),
+            seq,
+            ops,
+        };
+        let sealed = seal_batch(&self.keys, &self.transport.scope(), &batch)?;
+        self.transport.append(&Envelope {
+            device: self.device.clone(),
+            seq,
+            sealed,
+        })?;
+        Ok(Some(seq))
+    }
+
+    /// Ops written by the other devices since `cursor`, which moves past what was read. A batch
+    /// that fails to open is an error, never skipped: it means tampering or a wrong key.
+    pub fn pull(&self, cursor: &mut Cursor) -> SyncResult<Vec<Op>> {
+        let scope = self.transport.scope();
+        let mut ops = Vec::new();
+        for env in self.transport.read_since(cursor)? {
+            if env.device != self.device {
+                ops.extend(open_batch(&self.keys, &scope, &env.device, env.seq, &env.sealed)?.ops);
+            }
+            cursor.insert(env.device, env.seq + 1);
+        }
+        Ok(ops)
+    }
+}
+
+fn check_device(device: &str) -> SyncResult<()> {
+    if valid_device_id(device) {
+        Ok(())
+    } else {
+        Err(SyncError::Invalid(format!("device id {device:?}")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::merge::Replica;
+    use crate::transport::folder::FolderTransport;
+    use crate::{Clock, Entity};
+    use serde_json::json;
+
+    const PHRASE: &str =
+        "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zumbido";
+    const WRONG: &str =
+        "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zoologia";
+
+    struct Device {
+        session: Session<FolderTransport>,
+        clock: Clock,
+        replica: Replica,
+        cursor: Cursor,
+        outbox: Vec<Op>,
+    }
+
+    impl Device {
+        fn new(session: Session<FolderTransport>) -> Self {
+            let clock = Clock::new(session.device(), None).unwrap();
+            Device {
+                session,
+                clock,
+                replica: Replica::default(),
+                cursor: Cursor::new(),
+                outbox: vec![],
+            }
+        }
+
+        fn edit(&mut self, now: u64, entity: Entity, id: &str, data: Option<serde_json::Value>) {
+            let hlc = self.clock.tick(now);
+            let op = match data {
+                Some(d) => Op::put(entity, id, hlc, d),
+                None => Op::delete(entity, id, hlc),
+            };
+            self.replica.apply([op.clone()]);
+            self.outbox.push(op);
+        }
+
+        fn sync(&mut self, now: u64) {
+            self.session.push(std::mem::take(&mut self.outbox)).unwrap();
+            let ops = self.session.pull(&mut self.cursor).unwrap();
+            for op in &ops {
+                self.clock.observe(&op.hlc, now).unwrap();
+            }
+            self.replica.apply(ops);
+        }
+    }
+
+    #[test]
+    fn two_computers_sharing_a_folder_converge() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = Session::create(
+            FolderTransport::new(dir.path()).unwrap(),
+            "mac",
+            PHRASE,
+            KdfParams::insecure_for_tests(),
+        )
+        .unwrap();
+        let second =
+            Session::join(FolderTransport::new(dir.path()).unwrap(), "pc", PHRASE).unwrap();
+        let (mut mac, mut pc) = (Device::new(first), Device::new(second));
+
+        mac.edit(1_000, Entity::Wallet, "w1", Some(json!({"name": "Cold"})));
+        mac.edit(
+            1_001,
+            Entity::Transaction,
+            "t1",
+            Some(json!({"qty": "0.1"})),
+        );
+        mac.sync(1_002);
+        pc.sync(1_003);
+        assert_eq!(pc.replica.records, mac.replica.records);
+
+        // Both edit the same wallet; the later edit wins on both. The PC deletes the transaction.
+        mac.edit(
+            2_000,
+            Entity::Wallet,
+            "w1",
+            Some(json!({"name": "Cold (Mac)"})),
+        );
+        pc.edit(
+            2_500,
+            Entity::Wallet,
+            "w1",
+            Some(json!({"name": "Cold (PC)"})),
+        );
+        pc.edit(2_501, Entity::Transaction, "t1", None);
+        mac.sync(3_000);
+        pc.sync(3_001);
+        mac.sync(3_002);
+        assert_eq!(pc.replica.records, mac.replica.records);
+        assert_eq!(
+            mac.replica.records[&(Entity::Wallet, "w1".to_string())],
+            json!({"name": "Cold (PC)"})
+        );
+        assert!(!mac
+            .replica
+            .records
+            .contains_key(&(Entity::Transaction, "t1".to_string())));
+    }
+
+    #[test]
+    fn wrong_phrase_cannot_join_and_setup_happens_once() {
+        let dir = tempfile::tempdir().unwrap();
+        Session::create(
+            FolderTransport::new(dir.path()).unwrap(),
+            "mac",
+            PHRASE,
+            KdfParams::insecure_for_tests(),
+        )
+        .unwrap();
+        assert!(matches!(
+            Session::join(FolderTransport::new(dir.path()).unwrap(), "pc", WRONG),
+            Err(SyncError::WrongPassphrase)
+        ));
+        assert!(Session::create(
+            FolderTransport::new(dir.path()).unwrap(),
+            "pc",
+            PHRASE,
+            KdfParams::insecure_for_tests()
+        )
+        .is_err());
+        assert!(Session::join(
+            FolderTransport::new(dir.path().join("vazia")).unwrap(),
+            "pc",
+            PHRASE
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn a_tampered_batch_stops_the_pull() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut mac = Session::create(
+            FolderTransport::new(dir.path()).unwrap(),
+            "mac",
+            PHRASE,
+            KdfParams::insecure_for_tests(),
+        )
+        .unwrap();
+        let pc = Session::join(FolderTransport::new(dir.path()).unwrap(), "pc", PHRASE).unwrap();
+        let hlc = Clock::new("mac", None).unwrap().tick(1);
+        mac.push(vec![Op::put(Entity::Wallet, "w", hlc, json!(1))])
+            .unwrap();
+        // Someone swaps the batch for one sealed with another key.
+        let other = Keys::derive(&Key::random().unwrap());
+        let fake = crate::batch::seal_batch(
+            &other,
+            "folder",
+            &Batch {
+                v: BATCH_VERSION,
+                device: "mac".into(),
+                seq: 0,
+                ops: vec![],
+            },
+        )
+        .unwrap();
+        use base64::Engine;
+        std::fs::write(
+            dir.path().join("devices/mac.log"),
+            format!(
+                "0 {}\n",
+                base64::engine::general_purpose::STANDARD.encode(fake)
+            ),
+        )
+        .unwrap();
+        let mut cursor = Cursor::new();
+        assert!(matches!(pc.pull(&mut cursor), Err(SyncError::Decrypt)));
+        assert!(cursor.is_empty());
+    }
+}

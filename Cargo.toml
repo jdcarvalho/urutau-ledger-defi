@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/store", "crates/quotes", "crates/defi", "crates/io", "src-tauri"]
+members = ["crates/core", "crates/store", "crates/quotes", "crates/defi", "crates/io", "crates/sync", "src-tauri"]
 
 [workspace.package]
 version = "1.21.0"
@@ -14,12 +14,13 @@ portfolio-store = { path = "crates/store" }
 portfolio-quotes = { path = "crates/quotes" }
 portfolio-defi = { path = "crates/defi" }
 portfolio-io = { path = "crates/io" }
+portfolio-sync = { path = "crates/sync" }
 rust_decimal = { version = "1", features = ["serde-str", "maths"] }
 rust_decimal_macros = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", features = ["serde"] }
-uuid = { version = "1", features = ["v4", "serde"] }
+uuid = { version = "1", features = ["v4", "v5", "serde"] }
 thiserror = "2"
 ts-rs = { version = "10", features = ["chrono-impl", "uuid-impl", "serde-json-impl", "no-serde-warnings"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }

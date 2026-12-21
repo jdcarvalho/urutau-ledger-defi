@@ -18,6 +18,9 @@ use rusqlite::{params, Connection, OptionalExtension};
 use rust_decimal::Decimal;
 use serde::{de::DeserializeOwned, Serialize};
 
+mod sync;
+pub use sync::ApplyReport;
+
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
     #[error("database error: {0}")]
@@ -26,6 +29,8 @@ pub enum StoreError {
     Json(#[from] serde_json::Error),
     #[error("{0} not found")]
     NotFound(String),
+    #[error("sync: {0}")]
+    Sync(String),
 }
 
 pub type StoreResult<T> = Result<T, StoreError>;
@@ -62,7 +67,8 @@ const MIGRATIONS: &[&str] = &[
     // v3 — PTAX for the income tax report (v1.21)
     r#"
     CREATE TABLE fx_history (currency TEXT NOT NULL, day TEXT NOT NULL, buy TEXT NOT NULL, sell TEXT NOT NULL, PRIMARY KEY (currency, day));
-    "#,
+    "#, // v4 — Urutau Sync: change log and per-record versions (see sync.rs)
+    sync::MIGRATION,
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -513,7 +519,7 @@ impl Store {
             let mut st = tx.prepare(
                 "INSERT INTO defi_events (id, account_id, chain, tx_hash, log_index, type, date, data)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-                 ON CONFLICT(account_id, chain, tx_hash, log_index, type) DO NOTHING",
+                 ON CONFLICT DO NOTHING",
             )?;
             for e in events {
                 added += st.execute(params![
@@ -532,6 +538,60 @@ impl Store {
         }
         tx.commit()?;
         Ok(added)
+    }
+
+    /// Gives every event read from Aave its deterministic id ([`DefiEvent::deterministic_id`]),
+    /// moving the references along: borrow rounds (`eventIds`) and wallet entries derived from
+    /// the event (`defiEventId`). Manual adjustments keep their id. Runs at startup and after an
+    /// import; does nothing once every id is right. Returns how many events changed id.
+    pub fn rekey_defi_events(&mut self) -> StoreResult<u32> {
+        let accounts = self.defi_accounts()?;
+        self.atomic(|s| {
+            let mut renames: HashMap<String, String> = HashMap::new();
+            for acc in &accounts {
+                for e in s.defi_events(&acc.id)? {
+                    let new = e.deterministic_id(&acc.address);
+                    if new == e.id {
+                        continue;
+                    }
+                    // Taken only by a duplicate of the same event (same address and key): keep
+                    // the old id rather than collide.
+                    let taken: Option<i64> = s
+                        .conn
+                        .query_row("SELECT 1 FROM defi_events WHERE id = ?1", [&new], |r| r.get(0))
+                        .optional()?;
+                    if taken.is_none() && !renames.values().any(|v| v == &new) {
+                        renames.insert(e.id.clone(), new);
+                    }
+                }
+            }
+            for (old, new) in &renames {
+                s.conn.execute(
+                    "UPDATE defi_events SET id = ?2, data = json_set(data, '$.id', ?2) WHERE id = ?1",
+                    params![old, new],
+                )?;
+                s.conn.execute(
+                    "UPDATE transactions SET data = json_set(data, '$.defiEventId', ?2)
+                     WHERE json_extract(data, '$.defiEventId') = ?1",
+                    params![old, new],
+                )?;
+            }
+            if !renames.is_empty() {
+                for mut r in s.all_borrow_rounds()? {
+                    let mut changed = false;
+                    for id in &mut r.event_ids {
+                        if let Some(new) = renames.get(id) {
+                            *id = new.clone();
+                            changed = true;
+                        }
+                    }
+                    if changed {
+                        s.upsert_borrow_round(&r)?;
+                    }
+                }
+            }
+            Ok(renames.len() as u32)
+        })
     }
 
     pub fn borrow_rounds(&self, account_id: &str) -> StoreResult<Vec<BorrowRound>> {
@@ -853,5 +913,92 @@ mod tests {
         let evs = s.defi_events("acc").unwrap();
         assert_eq!(evs.len(), 1);
         assert_eq!(evs[0].classification, Classification::OwnCapital);
+    }
+
+    #[test]
+    fn rekey_gives_events_their_deterministic_id_and_moves_references() {
+        use portfolio_core::defi::{BorrowKind, BorrowRound};
+        let mut s = Store::in_memory().unwrap();
+        let acc = DefiAccount {
+            id: "acc".into(),
+            protocol: "aave-v3".into(),
+            address: "0xAbC0000000000000000000000000000000000001".into(),
+            ens: None,
+            label: "Aave".into(),
+            chains: vec!["arbitrum".into()],
+            display_units: vec![],
+            last_synced_block: Default::default(),
+            last_synced_at: None,
+            history_start: None,
+            target_leverage: None,
+            reserve_usd: None,
+        };
+        s.upsert_defi_account(&acc).unwrap();
+        let base = DefiEvent {
+            id: new_id(),
+            account_id: "acc".into(),
+            chain: "arbitrum".into(),
+            market: "0xpool".into(),
+            tx_hash: "0xDEF".into(),
+            log_index: 1,
+            event_type: DefiEventType::Withdraw,
+            asset: "WBTC".into(),
+            asset_address: None,
+            amount: dec!(0.1),
+            value_usd_at_date: None,
+            debt_asset: None,
+            debt_amount: None,
+            is_debt: false,
+            date: Utc::now(),
+            classification: Classification::Withdrawal,
+            reviewed: true,
+            reason: None,
+            note: Some("pra viagem".into()),
+            borrow_round_id: None,
+            destination_wallet_id: None,
+            source_wallet_id: None,
+            ignored: false,
+        };
+        let manual = DefiEvent {
+            id: new_id(),
+            tx_hash: format!("{}{}", portfolio_core::defi::ADJUSTMENT_TX_PREFIX, new_id()),
+            event_type: DefiEventType::Adjustment,
+            ..base.clone()
+        };
+        s.upsert_defi_event(&base).unwrap();
+        s.upsert_defi_event(&manual).unwrap();
+        let round = BorrowRound {
+            id: "r1".into(),
+            account_id: "acc".into(),
+            kind: BorrowKind::Leverage,
+            reason: "x".into(),
+            note: None,
+            event_ids: vec![base.id.clone(), manual.id.clone()],
+            linked_transaction_ids: vec![],
+        };
+        s.upsert_borrow_round(&round).unwrap();
+        let (w, a, mut t) = sample(&s);
+        let _ = w;
+        t.defi_event_id = Some(base.id.clone());
+        t.asset_id = a.id.clone();
+        s.upsert_transaction(&t).unwrap();
+
+        assert_eq!(s.rekey_defi_events().unwrap(), 1);
+        let want = base.deterministic_id(&acc.address);
+        let ids: Vec<String> = s
+            .defi_events("acc")
+            .unwrap()
+            .into_iter()
+            .map(|e| e.id)
+            .collect();
+        assert!(ids.contains(&want) && ids.contains(&manual.id) && !ids.contains(&base.id));
+        let moved = s.defi_event(&want).unwrap();
+        assert_eq!(moved.note.as_deref(), Some("pra viagem"));
+        assert_eq!(
+            s.borrow_rounds("acc").unwrap()[0].event_ids,
+            vec![want.clone(), manual.id.clone()]
+        );
+        assert_eq!(s.transaction(&t.id).unwrap().defi_event_id, Some(want));
+        assert_eq!(s.rekey_defi_events().unwrap(), 0);
     }
 }
