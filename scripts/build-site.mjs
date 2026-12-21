@@ -3,8 +3,8 @@
 // Landing page: site-src/index.template.html. A translatable element carries `data-t` and starts
 // with ⟦English⟧⟦Português⟧; an attribute value may also be ⟦English⟧⟦Português⟧. Placeholders:
 // {{SITE}}, {{ROOT}} (path to the site root), {{LANG}}, {{CANONICAL}}, {{OG_LOCALE}}, {{JSONLD}},
-// {{FAQ}} and {{GUIDE_CARDS}} (from site-src/faq.json and the guides), {{QR_BTC}}, {{QR_EVM}},
-// {{ADDR_BTC}}, {{ADDR_EVM}} and {{URI_BTC}} (donation addresses from ui/src/donations.ts).
+// {{FAQ}} and {{GUIDE_CARDS}} (from site-src/faq.json and the guides). Donations go through
+// pay.urutau.xyz: the site shows no wallet addresses.
 //
 // Pages: site-src/pages/*.html, one language each (e.g. the Brazilian income tax page). Same JSON
 // header as a guide, with "slug" (the full path, e.g. "pt/imposto-de-renda-cripto/") and "lang".
@@ -32,7 +32,6 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { createHash } from "node:crypto";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import qrcode from "../ui/node_modules/qrcode-generator/dist/qrcode.mjs";
 
 /** Public address of the site. */
 export const SITE = "https://urutau.xyz/";
@@ -44,29 +43,6 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
 const strip = (html) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
 // ---------- data ----------
-
-const DONATIONS = Object.fromEntries(
-  [...read("ui/src/donations.ts").matchAll(/id: "(\w+)", scheme: (?:"(\w+)"|null), address: "([^"]+)"/g)].map(
-    ([, id, scheme, address]) => [id, { address, uri: scheme ? `${scheme}:${address}` : address }],
-  ),
-);
-if (!DONATIONS.btc || !DONATIONS.evm) throw new Error("donation addresses not found in ui/src/donations.ts");
-
-/** QR code as an inline SVG (dark modules on a white quiet zone), like the app's QrCode component. */
-function qrSvg(text, label) {
-  const qr = qrcode(0, "M");
-  qr.addData(text);
-  qr.make();
-  const n = qr.getModuleCount();
-  let d = "";
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
-  const q = 4;
-  const t = n + q * 2;
-  return (
-    `<svg class="qr" viewBox="${-q} ${-q} ${t} ${t}" width="168" height="168" role="img" aria-label="${esc(label)}" shape-rendering="crispEdges">` +
-    `<rect x="${-q}" y="${-q}" width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`
-  );
-}
 
 const FAQ = JSON.parse(read("site-src/faq.json"));
 
@@ -233,11 +209,6 @@ function landing(lang) {
     CANONICAL: pt ? `${SITE}pt/` : SITE,
     OG_LOCALE: pt ? "pt_BR" : "en_US",
     JSONLD: landingLd(lang),
-    QR_BTC: qrSvg(DONATIONS.btc.uri, "Bitcoin QR code"),
-    QR_EVM: qrSvg(DONATIONS.evm.uri, "EVM QR code"),
-    ADDR_BTC: DONATIONS.btc.address,
-    ADDR_EVM: DONATIONS.evm.address,
-    URI_BTC: DONATIONS.btc.uri,
   });
   return out.replace(/^<!DOCTYPE html>\n/, `<!DOCTYPE html>\n${GENERATED}\n`);
 }
