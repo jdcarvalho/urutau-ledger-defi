@@ -13,6 +13,7 @@ pub mod engine;
 pub mod hlc;
 pub mod merge;
 pub mod op;
+pub mod phrase;
 pub mod transport;
 
 pub use engine::Session;
@@ -29,6 +30,11 @@ pub enum SyncError {
     Decrypt,
     #[error("unsupported format version {0}")]
     Version(u32),
+    #[error("the recovery phrase has {0} words, it needs {n}", n = crate::phrase::WORDS)]
+    PhraseLength(usize),
+    /// 1-based position of a word that is not in the list.
+    #[error("word {0} of the recovery phrase is not in the list")]
+    PhraseWord(usize),
     #[error("invalid data: {0}")]
     Invalid(String),
     #[error("io: {0}")]

@@ -4,6 +4,7 @@
 
 use crate::batch::{open_batch, seal_batch, Batch, BATCH_VERSION};
 use crate::crypto::{KdfParams, Key, KeyFile, Keys};
+use crate::phrase::parse;
 use crate::transport::{valid_device_id, Cursor, Envelope, Transport};
 use crate::{Op, SyncError, SyncResult};
 
@@ -36,9 +37,10 @@ impl<T: Transport> Session<T> {
         })
     }
 
-    /// Another device: opens the existing key file with the recovery phrase.
+    /// Another device: opens the existing key file with the recovery phrase, as the user typed it.
     pub fn join(transport: T, device: &str, phrase: &str) -> SyncResult<Self> {
         check_device(device)?;
+        let phrase = &parse(phrase)?;
         let kf = transport
             .key_file()?
             .ok_or_else(|| SyncError::Invalid("sync is not set up here yet".into()))?;
@@ -110,7 +112,10 @@ mod tests {
     use crate::{Clock, Entity};
     use serde_json::json;
 
-    const PHRASE: &str = "urutau observa quieto no galho";
+    const PHRASE: &str =
+        "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zumbido";
+    const WRONG: &str =
+        "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zoologia";
 
     struct Device {
         session: Session<FolderTransport>,
@@ -216,11 +221,7 @@ mod tests {
         )
         .unwrap();
         assert!(matches!(
-            Session::join(
-                FolderTransport::new(dir.path()).unwrap(),
-                "pc",
-                "frase errada mas comprida"
-            ),
+            Session::join(FolderTransport::new(dir.path()).unwrap(), "pc", WRONG),
             Err(SyncError::WrongPassphrase)
         ));
         assert!(Session::create(
