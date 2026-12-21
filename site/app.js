@@ -240,22 +240,6 @@ for (const b of document.querySelectorAll(".lang-switch button")) {
   b.addEventListener("click", () => setLang(b.dataset.lang));
 }
 
-// Donation addresses: copy to the clipboard, or select the text when the clipboard is unavailable.
-for (const b of document.querySelectorAll("button.copy")) {
-  b.addEventListener("click", async () => {
-    const label = b.textContent;
-    try {
-      await navigator.clipboard.writeText(b.dataset.copy);
-      b.textContent = lang === "pt" ? "Copiado ✓" : "Copied ✓";
-    } catch {
-      const code = b.parentElement.querySelector("code");
-      getSelection().selectAllChildren(code);
-      b.textContent = lang === "pt" ? "Selecione e copie" : "Select and copy";
-    }
-    setTimeout(() => (b.textContent = label), 2000);
-  });
-}
-
 applyStatic();
 load()
   .then((list) => {

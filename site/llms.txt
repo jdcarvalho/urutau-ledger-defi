@@ -68,5 +68,5 @@ Practical guides published on the site, each in English and Portuguese:
 
 ## Optional
 
-- [Support the project](https://urutau.xyz/#support): voluntary crypto donations to the project's own wallets (Bitcoin on-chain, and ETH, BNB, POL, USDC or USDT on Ethereum, Base, BNB Chain, Polygon or Arbitrum), with addresses and QR codes.
+- [Support the project](https://urutau.xyz/#support): voluntary one-off crypto donations, from US$ 5, through the payment page at https://pay.urutau.xyz/en/checkout/?tipo=doacao.
 - The name: the urutau (common potoo) is a Brazilian bird that stays perfectly still and camouflaged all day, always watching.
