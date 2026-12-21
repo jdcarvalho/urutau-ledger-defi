@@ -18,6 +18,9 @@ use rusqlite::{params, Connection, OptionalExtension};
 use rust_decimal::Decimal;
 use serde::{de::DeserializeOwned, Serialize};
 
+mod sync;
+pub use sync::ApplyReport;
+
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
     #[error("database error: {0}")]
@@ -26,6 +29,8 @@ pub enum StoreError {
     Json(#[from] serde_json::Error),
     #[error("{0} not found")]
     NotFound(String),
+    #[error("sync: {0}")]
+    Sync(String),
 }
 
 pub type StoreResult<T> = Result<T, StoreError>;
@@ -62,7 +67,8 @@ const MIGRATIONS: &[&str] = &[
     // v3 — PTAX for the income tax report (v1.21)
     r#"
     CREATE TABLE fx_history (currency TEXT NOT NULL, day TEXT NOT NULL, buy TEXT NOT NULL, sell TEXT NOT NULL, PRIMARY KEY (currency, day));
-    "#,
+    "#, // v4 — Urutau Sync: change log and per-record versions (see sync.rs)
+    sync::MIGRATION,
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;

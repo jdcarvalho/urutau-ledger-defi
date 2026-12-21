@@ -14,6 +14,7 @@ portfolio-store = { path = "crates/store" }
 portfolio-quotes = { path = "crates/quotes" }
 portfolio-defi = { path = "crates/defi" }
 portfolio-io = { path = "crates/io" }
+portfolio-sync = { path = "crates/sync" }
 rust_decimal = { version = "1", features = ["serde-str", "maths"] }
 rust_decimal_macros = "1"
 serde = { version = "1", features = ["derive"] }
