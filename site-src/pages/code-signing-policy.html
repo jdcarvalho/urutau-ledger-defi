@@ -1,0 +1,35 @@
+<!-- {"slug": "code-signing-policy/", "lang": "en", "title": "Code signing policy", "description": "How Urutau installers are built and signed, who approves each release, and what the app sends over the network.", "date": "2026-12-21"} -->
+<p><strong>Status (December 2026):</strong> Urutau has applied for free code signing for open source projects from the <a href="https://signpath.org">SignPath Foundation</a>. Until the application is approved, the Windows and macOS installers are <strong>not signed yet</strong>, and your system may warn on first launch. This page will be updated when signing starts.</p>
+
+<h2>What gets signed</h2>
+<p>Only the installers of Urutau Ledger &amp; DeFi built from this project's public repository: <a href="https://github.com/jdcarvalho/urutau-ledger-defi">github.com/jdcarvalho/urutau-ledger-defi</a>. Third-party libraries are not signed by this project.</p>
+
+<h2>How releases are built</h2>
+<ul>
+  <li>Every release is built on <strong>GitHub Actions</strong> from a tagged commit of the public source code, with the workflow kept in the repository (<code>.github/workflows/release.yml</code>). No release binary is built on a personal computer.</li>
+  <li>The product name and version in the file metadata are the same in every build of a release.</li>
+  <li>Each release is <strong>approved manually</strong> before it is published and signed.</li>
+  <li>All team members use multi-factor authentication on GitHub and on the signing service.</li>
+</ul>
+
+<h2>Team roles</h2>
+<table class="calc">
+  <thead><tr><th scope="col">Role</th><th scope="col">Members</th></tr></thead>
+  <tbody>
+    <tr><td>Committers and reviewers</td><td><a href="https://github.com/jdcarvalho">jdcarvalho</a></td></tr>
+    <tr><td>Approvers</td><td><a href="https://github.com/jdcarvalho">jdcarvalho</a></td></tr>
+  </tbody>
+</table>
+<p>Contributions from anyone outside the team are reviewed by a committer before they are merged.</p>
+
+<h2>Privacy</h2>
+<p>This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.</p>
+<p>Urutau has no account, no server of its own and no telemetry. Your wallets, transactions and settings stay in a local database on your computer. To show prices and positions, the app makes requests that carry no personal data beyond what is needed for each one:</p>
+<ul>
+  <li><strong>Prices and exchange rates:</strong> public price APIs (CoinGecko, Binance and, with your own key, CoinMarketCap) receive only the coins being looked up; the Central Bank of Brazil receives only the currency and date of an exchange rate.</li>
+  <li><strong>Aave V3 positions:</strong> the Aave API and public blockchain nodes receive the public addresses you chose to follow. The app never asks for a private key or a wallet connection.</li>
+  <li><strong>Updates:</strong> the app checks GitHub for new releases and downloads them from GitHub.</li>
+</ul>
+
+<h2>Contact</h2>
+<p>To report a problem with a signed file, open an issue in the <a href="https://github.com/jdcarvalho/urutau-ledger-defi/issues">project repository</a>.</p>
