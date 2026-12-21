@@ -342,6 +342,47 @@ mod tests {
         assert!(matches!(gone.key_file(), Err(SyncError::Network(_))));
     }
 
+    /// Against a real service: `URUTAU_SYNC_API=https://api.urutau.xyz cargo test -p portfolio-sync
+    /// --features http live -- --ignored --nocapture`. Leaves an unpaid account behind; the printed
+    /// number can be deleted from D1.
+    #[test]
+    #[ignore]
+    fn live_service_creates_joins_and_refuses_unpaid() {
+        let base = std::env::var("URUTAU_SYNC_API").expect("URUTAU_SYNC_API");
+        let number = new_account_number().unwrap();
+        println!("account {number}");
+        let mut mac = Session::create(
+            HttpTransport::new(&base, &number).unwrap(),
+            "d-live00000001",
+            PHRASE,
+            KdfParams::insecure_for_tests(),
+        )
+        .unwrap();
+        let pc = Session::join(
+            HttpTransport::new(&base, &number).unwrap(),
+            "d-live00000002",
+            PHRASE,
+        )
+        .unwrap();
+        let mut t = HttpTransport::new(&base, &number).unwrap();
+        t.authenticate(&crate::crypto::Keys::derive(pc.master()).auth_token());
+        let st = t.status().unwrap();
+        assert!(!st.active);
+        let hlc = Clock::new("d-live00000001", None).unwrap().tick(1);
+        assert!(matches!(
+            mac.push(vec![Op::put(Entity::Wallet, "w", hlc, json!(1))]),
+            Err(SyncError::Inactive)
+        ));
+        assert!(matches!(
+            Session::join(
+                HttpTransport::new(&base, &number).unwrap(),
+                "d-live00000003",
+                &crate::phrase::generate().unwrap()
+            ),
+            Err(SyncError::WrongPassphrase)
+        ));
+    }
+
     #[test]
     fn long_logs_are_read_in_pages() {
         let server = TestServer::start();
