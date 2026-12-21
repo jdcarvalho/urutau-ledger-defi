@@ -5,9 +5,9 @@
  */
 export type UrutauSyncStatus = { enabled: boolean, 
 /**
- * Shared folder (iCloud Drive, Dropbox, Syncthing…) the devices write to.
+ * Anonymous account number (16 digits) of the subscription.
  */
-folder: string | null, 
+account: string | null, 
 /**
  * This device's id in the folder.
  */

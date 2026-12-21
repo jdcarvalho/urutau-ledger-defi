@@ -58,6 +58,7 @@ let db: MockDb = seed();
 /** Resets the mock database (tests). */
 export function resetMock(): void {
   db = seed();
+  urutauSync = syncOff();
 }
 
 const FIAT_PER_USD: Record<string, string> = { USD: "1", BRL: FX_BRL, EUR: "0.92" };
@@ -1391,46 +1392,70 @@ handlers.open_external = ({ url }) => {
   openedUrls.push(url as string);
 };
 
-// Urutau Sync: the preview keeps the status in memory and "syncs" without a folder.
-const MOCK_PHRASE = "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zumbido";
-let urutauSync = {
+// Urutau Sync: the preview keeps the status in memory. A new account waits for the payment
+// until "Pagar assinatura" is used; joining accepts the sample account with the sample phrase.
+export const MOCK_SYNC_PHRASE =
+  "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zumbido";
+export const MOCK_SYNC_ACCOUNT = "4821730596142087";
+const syncOff = () => ({
   enabled: false,
-  folder: null as string | null,
+  account: null as string | null,
   device: null as string | null,
   lastSyncAt: null as string | null,
   lastError: null as string | null,
   pending: 0,
   waiting: 0,
-};
-handlers.urutau_sync_status = () => urutauSync;
-handlers.urutau_sync_new_phrase = () => MOCK_PHRASE;
-handlers.urutau_sync_setup = ({ folder, phrase, create }) => {
-  if (urutauSync.enabled) fail("sync.already_on");
-  if (!String(folder ?? "").trim()) fail("sync.folder", "folder");
-  const words = String(phrase ?? "")
+});
+let urutauSync = syncOff();
+const syncWords = (phrase: unknown) =>
+  String(phrase ?? "")
     .trim()
     .split(/[\s,;]+/)
     .filter(Boolean);
-  if (words.length !== 12) fail("sync.phrase_length");
-  if (!create && words.join(" ").toLowerCase() !== MOCK_PHRASE) fail("sync.wrong_phrase");
+handlers.urutau_sync_status = () => urutauSync;
+handlers.urutau_sync_new_phrase = () => MOCK_SYNC_PHRASE;
+handlers.urutau_sync_subscribe = ({ phrase }) => {
+  if (urutauSync.enabled) fail("sync.already_on");
+  if (syncWords(phrase).length !== 12) fail("sync.phrase_length");
   urutauSync = {
-    ...urutauSync,
+    ...syncOff(),
     enabled: true,
-    folder: String(folder),
+    account: MOCK_SYNC_ACCOUNT,
     device: "d-preview00001",
-    lastSyncAt: new Date().toISOString(),
-    lastError: null,
+    lastError: "sync.inactive",
   };
   return urutauSync;
+};
+handlers.urutau_sync_join = ({ account, phrase }) => {
+  if (urutauSync.enabled) fail("sync.already_on");
+  const digits = String(account ?? "").replace(/\D/g, "");
+  if (!/^[1-9]\d{15}$/.test(digits)) fail("sync.bad_account", "account");
+  if (syncWords(phrase).length !== 12) fail("sync.phrase_length");
+  if (digits !== MOCK_SYNC_ACCOUNT) fail("sync.no_account");
+  if (syncWords(phrase).join(" ").toLowerCase() !== MOCK_SYNC_PHRASE) fail("sync.wrong_phrase");
+  urutauSync = {
+    ...syncOff(),
+    enabled: true,
+    account: digits,
+    device: "d-preview00002",
+    lastSyncAt: new Date().toISOString(),
+  };
+  return urutauSync;
+};
+handlers.urutau_sync_pay = () => {
+  if (!urutauSync.enabled) fail("sync.off");
+  // The preview pretends the payment went through.
+  urutauSync = { ...urutauSync, lastError: null, lastSyncAt: new Date().toISOString() };
 };
 handlers.urutau_sync_now = () => {
   if (!urutauSync.enabled) fail("sync.off");
   urutauSync = { ...urutauSync, lastSyncAt: new Date().toISOString() };
-  emitLocal("urutau-synced", { status: urutauSync, run: { sent: 0, applied: 0, skipped: 0, waiting: 0 } });
-  return { sent: 0, applied: 0, skipped: 0, waiting: 0 };
+  const run = { sent: 0, applied: 0, skipped: 0, waiting: 0 };
+  emitLocal("urutau-synced", { status: urutauSync, run });
+  return run;
 };
 handlers.urutau_sync_disable = () => {
-  urutauSync = { ...urutauSync, enabled: false, folder: null, device: null, lastSyncAt: null };
+  urutauSync = syncOff();
   return urutauSync;
 };
 

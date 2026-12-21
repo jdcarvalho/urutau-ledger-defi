@@ -1,8 +1,13 @@
-//! Where batches go. The engine does not care whether it is a folder synced by iCloud, Dropbox or
-//! Syncthing, or the hosted service: both keep, per device, an append-only list of sealed batches
-//! numbered from 0, plus the key file.
+//! Where batches go: per device, an append-only list of sealed batches numbered from 0, plus the
+//! key file. The app uses the Urutau Sync service ([`http`]); a plain folder ([`folder`]) exists
+//! only to test the engine without a server.
 
+#[cfg(any(test, feature = "folder"))]
 pub mod folder;
+#[cfg(feature = "http")]
+pub mod http;
+#[cfg(any(test, feature = "test-server"))]
+pub mod test_server;
 
 use std::collections::BTreeMap;
 
@@ -30,6 +35,9 @@ pub trait Transport {
     fn append(&mut self, env: &Envelope) -> SyncResult<()>;
     /// Every batch after the cursor, of every device, in order per device.
     fn read_since(&self, cursor: &Cursor) -> SyncResult<Vec<Envelope>>;
+    /// The auth key derived from the master key, once the session has it. A transport that talks
+    /// to a service sends it with every request; a folder ignores it.
+    fn authenticate(&mut self, _auth_token: &str) {}
 }
 
 /// Device ids end up in file names and URLs.

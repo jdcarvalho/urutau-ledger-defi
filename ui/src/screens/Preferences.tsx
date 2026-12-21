@@ -383,6 +383,7 @@ export function Preferences() {
         <section className="card">
           <h3 className="card-title">{t("prefs.database")}</h3>
           <p className="muted">{t("prefs.dbHint")}</p>
+          <p className="muted small">{t("prefs.dbSharedFolder")}</p>
           <code className="db-path" title={db.path}>
             {db.path}
           </code>

@@ -16,7 +16,18 @@ sha2 = "0.10"
 getrandom = "0.2"
 base64 = "0.22"
 zeroize = { version = "1", features = ["derive"] }
+reqwest = { workspace = true, features = ["blocking"], optional = true }
+tiny_http = { version = "0.12", optional = true }
+
+[features]
+# Transport to the Urutau Sync service (what the app uses).
+http = ["dep:reqwest"]
+# Folder transport: only to test the engine without a server.
+folder = []
+# In-memory server speaking the service protocol, for other crates' tests.
+test-server = ["dep:tiny_http"]
 
 [dev-dependencies]
 tempfile = "3"
+tiny_http = "0.12"
 proptest = "1"

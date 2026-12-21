@@ -375,6 +375,8 @@ const en: Shape<Messages> = {
     database: "Database",
     dbHint:
       "SQLite file holding all your data. You can move it to another folder, such as an external drive.",
+    dbSharedFolder:
+      "In a folder that syncs between computers, open Urutau on one computer at a time: two open at once can corrupt the file. The file is not encrypted.",
     dbDefault: "App default location.",
     dbMissing:
       "The database wasn't found at {{path}} (drive disconnected?). The app opened the one in the default location.",
@@ -409,16 +411,18 @@ const en: Shape<Messages> = {
   },
   sync: {
     title: "Urutau Sync",
-    intro: "Use Urutau on more than one computer, with the same data on all of them. Free.",
-    how1: "Choose a folder that already syncs between your computers.",
-    how2: "Urutau writes an encrypted copy of your wallets, transactions and Aave positions there. Only your computers can read it, not even Urutau itself.",
-    how3: "On the other computer, choose the same folder and type the 12-word phrase Urutau shows on the first one.",
-    startHere: "This is my first computer",
-    joinExisting: "I already set it up on another computer",
-    pickFolderNew: "Choose an empty folder, inside a folder that syncs between your computers.",
-    pickFolderJoin: "Choose the same folder the other computer uses and type the recovery phrase.",
-    chooseFolder: "Choose folder…",
-    writeDown: "This is your recovery phrase. Write the 12 words down on paper, in order.",
+    intro: "Use Urutau on more than one computer, with the same data on all of them.",
+    point1:
+      "Wallets, transactions, Aave positions and classifications go back and forth by themselves, every minute.",
+    point2: "Everything leaves your computer already encrypted. Urutau's server keeps it but can't read it.",
+    point3: "No email and no sign-up: the account is a number and a 12-word phrase only you have.",
+    price: "R$ 120 a year.",
+    priceDonor: "Urutau donors pay R$ 96.",
+    subscribe: "Subscribe",
+    soon: "Subscribe (soon)",
+    soonHint: "Subscriptions open soon. Subscribers can join with the account number and the phrase.",
+    joinExisting: "I subscribe, join with the phrase",
+    writeDown: "This is your account's recovery phrase. Write the 12 words down on paper, in order.",
     phraseLabel: "Recovery phrase",
     notASeedTitle: "It is not a wallet phrase.",
     notASeed:
@@ -429,15 +433,24 @@ const en: Shape<Messages> = {
     next: "Continue",
     checkWords: "To check, type these words of the phrase:",
     wordN: "Word {{n}}",
-    turnOn: "Turn sync on",
-    creating: "Creating the key…",
+    createAccount: "Create the account",
+    creating: "Creating the account…",
     showAgain: "Show the phrase again",
+    joinIntro:
+      "Type the account number and the 12-word phrase. The number is in Preferences on the computer where you subscribed.",
+    accountNumber: "Account number",
     typePhrase: "Recovery phrase",
     joinHint:
       "You can type only the first 4 letters of each word; accents and capitals don't matter. What is already on this computer gets synced too.",
     join: "Join",
-    joining: "Opening the key…",
+    joining: "Opening the account…",
     on: "On",
+    unpaid: "Waiting for payment",
+    unpaidHint:
+      "The account is created. Sync starts as soon as the annual subscription is paid; nothing is lost meanwhile.",
+    pay: "Pay subscription",
+    renew: "Renew subscription",
+    keepAccount: "Write it down with the phrase: you need both to join from another computer.",
     lastSync: "Last sync: {{when}}",
     neverSynced: "Not synced yet",
     pending_one: "{{count}} change waiting to be sent.",
@@ -448,10 +461,10 @@ const en: Shape<Messages> = {
     syncing: "Syncing…",
     turnOff: "Turn off",
     offConfirm:
-      "Turn sync off on this computer? The data here stays as it is, and the folder and the other computers are not changed. To turn it on again you will need the phrase.",
-    deviceHint:
-      "Syncs by itself every minute while the app is open. This computer shows up in the folder as {{device}}.",
+      "Turn sync off on this computer? The data here stays as it is, and the account and the other computers are not changed. To turn it on again you will need the account number and the phrase.",
+    deviceHint: "Syncs by itself every minute while the app is open.",
   },
+
   update: {
     available: "Urutau {{version}} is available.",
     current: "You have {{version}}.",
@@ -749,22 +762,28 @@ const en: Shape<Messages> = {
       not_supported: "Not available with this provider.",
     },
     sync: {
-      wrong_phrase: "The recovery phrase does not match this folder's.",
+      wrong_phrase: "The recovery phrase does not match this account's.",
       phrase_length: "The recovery phrase has 12 words.",
       phrase_word: "Word {{field}} of the phrase is not known. Check the spelling.",
       decrypt:
-        "A record in the folder could not be opened with your key. It was changed or belongs to another sync.",
-      version: "The folder was written by a newer Urutau. Update the app on this computer.",
-      folder: "The sync folder was not found or cannot be read.",
+        "A record in the account could not be opened with your key. It was changed or belongs to another account.",
+      version: "The data was written by a newer Urutau. Update the app on this computer.",
       clock: "Another computer's clock is far ahead.",
+      bad_account: "The account number has 16 digits.",
+      no_account: "There is no account with this number. Check the digits.",
+      account_exists: "Could not create the account now. Try again.",
+      unauthorized:
+        "The server did not recognize this account. Turn sync off and join again with the phrase.",
+      inactive: "The subscription is not active. Pay or renew to sync again.",
+      network: "No connection to Urutau Sync. It tries again by itself in a minute.",
+      server: "Urutau Sync did not answer as expected. It tries again by itself in a minute.",
       error: "Could not sync.",
       vault: "Could not keep the key in the system vault.",
       no_key: "The sync key is not on this computer. Turn sync off and join again with the phrase.",
       already_on: "Sync is already on.",
-      already_set_up: "This folder already has a sync. Join it with the recovery phrase.",
-      not_set_up: "This folder has no sync yet. Start it on the first computer.",
       off: "Sync is off.",
     },
+
     defi: {
       api_unavailable: "Aave V3 API unavailable; trying via RPC.",
       invalid_address: "Invalid address. Use 0x… or an ENS name.",

@@ -7,10 +7,17 @@ vi.mock("./components/EChart", () => ({
   cssVar: () => "",
 }));
 
+// Subscriptions are not open yet: tests switch them on to cover the whole flow.
+const gate = vi.hoisted(() => ({ open: false }));
+vi.mock("./screens/UrutauSyncCard", async (importOriginal) => {
+  const m = await importOriginal<typeof import("./screens/UrutauSyncCard")>();
+  return { ...m, UrutauSyncCard: () => <m.UrutauSyncCard subscriptionsOpen={gate.open} /> };
+});
+
 import App from "./App";
 import "./i18n";
-import { resetMock } from "./mock/backend";
-import { fold, positionsToAsk, wordMatches } from "./screens/UrutauSyncCard";
+import { MOCK_SYNC_ACCOUNT, resetMock } from "./mock/backend";
+import { fold, formatAccount, positionsToAsk, wordMatches } from "./screens/UrutauSyncCard";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const flush = () => act(() => new Promise((r) => setTimeout(r, 30)));
@@ -34,6 +41,7 @@ afterEach(async () => {
   await mockInvoke("urutau_sync_disable", {});
   host?.remove();
   resetMock();
+  gate.open = false;
 });
 
 async function openPrefs() {
@@ -80,14 +88,27 @@ describe("Urutau Sync helpers", () => {
     expect([...p].sort((a, b) => a - b)).toEqual(p);
     expect(p.every((i) => i >= 0 && i < 12)).toBe(true);
   });
+
+  it("shows the account number in groups of four", () => {
+    expect(formatAccount("4821730596142087")).toBe("4821 7305 9614 2087");
+  });
 });
 
 describe("Urutau Sync in Preferences", () => {
-  it("starts a sync: folder, phrase written down, three words checked, then on", async () => {
+  it("sells the annual plan, with subscribing still closed and no folder anywhere", async () => {
     await openPrefs();
-    expect(card().textContent).toContain("Urutau Sync");
-    await click(byText("É o meu primeiro computador"));
-    await click(byText("Escolher pasta"));
+    const text = card().textContent!;
+    expect(text).toContain("R$ 120 por ano");
+    expect(text).toContain("R$ 96");
+    expect(text).not.toMatch(/pasta|grátis/i);
+    expect((byText("Assinar (em breve)") as HTMLButtonElement).disabled).toBe(true);
+    expect((byText("Já assino") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("subscribes: phrase written down, three words checked, account created waiting for payment", async () => {
+    gate.open = true;
+    await openPrefs();
+    await click(byText("Assinar"));
 
     const shown = Array.from(card().querySelectorAll(".sync-words strong")).map((s) => s.textContent);
     expect(shown).toEqual(PHRASE);
@@ -98,40 +119,51 @@ describe("Urutau Sync in Preferences", () => {
 
     const labels = Array.from(card().querySelectorAll(".sync-check label"));
     expect(labels).toHaveLength(3);
-    const turnOn = () => byText("Ligar a sincronização") as HTMLButtonElement;
+    const create = () => byText("Criar a conta") as HTMLButtonElement;
     for (const label of labels) {
       const n = Number(label.textContent!.match(/\d+/)![0]);
       await setValue(label.querySelector("input"), "errada");
-      expect(turnOn().disabled).toBe(true);
+      expect(create().disabled).toBe(true);
       // The first four letters are enough.
       await setValue(label.querySelector("input"), PHRASE[n - 1].slice(0, 4).toUpperCase());
     }
-    expect(turnOn().disabled).toBe(false);
-    await click(turnOn());
+    expect(create().disabled).toBe(false);
+    await click(create());
 
+    expect(card().textContent).toContain("Aguardando o pagamento");
+    expect(card().textContent).toContain(formatAccount(MOCK_SYNC_ACCOUNT));
+    await click(byText("Pagar assinatura"));
     expect(card().textContent).toContain("Ligada");
-    expect(card().textContent).toContain("/mock/Dropbox");
     expect(byText("Sincronizar agora")).toBeTruthy();
+    expect(byText("Renovar assinatura")).toBeTruthy();
   });
 
-  it("joins with the phrase, shows a wrong phrase as an error, and turns off", async () => {
+  it("joins with account number and phrase, shows errors, and turns off", async () => {
     await openPrefs();
-    await click(byText("Já ativei em outro computador"));
-    expect((byText("Entrar") as HTMLButtonElement | undefined)?.textContent).toBeDefined();
-    await click(byText("Escolher pasta"));
+    await click(byText("Já assino"));
+    const [account] = Array.from(card().querySelectorAll("input"));
     const area = card().querySelector("textarea");
+    const join = () => Array.from(card().querySelectorAll("button")).find((b) => b.textContent === "Entrar");
+
+    await setValue(account, "123");
+    await setValue(area, PHRASE.join(" "));
+    await click(join());
+    expect(card().querySelector('[role="alert"]')?.textContent).toContain("16 dígitos");
+
+    await setValue(account, formatAccount(MOCK_SYNC_ACCOUNT));
     await setValue(area, PHRASE.slice(0, 11).join(" ") + " zebu");
-    await click(Array.from(card().querySelectorAll("button")).find((b) => b.textContent === "Entrar"));
+    await click(join());
     expect(card().querySelector('[role="alert"]')?.textContent).toContain("não confere");
 
     await setValue(area, PHRASE.join(", "));
-    await click(Array.from(card().querySelectorAll("button")).find((b) => b.textContent === "Entrar"));
+    await click(join());
     expect(card().textContent).toContain("Ligada");
+    expect(card().textContent).toContain(formatAccount(MOCK_SYNC_ACCOUNT));
 
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     await click(byText("Desligar"));
     expect(confirm).toHaveBeenCalled();
-    expect(card().textContent).toContain("É o meu primeiro computador");
+    expect(card().textContent).toContain("Já assino");
     confirm.mockRestore();
   });
 });

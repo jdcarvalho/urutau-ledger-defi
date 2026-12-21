@@ -25,42 +25,44 @@ impl<T: Transport> Session<T> {
     ) -> SyncResult<Self> {
         check_device(device)?;
         if transport.key_file()?.is_some() {
-            return Err(SyncError::Invalid(
-                "sync is already set up here: join it with the recovery phrase".into(),
-            ));
+            return Err(SyncError::Exists);
         }
         let master = Key::random()?;
+        let keys = Keys::derive(&master);
+        transport.authenticate(&keys.auth_token());
         transport.put_key_file(&KeyFile::wrap(&master, phrase, kdf)?)?;
         Ok(Session {
             transport,
-            keys: Keys::derive(&master),
+            keys,
             master,
             device: device.into(),
         })
     }
 
     /// Another device: opens the existing key file with the recovery phrase, as the user typed it.
-    pub fn join(transport: T, device: &str, phrase: &str) -> SyncResult<Self> {
+    pub fn join(mut transport: T, device: &str, phrase: &str) -> SyncResult<Self> {
         check_device(device)?;
         let phrase = &parse(phrase)?;
-        let kf = transport
-            .key_file()?
-            .ok_or_else(|| SyncError::Invalid("sync is not set up here yet".into()))?;
+        let kf = transport.key_file()?.ok_or(SyncError::NotFound)?;
         let master = kf.unwrap_key(phrase)?;
+        let keys = Keys::derive(&master);
+        transport.authenticate(&keys.auth_token());
         Ok(Session {
             transport,
-            keys: Keys::derive(&master),
+            keys,
             master,
             device: device.into(),
         })
     }
 
     /// A device that already joined: the master key it kept, no phrase.
-    pub fn resume(transport: T, device: &str, master: Key) -> SyncResult<Self> {
+    pub fn resume(mut transport: T, device: &str, master: Key) -> SyncResult<Self> {
         check_device(device)?;
+        let keys = Keys::derive(&master);
+        transport.authenticate(&keys.auth_token());
         Ok(Session {
             transport,
-            keys: Keys::derive(&master),
+            keys,
             master,
             device: device.into(),
         })

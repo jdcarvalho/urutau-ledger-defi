@@ -1,21 +1,33 @@
-//! Urutau Sync through a folder the user picks (iCloud Drive, Dropbox, Syncthing…). Every
-//! device writes its own encrypted log there and reads the others'.
+//! Urutau Sync: end-to-end encrypted sync through the Urutau Sync service, by annual subscription.
 //!
-//! What stays on this device: its id, clock, read position and folder (in the database, outside
-//! what syncs) and the master key (in the OS vault, never in the database or the folder). The
-//! recovery phrase is never stored: it opens the key file in the folder when a device joins.
+//! - **Account:** an anonymous 16-digit number plus the 12-word recovery phrase. The phrase wraps
+//!   the master key (key file kept by the service); the service only gets the hash of an auth key
+//!   derived from the master key, never the key that encrypts the data.
+//! - **On this device:** account number, device id, clock and read position in the database
+//!   (outside what syncs); the master key in the OS vault. The phrase is never stored.
+//! - **A sync** runs in three steps so the database isn't locked while the network answers:
+//!   [`prepare`] (database) → [`exchange`] (network, blocking) → [`finish`] (database).
 
 use chrono::Utc;
 use portfolio_core::api::{UrutauSyncRun, UrutauSyncStatus};
 use portfolio_store::Store;
 use portfolio_sync::crypto::{KdfParams, Key, KEY_LEN};
-use portfolio_sync::transport::{folder::FolderTransport, Cursor, Transport};
-use portfolio_sync::{phrase, Clock, Hlc, Session, SyncError};
+use portfolio_sync::transport::http::{new_account_number, valid_account_number, HttpTransport};
+use portfolio_sync::transport::Cursor;
+use portfolio_sync::{phrase, Clock, Hlc, Op, Session, SyncError};
 
-use crate::secrets;
 use crate::state::{CmdError, CmdResult};
 
-const FOLDER: &str = "folder";
+/// The Urutau Sync service and its payment page. `URUTAU_SYNC_API` overrides the service for
+/// development (e.g. `wrangler dev` on http://localhost:8787).
+pub const API_BASE: &str = "https://api.urutau.xyz";
+pub const PAY_BASE: &str = "https://pay.urutau.xyz";
+
+pub fn api_base() -> String {
+    std::env::var("URUTAU_SYNC_API").unwrap_or_else(|_| API_BASE.to_string())
+}
+
+const ACCOUNT: &str = "account";
 const DEVICE: &str = "device";
 const CLOCK: &str = "clock";
 const CURSOR: &str = "cursor";
@@ -30,8 +42,13 @@ impl From<SyncError> for CmdError {
             SyncError::PhraseWord(_) => "sync.phrase_word",
             SyncError::Decrypt => "sync.decrypt",
             SyncError::Version(_) => "sync.version",
-            SyncError::Io(_) => "sync.folder",
             SyncError::Clock(_) => "sync.clock",
+            SyncError::Exists => "sync.account_exists",
+            SyncError::NotFound => "sync.no_account",
+            SyncError::Unauthorized => "sync.unauthorized",
+            SyncError::Inactive => "sync.inactive",
+            SyncError::Network(_) => "sync.network",
+            SyncError::Server(..) => "sync.server",
             _ => "sync.error",
         };
         let mut err = CmdError::new(code, e.to_string());
@@ -42,27 +59,56 @@ impl From<SyncError> for CmdError {
     }
 }
 
+// --- Master key in the OS vault ---------------------------------------------------------------
+
 /// Vault entry of this device's master key. Per device id, so another database on the same
 /// computer (moved or switched) never picks up a key that isn't its own.
 fn vault_entry(device: &str) -> String {
     format!("urutau-sync:{device}")
 }
 
+#[cfg(not(test))]
+mod vault {
+    pub fn set(name: &str, value: Option<&str>) -> Result<(), String> {
+        crate::secrets::set(name, value)
+    }
+    pub fn get(name: &str) -> Option<String> {
+        crate::secrets::get(name)
+    }
+}
+
+/// Tests keep keys in memory: no OS vault in CI.
+#[cfg(test)]
+mod vault {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    thread_local!(static KEYS: RefCell<HashMap<String, String>> = RefCell::default());
+    pub fn set(name: &str, value: Option<&str>) -> Result<(), String> {
+        KEYS.with(|k| match value {
+            Some(v) => k.borrow_mut().insert(name.into(), v.into()),
+            None => k.borrow_mut().remove(name),
+        });
+        Ok(())
+    }
+    pub fn get(name: &str) -> Option<String> {
+        KEYS.with(|k| k.borrow().get(name).cloned())
+    }
+}
+
 fn keep_key(device: &str, key: &Key) -> CmdResult<()> {
     let hex: String = key.bytes().iter().map(|b| format!("{b:02x}")).collect();
-    secrets::set(&vault_entry(device), Some(&hex)).map_err(|e| CmdError::new("sync.vault", e))
+    vault::set(&vault_entry(device), Some(&hex)).map_err(|e| CmdError::new("sync.vault", e))
 }
 
 fn kept_key(device: &str) -> CmdResult<Key> {
-    let hex = secrets::get(&vault_entry(device))
-        .ok_or_else(|| CmdError::new("sync.no_key", "the sync key is not on this device"))?;
-    let mut bytes = [0u8; KEY_LEN];
+    let no_key = || CmdError::new("sync.no_key", "the sync key is not on this device");
+    let hex = vault::get(&vault_entry(device)).ok_or_else(no_key)?;
     if hex.len() != KEY_LEN * 2 {
-        return Err(CmdError::new("sync.no_key", "malformed sync key"));
+        return Err(no_key());
     }
+    let mut bytes = [0u8; KEY_LEN];
     for (i, b) in bytes.iter_mut().enumerate() {
-        *b = u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16)
-            .map_err(|_| CmdError::new("sync.no_key", "malformed sync key"))?;
+        *b = u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).map_err(|_| no_key())?;
     }
     Ok(Key::from_bytes(bytes))
 }
@@ -72,10 +118,12 @@ fn new_device_id() -> String {
     format!("d-{}", &uuid::Uuid::new_v4().simple().to_string()[..12])
 }
 
+// --- Status, account ----------------------------------------------------------------------------
+
 pub fn status(store: &Store) -> CmdResult<UrutauSyncStatus> {
     Ok(UrutauSyncStatus {
         enabled: store.sync_enabled()?,
-        folder: store.sync_state(FOLDER)?,
+        account: store.sync_state(ACCOUNT)?,
         device: store.sync_state(DEVICE)?,
         last_sync_at: store.sync_state(LAST_SYNC_AT)?,
         last_error: store.sync_state::<Option<String>>(LAST_ERROR)?.flatten(),
@@ -84,109 +132,191 @@ pub fn status(store: &Store) -> CmdResult<UrutauSyncStatus> {
     })
 }
 
-/// Twelve words for a new sync, shown to the user; nothing is stored until [`setup`].
+/// Twelve words for a new account, shown to the user; nothing is stored until [`subscribe`].
 pub fn new_phrase() -> CmdResult<String> {
     Ok(phrase::generate()?)
 }
 
-/// Turns sync on with `folder`: `create` starts it there (the first device), otherwise this
-/// device joins the sync already in the folder. What this database has is sent once.
-pub fn setup(store: &mut Store, folder: &str, words: &str, create: bool) -> CmdResult<()> {
-    setup_with(store, folder, words, create, KdfParams::default())
+/// Page that pays (or renews) the annual subscription of this device's account.
+pub fn pay_url(store: &Store) -> CmdResult<String> {
+    let account: String = store
+        .sync_state(ACCOUNT)?
+        .ok_or_else(|| CmdError::new("sync.off", "sync is off"))?;
+    Ok(format!("{PAY_BASE}/?tipo=anual#conta={account}"))
 }
 
-pub(crate) fn setup_with(
-    store: &mut Store,
-    folder: &str,
-    words: &str,
-    create: bool,
-    kdf: KdfParams,
-) -> CmdResult<()> {
-    if store.sync_enabled()? {
-        return Err(CmdError::new("sync.already_on", "sync is already on"));
-    }
-    let folder = folder.trim();
-    if folder.is_empty() || !std::path::Path::new(folder).is_dir() {
-        let mut e = CmdError::new("sync.folder", "folder not found");
-        e.field = Some("folder".into());
-        return Err(e);
-    }
-    let transport = FolderTransport::new(folder)?;
-    let set_up = transport.key_file()?.is_some();
-    if create && set_up {
-        return Err(CmdError::new(
-            "sync.already_set_up",
-            "this folder already has a sync: join it",
-        ));
-    }
-    if !create && !set_up {
-        return Err(CmdError::new(
-            "sync.not_set_up",
-            "this folder has no sync yet",
-        ));
-    }
-    let device = new_device_id();
-    let session = if create {
-        Session::create(transport, &device, &phrase::parse(words)?, kdf)?
-    } else {
-        Session::join(transport, &device, words)?
-    };
-    keep_key(&device, session.master())?;
+fn turn_on(store: &mut Store, account: &str, device: &str, key: &Key) -> CmdResult<()> {
+    keep_key(device, key)?;
     store.clear_sync_state()?;
-    store.set_sync_state(FOLDER, &folder)?;
+    store.set_sync_state(ACCOUNT, &account)?;
     store.set_sync_state(DEVICE, &device)?;
     store.enable_sync()?;
     Ok(())
 }
 
-/// Turns sync off on this device: stops recording, forgets the key and the folder. The folder
-/// and the other devices are left as they are.
+/// First device: creates an account on the service, its key wrapped by `words`. Returns the
+/// account number. Sync starts once the subscription is paid.
+pub fn subscribe(store: &mut Store, words: &str) -> CmdResult<String> {
+    subscribe_with(store, &api_base(), words, KdfParams::default())
+}
+
+pub(crate) fn subscribe_with(
+    store: &mut Store,
+    base: &str,
+    words: &str,
+    kdf: KdfParams,
+) -> CmdResult<String> {
+    if store.sync_enabled()? {
+        return Err(CmdError::new("sync.already_on", "sync is already on"));
+    }
+    let words = phrase::parse(words)?;
+    let device = new_device_id();
+    // A random number is taken only by chance: try another.
+    for _ in 0..3 {
+        let account = new_account_number()?;
+        match Session::create(HttpTransport::new(base, &account)?, &device, &words, kdf) {
+            Ok(session) => {
+                turn_on(store, &account, &device, session.master())?;
+                return Ok(account);
+            }
+            Err(SyncError::Exists) => continue,
+            Err(e) => return Err(e.into()),
+        }
+    }
+    Err(SyncError::Exists.into())
+}
+
+/// Another device: joins an existing account with its number and recovery phrase.
+pub fn join(store: &mut Store, account: &str, words: &str) -> CmdResult<()> {
+    join_with(store, &api_base(), account, words)
+}
+
+pub(crate) fn join_with(
+    store: &mut Store,
+    base: &str,
+    account: &str,
+    words: &str,
+) -> CmdResult<()> {
+    if store.sync_enabled()? {
+        return Err(CmdError::new("sync.already_on", "sync is already on"));
+    }
+    let account: String = account.chars().filter(char::is_ascii_digit).collect();
+    if !valid_account_number(&account) {
+        let mut e = CmdError::new("sync.bad_account", "invalid account number");
+        e.field = Some("account".into());
+        return Err(e);
+    }
+    let device = new_device_id();
+    let session = Session::join(HttpTransport::new(base, &account)?, &device, words)?;
+    turn_on(store, &account, &device, session.master())
+}
+
+/// Turns sync off on this device: stops recording, forgets the key and the account here. The
+/// account and the other devices are left as they are.
 pub fn disable(store: &mut Store) -> CmdResult<()> {
     if let Some(device) = store.sync_state::<String>(DEVICE)? {
-        let _ = secrets::set(&vault_entry(&device), None);
+        let _ = vault::set(&vault_entry(&device), None);
     }
     store.disable_sync()?;
     store.clear_sync_state()?;
     Ok(())
 }
 
-/// Sends what changed here and applies what the other devices sent. Returns, with the counts,
-/// the Aave accounts whose records changed (their history and wallet entries need a refresh).
-pub fn run(store: &mut Store) -> CmdResult<(UrutauSyncRun, Vec<String>)> {
-    let result = run_inner(store);
-    match &result {
-        Ok(_) => {
-            store.set_sync_state(LAST_SYNC_AT, &Utc::now())?;
-            store.set_sync_state(LAST_ERROR, &Option::<String>::None)?;
-        }
-        Err(e) => store.set_sync_state(LAST_ERROR, &Some(e.code.clone()))?,
-    }
-    result
+// --- One sync -------------------------------------------------------------------------------
+
+/// What a sync sends, taken from the database.
+pub struct Outgoing {
+    account: String,
+    device: String,
+    key: Key,
+    ops: Vec<Op>,
+    last_seq: i64,
+    cursor: Cursor,
+    clock: Clock,
 }
 
-fn run_inner(store: &mut Store) -> CmdResult<(UrutauSyncRun, Vec<String>)> {
-    let not_on = || CmdError::new("sync.off", "sync is off");
+/// What came back from the service.
+pub struct Exchanged {
+    sent: u32,
+    /// Outbox position to acknowledge: set when the batch reached the service.
+    ack: Option<i64>,
+    incoming: Vec<Op>,
+    cursor: Cursor,
+    clock: Clock,
+    /// An error after the batch was sent (reading failed): reported after acknowledging.
+    error: Option<CmdError>,
+}
+
+pub fn prepare(store: &mut Store) -> CmdResult<Outgoing> {
+    let off = || CmdError::new("sync.off", "sync is off");
     if !store.sync_enabled()? {
-        return Err(not_on());
+        return Err(off());
     }
-    let folder: String = store.sync_state(FOLDER)?.ok_or_else(not_on)?;
-    let device: String = store.sync_state(DEVICE)?.ok_or_else(not_on)?;
-    if !std::path::Path::new(&folder).is_dir() {
-        return Err(CmdError::new("sync.folder", "folder not found"));
-    }
-    let mut session = Session::resume(FolderTransport::new(&folder)?, &device, kept_key(&device)?)?;
+    let account: String = store.sync_state(ACCOUNT)?.ok_or_else(off)?;
+    let device: String = store.sync_state(DEVICE)?.ok_or_else(off)?;
+    let key = kept_key(&device)?;
     let last: Option<Hlc> = store.sync_state(CLOCK)?;
     let mut clock = Clock::new(device.as_str(), last.as_ref())?;
-
-    // Send first: local changes are stamped before what arrives moves the clock forward.
+    // Local changes are stamped before what arrives moves the clock forward.
     let (ops, last_seq) = store.take_outbox(&mut clock)?;
+    store.set_sync_state(CLOCK, &clock.last())?;
+    let cursor: Cursor = store.sync_state(CURSOR)?.unwrap_or_default();
+    Ok(Outgoing {
+        account,
+        device,
+        key,
+        ops,
+        last_seq,
+        cursor,
+        clock,
+    })
+}
+
+/// Network only: sends the batch, then reads what the other devices sent. Blocking.
+pub fn exchange(base: &str, out: Outgoing) -> CmdResult<Exchanged> {
+    let Outgoing {
+        account,
+        device,
+        key,
+        ops,
+        last_seq,
+        mut cursor,
+        clock,
+    } = out;
+    let mut session = Session::resume(HttpTransport::new(base, &account)?, &device, key)?;
     let sent = ops.len() as u32;
     session.push(ops)?;
-    store.ack_outbox(last_seq)?;
-    store.set_sync_state(CLOCK, &clock.last())?;
+    let (incoming, error) = match session.pull(&mut cursor) {
+        Ok(ops) => (ops, None),
+        Err(e) => (vec![], Some(e.into())),
+    };
+    Ok(Exchanged {
+        sent,
+        ack: Some(last_seq),
+        incoming,
+        cursor,
+        clock,
+        error,
+    })
+}
 
-    let mut cursor: Cursor = store.sync_state(CURSOR)?.unwrap_or_default();
-    let incoming = session.pull(&mut cursor)?;
+/// Back in the database: acknowledges what was sent and applies what arrived. Returns, with the
+/// counts, the Aave accounts whose records changed (history and wallet entries to refresh).
+pub fn finish(store: &mut Store, ex: Exchanged) -> CmdResult<(UrutauSyncRun, Vec<String>)> {
+    let Exchanged {
+        sent,
+        ack,
+        incoming,
+        cursor,
+        mut clock,
+        error,
+    } = ex;
+    if let Some(seq) = ack {
+        store.ack_outbox(seq)?;
+    }
+    if let Some(e) = error {
+        return Err(e);
+    }
     let now = Utc::now().timestamp_millis().max(0) as u64;
     for op in &incoming {
         // A device with its clock far ahead doesn't drag this one along; its ops still apply.
@@ -206,6 +336,27 @@ fn run_inner(store: &mut Store) -> CmdResult<(UrutauSyncRun, Vec<String>)> {
     ))
 }
 
+/// Keeps the outcome of the last sync for the status.
+pub fn record<T>(store: &Store, result: &CmdResult<T>) -> CmdResult<()> {
+    match result {
+        Ok(_) => {
+            store.set_sync_state(LAST_SYNC_AT, &Utc::now())?;
+            store.set_sync_state(LAST_ERROR, &Option::<String>::None)?;
+        }
+        Err(e) => store.set_sync_state(LAST_ERROR, &Some(e.code.clone()))?,
+    }
+    Ok(())
+}
+
+/// The three steps in a row (tests, and callers that may hold the database).
+pub fn run_with(store: &mut Store, base: &str) -> CmdResult<(UrutauSyncRun, Vec<String>)> {
+    let result = prepare(store)
+        .and_then(|out| exchange(base, out))
+        .and_then(|ex| finish(store, ex));
+    record(store, &result)?;
+    result
+}
+
 /// After the app read Aave history: classifications that waited for those events apply now.
 pub fn apply_waiting(store: &mut Store) -> CmdResult<Vec<String>> {
     if !store.sync_enabled()? || store.pending_len()? == 0 {
@@ -218,69 +369,101 @@ pub fn apply_waiting(store: &mut Store) -> CmdResult<Vec<String>> {
 mod tests {
     use super::*;
     use portfolio_core::model::Wallet;
+    use portfolio_sync::transport::test_server::TestServer;
 
-    fn setup(store: &mut Store, dir: &std::path::Path, words: &str, create: bool) -> CmdResult<()> {
-        setup_with(
-            store,
-            dir.to_str().unwrap(),
-            words,
-            create,
-            KdfParams::insecure_for_tests(),
-        )
+    fn fast() -> KdfParams {
+        KdfParams::insecure_for_tests()
     }
 
-    /// Needs the OS vault (Keychain); run with `cargo test -- --ignored` on a desktop.
     #[test]
-    #[ignore]
     fn two_databases_sync_through_the_service() {
-        let dir = tempfile::tempdir().unwrap();
+        let server = TestServer::start();
         let words = new_phrase().unwrap();
         let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
         a.upsert_wallet(&Wallet::new("Cold", "#000")).unwrap();
-        setup(&mut a, dir.path(), &words, true).unwrap();
+
+        let account = subscribe_with(&mut a, &server.url, &words, fast()).unwrap();
+        assert!(valid_account_number(&account));
         assert_eq!(
-            setup(&mut b, dir.path(), &words, true).unwrap_err().code,
-            "sync.already_set_up"
+            pay_url(&a).unwrap(),
+            format!("https://pay.urutau.xyz/?tipo=anual#conta={account}")
         );
         assert_eq!(
-            setup(&mut b, dir.path(), "abacate", false)
+            join_with(&mut b, &server.url, "123", &words)
                 .unwrap_err()
                 .code,
-            "sync.phrase_length"
+            "sync.bad_account"
         );
-        setup(&mut b, dir.path(), &words.to_uppercase(), false).unwrap();
+        let typed = format!("{} {}", &account[..8], &account[8..]);
+        join_with(&mut b, &server.url, &typed, &words.to_uppercase()).unwrap();
 
-        assert_eq!(run(&mut a).unwrap().0.sent, 1);
-        assert_eq!(run(&mut b).unwrap().0.applied, 1);
+        assert_eq!(run_with(&mut a, &server.url).unwrap().0.sent, 1);
+        assert_eq!(run_with(&mut b, &server.url).unwrap().0.applied, 1);
         assert_eq!(b.wallets().unwrap(), a.wallets().unwrap());
         let st = status(&b).unwrap();
+        assert_eq!(st.account.as_deref(), Some(account.as_str()));
         assert!(st.enabled && st.last_error.is_none() && st.last_sync_at.is_some());
 
+        // Unpaid: the attempt is recorded and nothing is lost.
+        server.set_active(&account, false);
+        a.upsert_wallet(&Wallet::new("Hot", "#111")).unwrap();
+        assert_eq!(
+            run_with(&mut a, &server.url).unwrap_err().code,
+            "sync.inactive"
+        );
+        assert_eq!(
+            status(&a).unwrap().last_error.as_deref(),
+            Some("sync.inactive")
+        );
+        assert_eq!(status(&a).unwrap().pending, 1);
+        server.set_active(&account, true);
+        assert_eq!(run_with(&mut a, &server.url).unwrap().0.sent, 1);
+        assert!(status(&a).unwrap().last_error.is_none());
+
         disable(&mut a).unwrap();
-        disable(&mut b).unwrap();
-        assert_eq!(run(&mut a).unwrap_err().code, "sync.off");
+        assert_eq!(run_with(&mut a, &server.url).unwrap_err().code, "sync.off");
+        assert!(status(&a).unwrap().account.is_none());
     }
 
     #[test]
-    fn setup_checks_the_folder_and_the_phrase_before_anything() {
-        let mut s = Store::in_memory().unwrap();
-        let dir = tempfile::tempdir().unwrap();
-        let missing = dir.path().join("nada");
+    fn joining_checks_the_phrase_and_the_account() {
+        let server = TestServer::start();
+        let words = new_phrase().unwrap();
+        let mut a = Store::in_memory().unwrap();
+        let account = subscribe_with(&mut a, &server.url, &words, fast()).unwrap();
+
+        let mut b = Store::in_memory().unwrap();
+        let other = new_phrase().unwrap();
         assert_eq!(
-            setup(&mut s, &missing, "x", true).unwrap_err().code,
-            "sync.folder"
+            join_with(&mut b, &server.url, &account, &other)
+                .unwrap_err()
+                .code,
+            "sync.wrong_phrase"
         );
         assert_eq!(
-            setup(&mut s, dir.path(), "x", false).unwrap_err().code,
-            "sync.not_set_up"
+            join_with(&mut b, &server.url, "9999999999999999", &words)
+                .unwrap_err()
+                .code,
+            "sync.no_account"
         );
         assert_eq!(
-            setup(&mut s, dir.path(), "abacate abaixo", true)
+            join_with(&mut b, &server.url, &account, "abacate abaixo")
                 .unwrap_err()
                 .code,
             "sync.phrase_length"
         );
-        assert!(!s.sync_enabled().unwrap());
-        assert_eq!(new_phrase().unwrap().split(' ').count(), 12);
+        assert_eq!(
+            join_with(&mut b, "http://127.0.0.1:9", &account, &words)
+                .unwrap_err()
+                .code,
+            "sync.network"
+        );
+        assert!(!b.sync_enabled().unwrap());
+        assert_eq!(
+            subscribe_with(&mut a, &server.url, &words, fast())
+                .unwrap_err()
+                .code,
+            "sync.already_on"
+        );
     }
 }

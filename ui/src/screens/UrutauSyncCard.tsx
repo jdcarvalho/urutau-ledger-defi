@@ -4,15 +4,17 @@ import { api } from "../api";
 import type { UrutauSyncStatus } from "../bindings/UrutauSyncStatus";
 import { errorText } from "../errors";
 import { onBackendEvent } from "../events";
-import { confirmAction, pickFolder } from "../files";
+import { confirmAction } from "../files";
 import { useFmt } from "../store";
+
+/** New subscriptions open once payments are live; until then only "Já assino" works. */
+export const SUBSCRIPTIONS_OPEN = false;
 
 type Step =
   | { kind: "idle" }
-  | { kind: "create-folder" }
-  | { kind: "create-words"; folder: string; phrase: string }
-  | { kind: "create-check"; folder: string; phrase: string; ask: number[] }
-  | { kind: "join"; folder: string | null };
+  | { kind: "words"; phrase: string }
+  | { kind: "check"; phrase: string; ask: number[] }
+  | { kind: "join" };
 
 /** Lowercase, no accents: the phrase is checked the way the engine reads it. */
 export const fold = (w: string) =>
@@ -38,7 +40,10 @@ export const wordMatches = (typed: string, word: string) => {
   return t === word || (t.length === 4 && word.startsWith(t));
 };
 
-export function UrutauSyncCard() {
+/** "1234 5678 9012 3456" */
+export const formatAccount = (digits: string) => digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+
+export function UrutauSyncCard({ subscriptionsOpen = SUBSCRIPTIONS_OPEN }: { subscriptionsOpen?: boolean }) {
   const { t } = useTranslation();
   const f = useFmt();
   const [status, setStatus] = useState<UrutauSyncStatus | null>(null);
@@ -65,11 +70,6 @@ export function UrutauSyncCard() {
     }
   };
 
-  const choose = async (then: (folder: string) => void) => {
-    const folder = await pickFolder();
-    if (folder) then(folder);
-  };
-
   if (!status) return null;
 
   return (
@@ -85,64 +85,49 @@ export function UrutauSyncCard() {
           {step.kind === "idle" && (
             <>
               <p>{t("sync.intro")}</p>
-              <ol className="sync-how">
-                <li>{t("sync.how1")}</li>
-                <li>{t("sync.how2")}</li>
-                <li>{t("sync.how3")}</li>
-              </ol>
-              <div className="row-actions">
-                <button className="btn primary" onClick={() => setStep({ kind: "create-folder" })}>
-                  {t("sync.startHere")}
-                </button>
-                <button className="btn" onClick={() => setStep({ kind: "join", folder: null })}>
-                  {t("sync.joinExisting")}
-                </button>
-              </div>
-            </>
-          )}
-
-          {step.kind === "create-folder" && (
-            <>
-              <p>{t("sync.pickFolderNew")}</p>
+              <ul className="sync-how">
+                <li>{t("sync.point1")}</li>
+                <li>{t("sync.point2")}</li>
+                <li>{t("sync.point3")}</li>
+              </ul>
+              <p>
+                <strong>{t("sync.price")}</strong> <span className="muted">{t("sync.priceDonor")}</span>
+              </p>
               <div className="row-actions">
                 <button
                   className="btn primary"
+                  disabled={busy || !subscriptionsOpen}
                   onClick={() =>
-                    void choose(
-                      (folder) =>
-                        void run(async () => {
-                          const phrase = await api.urutauSyncNewPhrase();
-                          setStep({ kind: "create-words", folder, phrase });
-                        }),
-                    )
+                    void run(async () => setStep({ kind: "words", phrase: await api.urutauSyncNewPhrase() }))
                   }
                 >
-                  {t("sync.chooseFolder")}
+                  {subscriptionsOpen ? t("sync.subscribe") : t("sync.soon")}
                 </button>
-                <button className="btn" onClick={() => setStep({ kind: "idle" })}>
-                  {t("common.cancel")}
+                <button className="btn" onClick={() => setStep({ kind: "join" })}>
+                  {t("sync.joinExisting")}
                 </button>
               </div>
+              {!subscriptionsOpen && <p className="muted small">{t("sync.soonHint")}</p>}
             </>
           )}
 
-          {step.kind === "create-words" && (
+          {step.kind === "words" && (
             <Words
               phrase={step.phrase}
               onBack={() => setStep({ kind: "idle" })}
-              onNext={() => setStep({ ...step, kind: "create-check", ask: positionsToAsk() })}
+              onNext={() => setStep({ kind: "check", phrase: step.phrase, ask: positionsToAsk() })}
             />
           )}
 
-          {step.kind === "create-check" && (
+          {step.kind === "check" && (
             <Check
               phrase={step.phrase}
               ask={step.ask}
               busy={busy}
-              onBack={() => setStep({ ...step, kind: "create-words" })}
+              onBack={() => setStep({ kind: "words", phrase: step.phrase })}
               onConfirm={() =>
                 void run(async () => {
-                  setStatus(await api.urutauSyncSetup(step.folder, step.phrase, true));
+                  setStatus(await api.urutauSyncSubscribe(step.phrase));
                   setStep({ kind: "idle" });
                 })
               }
@@ -151,13 +136,11 @@ export function UrutauSyncCard() {
 
           {step.kind === "join" && (
             <Join
-              folder={step.folder}
               busy={busy}
-              onPick={() => void choose((folder) => setStep({ kind: "join", folder }))}
               onBack={() => setStep({ kind: "idle" })}
-              onJoin={(phrase) =>
+              onJoin={(account, phrase) =>
                 void run(async () => {
-                  setStatus(await api.urutauSyncSetup(step.folder ?? "", phrase, false));
+                  setStatus(await api.urutauSyncJoin(account, phrase));
                   setStep({ kind: "idle" });
                 })
               }
@@ -252,7 +235,7 @@ function Check({
       </div>
       <div className="row-actions">
         <button className="btn primary" disabled={!ok || busy} onClick={onConfirm}>
-          {busy ? t("sync.creating") : t("sync.turnOn")}
+          {busy ? t("sync.creating") : t("sync.createAccount")}
         </button>
         <button className="btn" disabled={busy} onClick={onBack}>
           {t("sync.showAgain")}
@@ -263,29 +246,31 @@ function Check({
 }
 
 function Join({
-  folder,
   busy,
-  onPick,
   onJoin,
   onBack,
 }: {
-  folder: string | null;
   busy: boolean;
-  onPick: () => void;
-  onJoin: (phrase: string) => void;
+  onJoin: (account: string, phrase: string) => void;
   onBack: () => void;
 }) {
   const { t } = useTranslation();
+  const [account, setAccount] = useState("");
   const [phrase, setPhrase] = useState("");
   return (
     <>
-      <p>{t("sync.pickFolderJoin")}</p>
-      <div className="row-actions">
-        <button className="btn" onClick={onPick}>
-          {t("sync.chooseFolder")}
-        </button>
-        {folder && <code className="db-path">{folder}</code>}
-      </div>
+      <p>{t("sync.joinIntro")}</p>
+      <label className="field">
+        <span>{t("sync.accountNumber")}</span>
+        <input
+          className="input sync-account"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="0000 0000 0000 0000"
+          value={account}
+          onChange={(e) => setAccount(e.target.value)}
+        />
+      </label>
       <label className="field">
         <span>{t("sync.typePhrase")}</span>
         <textarea
@@ -302,8 +287,8 @@ function Join({
       <div className="row-actions">
         <button
           className="btn primary"
-          disabled={!folder || !phrase.trim() || busy}
-          onClick={() => onJoin(phrase)}
+          disabled={!account.trim() || !phrase.trim() || busy}
+          onClick={() => onJoin(account, phrase)}
         >
           {busy ? t("sync.joining") : t("sync.join")}
         </button>
@@ -329,37 +314,67 @@ function On({
   date: (v: string | null | undefined) => string;
 }) {
   const { t } = useTranslation();
+  const unpaid = status.lastError === "sync.inactive";
+  const pay = () =>
+    void run(async () => {
+      await api.urutauSyncPay();
+      setStatus(await api.urutauSyncStatus());
+    });
   return (
     <>
-      <p>
-        <span className="ok-text">● {t("sync.on")}</span>{" "}
-        <span className="muted">
-          {status.lastSyncAt ? t("sync.lastSync", { when: date(status.lastSyncAt) }) : t("sync.neverSynced")}
-        </span>
-      </p>
-      <code className="db-path" title={status.folder ?? ""}>
-        {status.folder}
-      </code>
+      {unpaid ? (
+        <>
+          <p>
+            <strong>● {t("sync.unpaid")}</strong>
+          </p>
+          <p className="muted">{t("sync.unpaidHint")}</p>
+        </>
+      ) : (
+        <p>
+          <span className="ok-text">● {t("sync.on")}</span>{" "}
+          <span className="muted">
+            {status.lastSyncAt
+              ? t("sync.lastSync", { when: date(status.lastSyncAt) })
+              : t("sync.neverSynced")}
+          </span>
+        </p>
+      )}
+      <div className="field">
+        <span>{t("sync.accountNumber")}</span>
+        <code className="db-path sync-account">{formatAccount(status.account ?? "")}</code>
+      </div>
+      <p className="muted small">{t("sync.keepAccount")}</p>
       {status.pending > 0 && <p className="muted small">{t("sync.pending", { count: status.pending })}</p>}
       {status.waiting > 0 && <p className="muted small">{t("sync.waiting", { count: status.waiting })}</p>}
-      {status.lastError && (
+      {status.lastError && !unpaid && (
         <p className="error-text" role="alert">
           {errorText({ code: status.lastError, message: status.lastError })}
         </p>
       )}
       <div className="row-actions">
-        <button
-          className="btn"
-          disabled={busy}
-          onClick={() =>
-            void run(async () => {
-              await api.urutauSyncNow();
-              setStatus(await api.urutauSyncStatus());
-            })
-          }
-        >
-          {busy ? t("sync.syncing") : t("sync.now")}
-        </button>
+        {unpaid ? (
+          <button className="btn primary" disabled={busy} onClick={pay}>
+            {t("sync.pay")}
+          </button>
+        ) : (
+          <>
+            <button
+              className="btn"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await api.urutauSyncNow();
+                  setStatus(await api.urutauSyncStatus());
+                })
+              }
+            >
+              {busy ? t("sync.syncing") : t("sync.now")}
+            </button>
+            <button className="btn" disabled={busy} onClick={pay}>
+              {t("sync.renew")}
+            </button>
+          </>
+        )}
         <button
           className="btn"
           disabled={busy}
@@ -372,7 +387,7 @@ function On({
           {t("sync.turnOff")}
         </button>
       </div>
-      <p className="muted small">{t("sync.deviceHint", { device: status.device ?? "" })}</p>
+      <p className="muted small">{t("sync.deviceHint")}</p>
     </>
   );
 }

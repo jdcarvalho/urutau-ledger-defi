@@ -550,8 +550,8 @@ pub struct CmcImportResult {
 #[ts(export)]
 pub struct UrutauSyncStatus {
     pub enabled: bool,
-    /// Shared folder (iCloud Drive, Dropbox, Syncthing…) the devices write to.
-    pub folder: Option<String>,
+    /// Anonymous account number (16 digits) of the subscription.
+    pub account: Option<String>,
     /// This device's id in the folder.
     pub device: Option<String>,
     pub last_sync_at: Option<DateTime<Utc>>,

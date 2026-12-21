@@ -37,6 +37,22 @@ pub enum SyncError {
     PhraseWord(usize),
     #[error("invalid data: {0}")]
     Invalid(String),
+    /// Creating a sync where one already exists (key file present, account number taken).
+    #[error("a sync already exists here")]
+    Exists,
+    /// Joining where there is no sync (no key file, unknown account).
+    #[error("no sync here")]
+    NotFound,
+    /// The service refused the auth key.
+    #[error("not authorized")]
+    Unauthorized,
+    /// The account has no active subscription.
+    #[error("subscription not active")]
+    Inactive,
+    #[error("network: {0}")]
+    Network(String),
+    #[error("server answered {0}: {1}")]
+    Server(u16, String),
     #[error("io: {0}")]
     Io(#[from] std::io::Error),
     #[error("json: {0}")]

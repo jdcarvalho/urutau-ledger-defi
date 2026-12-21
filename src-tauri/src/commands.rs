@@ -632,11 +632,28 @@ pub async fn sync_defi(
 
 // --- Urutau Sync -------------------------------------------------------------------------
 
-/// Sends and receives; then reads the history of Aave accounts that arrived and derives the
-/// wallet entries of those whose records changed. Emits `urutau-synced` with the status.
+/// Sends and receives (the database is not locked while the network answers); then reads the
+/// history of Aave accounts that arrived and derives the wallet entries of those whose records
+/// changed. Emits `urutau-synced` with the status.
 pub async fn do_urutau_sync(app: &AppHandle, ctx: &Ctx) -> CmdResult<UrutauSyncRun> {
     let _one = ctx.urutau_sync_lock.lock().await;
-    let result = svc::urutau_sync::run(&mut ctx.store());
+    let prepared = svc::urutau_sync::prepare(&mut ctx.store());
+    let result = match prepared {
+        Ok(out) => {
+            let base = svc::urutau_sync::api_base();
+            match tauri::async_runtime::spawn_blocking(move || {
+                svc::urutau_sync::exchange(&base, out)
+            })
+            .await
+            {
+                Ok(Ok(ex)) => svc::urutau_sync::finish(&mut ctx.store(), ex),
+                Ok(Err(e)) => Err(e),
+                Err(e) => Err(CmdError::new("sync.error", e.to_string())),
+            }
+        }
+        Err(e) => Err(e),
+    };
+    let _ = svc::urutau_sync::record(&ctx.store(), &result);
     if let Ok((run, accounts)) = &result {
         for id in accounts {
             let unread = ctx
@@ -680,28 +697,57 @@ pub fn urutau_sync_new_phrase() -> CmdResult<String> {
     svc::urutau_sync::new_phrase()
 }
 
-/// `create`: the first device starts the sync in `folder`; otherwise this device joins it with
-/// the recovery phrase. Then syncs once.
-#[tauri::command]
-pub async fn urutau_sync_setup(
-    app: AppHandle,
-    ctx: State<'_, Ctx>,
-    folder: String,
-    phrase: String,
-    create: bool,
-) -> CmdResult<UrutauSyncStatus> {
-    // Deriving the key from the phrase takes a moment (Argon2id): off the async workers.
+/// Runs a setup step off the async workers: deriving the key from the phrase (Argon2id) and
+/// talking to the service take a moment.
+async fn blocking_with_store<T: Send + 'static>(
+    app: &AppHandle,
+    f: impl FnOnce(&mut portfolio_store::Store) -> CmdResult<T> + Send + 'static,
+) -> CmdResult<T> {
     let app2 = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         use tauri::Manager;
         let ctx = app2.state::<Ctx>();
         let mut store = ctx.store();
-        svc::urutau_sync::setup(&mut store, &folder, &phrase, create)
+        f(&mut store)
     })
     .await
-    .map_err(|e| CmdError::new("sync.error", e.to_string()))??;
+    .map_err(|e| CmdError::new("sync.error", e.to_string()))?
+}
+
+/// First device: creates the account (anonymous number) with the key wrapped by `phrase`, then
+/// tries a first sync (it waits for the payment).
+#[tauri::command]
+pub async fn urutau_sync_subscribe(
+    app: AppHandle,
+    ctx: State<'_, Ctx>,
+    phrase: String,
+) -> CmdResult<UrutauSyncStatus> {
+    blocking_with_store(&app, move |s| svc::urutau_sync::subscribe(s, &phrase)).await?;
     let _ = do_urutau_sync(&app, &ctx).await;
     svc::urutau_sync::status(&ctx.store())
+}
+
+/// Another device: joins the account with its number and recovery phrase, then syncs.
+#[tauri::command]
+pub async fn urutau_sync_join(
+    app: AppHandle,
+    ctx: State<'_, Ctx>,
+    account: String,
+    phrase: String,
+) -> CmdResult<UrutauSyncStatus> {
+    blocking_with_store(&app, move |s| svc::urutau_sync::join(s, &account, &phrase)).await?;
+    let _ = do_urutau_sync(&app, &ctx).await;
+    svc::urutau_sync::status(&ctx.store())
+}
+
+/// Opens the payment page of this device's account (annual subscription) in the browser.
+#[tauri::command]
+pub fn urutau_sync_pay(app: AppHandle, ctx: State<'_, Ctx>) -> CmdResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let url = svc::urutau_sync::pay_url(&ctx.store())?;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| CmdError::new("open_failed", e.to_string()))
 }
 
 #[tauri::command]
