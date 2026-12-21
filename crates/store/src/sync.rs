@@ -8,10 +8,15 @@
 //! - **Receiving.** [`Store::apply_remote`] keeps, per record, only an op newer than the version
 //!   it has (last writer wins, deletions included) and writes it through the normal upserts.
 //!
-//! Synced now: wallets, assets, transactions and rebalance state. Transactions derived from an
-//! Aave event (`defiEventId`) stay out: each device derives them itself. The DeFi records wait
-//! for Aave event ids that are the same on every device.
+//! Synced: wallets, assets, transactions, rebalance state, Aave accounts, borrow rounds, manual
+//! adjustments and what the user decided about each Aave event (classification, notes, wallets).
+//! Events read from Aave don't travel: each device reads them and, since their ids are the same
+//! everywhere, the classification finds its event. Transactions derived from an event
+//! (`defiEventId`) stay out too: each device derives them again ([`ApplyReport::defi_accounts`]).
 
+use std::collections::BTreeSet;
+
+use portfolio_core::defi::{BorrowRound, DefiAccount, DefiEvent};
 use portfolio_core::model::{Asset, Transaction, Wallet};
 use portfolio_sync::merge::{winners, VersionIndex};
 use portfolio_sync::{Clock, Entity, Hlc, Op};
@@ -73,6 +78,48 @@ WHEN (SELECT enabled AND NOT applying FROM sync_control)
 BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('rebalance_state', OLD.wallet_id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NULL); END;
 "#;
 
+/// v5: the Aave records. Accounts leave out what each device reads for itself (last block and
+/// time read); events read from Aave send only what the user decided, and only once the user
+/// touched it, so a device that reads the history later never overwrites a classification.
+pub(crate) const MIGRATION_DEFI: &str = r#"
+CREATE TRIGGER sync_defi_accounts_ins AFTER INSERT ON defi_accounts
+WHEN (SELECT enabled AND NOT applying FROM sync_control)
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('defi_account', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+CREATE TRIGGER sync_defi_accounts_upd AFTER UPDATE ON defi_accounts
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND json_remove(OLD.data, '$.lastSyncedBlock', '$.lastSyncedAt') IS NOT json_remove(NEW.data, '$.lastSyncedBlock', '$.lastSyncedAt')
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('defi_account', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+CREATE TRIGGER sync_defi_accounts_del AFTER DELETE ON defi_accounts
+WHEN (SELECT enabled AND NOT applying FROM sync_control)
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('defi_account', OLD.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NULL); END;
+
+CREATE TRIGGER sync_borrow_rounds_ins AFTER INSERT ON borrow_rounds
+WHEN (SELECT enabled AND NOT applying FROM sync_control)
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('borrow_round', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+CREATE TRIGGER sync_borrow_rounds_upd AFTER UPDATE ON borrow_rounds
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND OLD.data IS NOT NEW.data
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('borrow_round', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+CREATE TRIGGER sync_borrow_rounds_del AFTER DELETE ON borrow_rounds
+WHEN (SELECT enabled AND NOT applying FROM sync_control)
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('borrow_round', OLD.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NULL); END;
+
+CREATE TRIGGER sync_defi_manual_ins AFTER INSERT ON defi_events
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND NEW.tx_hash LIKE 'adjustment:%'
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('defi_event', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+CREATE TRIGGER sync_defi_manual_upd AFTER UPDATE ON defi_events
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND NEW.tx_hash LIKE 'adjustment:%' AND (OLD.data IS NOT NEW.data OR OLD.id IS NOT NEW.id)
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('defi_event', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+CREATE TRIGGER sync_defi_manual_del AFTER DELETE ON defi_events
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND OLD.tx_hash LIKE 'adjustment:%'
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('defi_event', OLD.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NULL); END;
+
+CREATE TRIGGER sync_defi_classification_ins AFTER INSERT ON defi_events
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND NOT NEW.tx_hash LIKE 'adjustment:%' AND (json_extract(NEW.data, '$.reviewed') = 1 OR json_extract(NEW.data, '$.ignored') = 1 OR json_extract(NEW.data, '$.reason') IS NOT NULL OR json_extract(NEW.data, '$.note') IS NOT NULL OR json_extract(NEW.data, '$.borrowRoundId') IS NOT NULL OR json_extract(NEW.data, '$.destinationWalletId') IS NOT NULL OR json_extract(NEW.data, '$.sourceWalletId') IS NOT NULL)
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('defi_classification', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+CREATE TRIGGER sync_defi_classification_upd AFTER UPDATE ON defi_events
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND NOT NEW.tx_hash LIKE 'adjustment:%' AND (json_extract(OLD.data, '$.classification') IS NOT json_extract(NEW.data, '$.classification') OR json_extract(OLD.data, '$.reviewed') IS NOT json_extract(NEW.data, '$.reviewed') OR json_extract(OLD.data, '$.reason') IS NOT json_extract(NEW.data, '$.reason') OR json_extract(OLD.data, '$.note') IS NOT json_extract(NEW.data, '$.note') OR json_extract(OLD.data, '$.borrowRoundId') IS NOT json_extract(NEW.data, '$.borrowRoundId') OR json_extract(OLD.data, '$.destinationWalletId') IS NOT json_extract(NEW.data, '$.destinationWalletId') OR json_extract(OLD.data, '$.sourceWalletId') IS NOT json_extract(NEW.data, '$.sourceWalletId') OR json_extract(OLD.data, '$.ignored') IS NOT json_extract(NEW.data, '$.ignored'))
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('defi_classification', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+"#;
+
 /// Seeds the outbox with every synced row that exists when sync is turned on.
 const SEED: &str = r#"
 INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'wallet', id, ?1, data FROM wallets ORDER BY ord, rowid;
@@ -80,7 +127,56 @@ INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'asset', id, ?1, data FROM
 INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'transaction', id, ?1, data FROM transactions
     WHERE json_extract(data, '$.defiEventId') IS NULL ORDER BY date, rowid;
 INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'rebalance_state', wallet_id, ?1, data FROM rebalance_state;
+INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'defi_account', id, ?1, data FROM defi_accounts ORDER BY rowid;
+INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'borrow_round', id, ?1, data FROM borrow_rounds ORDER BY rowid;
+INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'defi_event', id, ?1, data FROM defi_events
+    WHERE tx_hash LIKE 'adjustment:%' ORDER BY date, rowid;
+INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'defi_classification', id, ?1, data FROM defi_events
+    WHERE tx_hash NOT LIKE 'adjustment:%' AND (json_extract(data, '$.reviewed') = 1 OR json_extract(data, '$.ignored') = 1 OR json_extract(data, '$.reason') IS NOT NULL OR json_extract(data, '$.note') IS NOT NULL OR json_extract(data, '$.borrowRoundId') IS NOT NULL OR json_extract(data, '$.destinationWalletId') IS NOT NULL OR json_extract(data, '$.sourceWalletId') IS NOT NULL) ORDER BY date, rowid;
 "#;
+
+/// What travels of an event read from Aave: the user's decisions, plus the account to tell a
+/// classification whose account was deleted from one whose event was not read yet.
+const CLASSIFICATION_FIELDS: &[&str] = &[
+    "accountId",
+    "classification",
+    "reviewed",
+    "reason",
+    "note",
+    "borrowRoundId",
+    "destinationWalletId",
+    "sourceWalletId",
+    "ignored",
+];
+
+/// What each device reads for itself and keeps out of an account op.
+const ACCOUNT_LOCAL_FIELDS: &[&str] = &["lastSyncedBlock", "lastSyncedAt"];
+
+/// The part of a stored record that travels.
+fn outgoing(entity: Entity, data: serde_json::Value) -> serde_json::Value {
+    match (entity, data) {
+        (Entity::DefiClassification, serde_json::Value::Object(m)) => serde_json::Value::Object(
+            CLASSIFICATION_FIELDS
+                .iter()
+                .map(|k| (k.to_string(), m.get(*k).cloned().unwrap_or_default()))
+                .collect(),
+        ),
+        (Entity::DefiAccount, serde_json::Value::Object(mut m)) => {
+            for k in ACCOUNT_LOCAL_FIELDS {
+                m.remove(*k);
+            }
+            serde_json::Value::Object(m)
+        }
+        (_, d) => d,
+    }
+}
+
+enum Outcome {
+    Applied,
+    Skipped,
+    Parked,
+    Dropped,
+}
 
 /// What [`Store::apply_remote`] did.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -91,8 +187,11 @@ pub struct ApplyReport {
     pub parked: u32,
     /// Children of a record that was deleted meanwhile: the deletion wins.
     pub dropped: u32,
-    /// Kinds this version of the app does not sync yet.
+    /// Kinds this version of the app does not sync yet, or records it can't read.
     pub skipped: u32,
+    /// Aave accounts whose records changed: the app reads their history (a new account) and
+    /// derives their wallet entries again.
+    pub defi_accounts: Vec<String>,
 }
 
 fn entity_name(e: Entity) -> StoreResult<&'static str> {
@@ -101,6 +200,10 @@ fn entity_name(e: Entity) -> StoreResult<&'static str> {
         Entity::Asset => "asset",
         Entity::Transaction => "transaction",
         Entity::RebalanceState => "rebalance_state",
+        Entity::DefiAccount => "defi_account",
+        Entity::BorrowRound => "borrow_round",
+        Entity::DefiEvent => "defi_event",
+        Entity::DefiClassification => "defi_classification",
         other => return Err(StoreError::Sync(format!("{other:?} is not synced yet"))),
     })
 }
@@ -205,7 +308,10 @@ impl Store {
                 last_seq = seq;
                 let entity = parse_entity(&entity)?;
                 let hlc = clock.tick(ms.max(0) as u64);
-                let data = data.map(|d| serde_json::from_str(&d)).transpose()?;
+                let data = data
+                    .map(|d| serde_json::from_str(&d))
+                    .transpose()?
+                    .map(|d| outgoing(entity, d));
                 latest.insert(
                     (entity, id.clone()),
                     Op {
@@ -256,15 +362,77 @@ impl Store {
             .is_some())
     }
 
-    /// The parent a record needs before it can be written: `(entity, table, id)`.
-    fn parent_of(op: &Op) -> Option<(Entity, &'static str, String)> {
-        let data = op.data.as_ref()?;
+    /// What a record needs before it can be written, nearest first: `(entity, table, id)`. The
+    /// first must exist; if it doesn't and any of them is known to be deleted, the deletion wins.
+    fn parents_of(op: &Op) -> Vec<(Entity, &'static str, String)> {
+        let Some(data) = op.data.as_ref() else {
+            return vec![];
+        };
         let field = |k: &str| data.get(k).and_then(|v| v.as_str()).map(str::to_string);
+        let account = || field("accountId").map(|id| (Entity::DefiAccount, "defi_accounts", id));
         match op.entity {
-            Entity::Asset => field("walletId").map(|id| (Entity::Wallet, "wallets", id)),
-            Entity::Transaction => field("assetId").map(|id| (Entity::Asset, "assets", id)),
-            _ => None,
+            Entity::Asset => field("walletId")
+                .map(|id| (Entity::Wallet, "wallets", id))
+                .into_iter()
+                .collect(),
+            Entity::Transaction => field("assetId")
+                .map(|id| (Entity::Asset, "assets", id))
+                .into_iter()
+                .collect(),
+            Entity::BorrowRound | Entity::DefiEvent => account().into_iter().collect(),
+            // The event is read by this device from Aave: it may not be there yet.
+            Entity::DefiClassification => {
+                std::iter::once((Entity::DefiEvent, "defi_events", op.id.clone()))
+                    .chain(account())
+                    .collect()
+            }
+            _ => vec![],
         }
+    }
+
+    /// The Aave account an op touches, if any.
+    fn account_of(&self, op: &Op) -> StoreResult<Option<String>> {
+        let from_data = || {
+            op.data
+                .as_ref()
+                .and_then(|d| d.get("accountId"))
+                .and_then(|v| v.as_str())
+                .map(str::to_string)
+        };
+        Ok(match (op.entity, &op.data) {
+            (Entity::DefiAccount, Some(_)) => Some(op.id.clone()),
+            (Entity::DefiClassification | Entity::BorrowRound | Entity::DefiEvent, Some(_)) => {
+                from_data()
+            }
+            (Entity::BorrowRound, None) => self
+                .conn
+                .query_row(
+                    "SELECT account_id FROM borrow_rounds WHERE id = ?1",
+                    [&op.id],
+                    |r| r.get(0),
+                )
+                .optional()?,
+            (Entity::DefiEvent, None) => self
+                .conn
+                .query_row(
+                    "SELECT account_id FROM defi_events WHERE id = ?1",
+                    [&op.id],
+                    |r| r.get(0),
+                )
+                .optional()?,
+            _ => None,
+        })
+    }
+
+    /// Wallet entries derived from events: each device derives them, so they go with the events.
+    fn delete_derived(&self, events_where: &str, id: &str) -> StoreResult<()> {
+        self.conn.execute(
+            &format!(
+                "DELETE FROM transactions WHERE json_extract(data, '$.defiEventId') IN (SELECT id FROM defi_events WHERE {events_where} = ?1)"
+            ),
+            [id],
+        )?;
+        Ok(())
     }
 
     fn write(&self, op: &Op) -> StoreResult<()> {
@@ -279,12 +447,50 @@ impl Store {
             }
             (Entity::Transaction, None) => self.delete_transaction(id),
             (Entity::RebalanceState, d) => self.set_rebalance_state(id, d.as_ref()),
+            (Entity::DefiAccount, Some(d)) => {
+                let mut incoming = d.clone();
+                // Keep what this device read; a new account starts reading from scratch.
+                if let (Ok(local), Some(m)) = (self.defi_account(id), incoming.as_object_mut()) {
+                    let local = serde_json::to_value(local)?;
+                    for k in ACCOUNT_LOCAL_FIELDS {
+                        if let Some(v) = local.get(*k) {
+                            m.insert(k.to_string(), v.clone());
+                        }
+                    }
+                }
+                self.upsert_defi_account(&from_value::<DefiAccount>(&incoming)?)
+            }
+            (Entity::DefiAccount, None) => {
+                self.delete_derived("account_id", id)?;
+                self.delete_defi_account(id)
+            }
+            (Entity::BorrowRound, Some(d)) => {
+                self.upsert_borrow_round(&from_value::<BorrowRound>(d)?)
+            }
+            (Entity::BorrowRound, None) => self.delete_borrow_round(id),
+            (Entity::DefiEvent, Some(d)) => self.upsert_defi_event(&from_value::<DefiEvent>(d)?),
+            (Entity::DefiEvent, None) => {
+                self.delete_derived("id", id)?;
+                self.conn
+                    .execute("DELETE FROM defi_events WHERE id = ?1", [id])?;
+                Ok(())
+            }
+            (Entity::DefiClassification, Some(d)) => {
+                let mut event = serde_json::to_value(self.defi_event(id)?)?;
+                if let (Some(m), Some(src)) = (event.as_object_mut(), d.as_object()) {
+                    for k in CLASSIFICATION_FIELDS.iter().filter(|k| **k != "accountId") {
+                        m.insert(k.to_string(), src.get(*k).cloned().unwrap_or_default());
+                    }
+                }
+                self.upsert_defi_event(&from_value::<DefiEvent>(&event)?)
+            }
             (other, _) => Err(StoreError::Sync(format!("{other:?} is not synced yet"))),
         }
     }
 
     /// Applies ops from other devices. Ops whose parent has not arrived wait in `sync_pending`
-    /// and are retried on every call.
+    /// and are retried within the call (the parent may come later in the same batch) and on
+    /// every later call (a classification waits for this device to read its event).
     pub fn apply_remote(&mut self, ops: Vec<Op>) -> StoreResult<ApplyReport> {
         self.atomic(|s| {
             s.conn.execute("UPDATE sync_control SET applying = 1", [])?;
@@ -296,6 +502,7 @@ impl Store {
 
     fn apply_inner(&self, ops: Vec<Op>) -> StoreResult<ApplyReport> {
         let mut report = ApplyReport::default();
+        let mut accounts = BTreeSet::new();
         let mut all = self.take_pending()?;
         for op in ops {
             if entity_name(op.entity).is_ok() {
@@ -304,25 +511,66 @@ impl Store {
                 report.skipped += 1;
             }
         }
-        for op in winners(all, self) {
-            if let Some((parent, table, parent_id)) = Self::parent_of(&op) {
-                if !self.exists(table, &parent_id)? {
-                    if self.version(parent, &parent_id).is_some() {
-                        // The parent was deleted: the deletion wins over this child.
-                        self.set_version(op.entity, &op.id, &op.hlc)?;
-                        report.dropped += 1;
-                    } else {
-                        self.park(&op)?;
-                        report.parked += 1;
+        let mut queue = winners(all, self);
+        loop {
+            let mut waiting = vec![];
+            let mut progress = false;
+            for op in queue {
+                let account = self.account_of(&op)?;
+                match self.apply_one(&op)? {
+                    Outcome::Applied => {
+                        progress = true;
+                        report.applied += 1;
+                        accounts.extend(account);
                     }
-                    continue;
+                    Outcome::Dropped => report.dropped += 1,
+                    Outcome::Skipped => report.skipped += 1,
+                    Outcome::Parked => waiting.push(op),
                 }
             }
-            self.write(&op)?;
-            self.set_version(op.entity, &op.id, &op.hlc)?;
-            report.applied += 1;
+            if !progress || waiting.is_empty() {
+                for op in &waiting {
+                    self.park(op)?;
+                }
+                report.parked = waiting.len() as u32;
+                break;
+            }
+            queue = waiting;
         }
+        // A deleted account has nothing left to derive.
+        report.defi_accounts = accounts
+            .into_iter()
+            .filter(|a| self.defi_account(a).is_ok())
+            .collect();
         Ok(report)
+    }
+
+    fn apply_one(&self, op: &Op) -> StoreResult<Outcome> {
+        let parents = Self::parents_of(op);
+        if let Some((_, table, id)) = parents.first() {
+            if !self.exists(table, id)? {
+                for (entity, table, id) in &parents {
+                    if !self.exists(table, id)? && self.version(*entity, id).is_some() {
+                        // A parent was deleted: the deletion wins over this child.
+                        self.set_version(op.entity, &op.id, &op.hlc)?;
+                        return Ok(Outcome::Dropped);
+                    }
+                }
+                return Ok(Outcome::Parked);
+            }
+        }
+        match self.write(op) {
+            Ok(()) => {}
+            // A record this version can't read (e.g. from a newer app): skip it rather than
+            // stop every later change from applying.
+            Err(StoreError::Json(_)) => {
+                self.set_version(op.entity, &op.id, &op.hlc)?;
+                return Ok(Outcome::Skipped);
+            }
+            Err(e) => return Err(e),
+        }
+        self.set_version(op.entity, &op.id, &op.hlc)?;
+        Ok(Outcome::Applied)
     }
 
     fn park(&self, op: &Op) -> StoreResult<()> {
@@ -604,18 +852,221 @@ mod tests {
         assert!(pc.pull(&mut cursor).unwrap().is_empty());
     }
 
+    mod defi {
+        use super::*;
+        use chrono::Utc;
+        use portfolio_core::defi::{
+            BorrowKind, Classification, DefiEventType, ADJUSTMENT_TX_PREFIX,
+        };
+
+        pub fn account() -> DefiAccount {
+            let mut a = DefiAccount {
+                id: String::new(),
+                protocol: "aave-v3".into(),
+                address: "0xAbC0000000000000000000000000000000000001".into(),
+                ens: None,
+                label: "Aave Base".into(),
+                chains: vec!["base".into()],
+                display_units: vec![],
+                last_synced_block: [("base".to_string(), 100u64)].into(),
+                last_synced_at: Some(Utc::now()),
+                history_start: None,
+                target_leverage: None,
+                reserve_usd: None,
+            };
+            a.id = a.deterministic_id();
+            a
+        }
+
+        /// An event as this device reads it from Aave (not classified yet).
+        pub fn read(acc: &DefiAccount, tx: &str) -> DefiEvent {
+            let mut e = DefiEvent {
+                id: String::new(),
+                account_id: acc.id.clone(),
+                chain: "base".into(),
+                market: "0xpool".into(),
+                tx_hash: tx.into(),
+                log_index: 0,
+                event_type: DefiEventType::Withdraw,
+                asset: "cbBTC".into(),
+                asset_address: None,
+                amount: dec!(0.1),
+                value_usd_at_date: None,
+                debt_asset: None,
+                debt_amount: None,
+                is_debt: false,
+                date: "2026-03-01T12:00:00Z".parse().unwrap(),
+                classification: Classification::Ignored,
+                reviewed: false,
+                reason: None,
+                note: None,
+                borrow_round_id: None,
+                destination_wallet_id: None,
+                source_wallet_id: None,
+                ignored: false,
+            };
+            e.id = e.deterministic_id(&acc.address);
+            e
+        }
+
+        pub fn adjustment(acc: &DefiAccount) -> DefiEvent {
+            DefiEvent {
+                id: new_id(),
+                tx_hash: format!("{ADJUSTMENT_TX_PREFIX}{}", new_id()),
+                event_type: DefiEventType::Adjustment,
+                ..read(acc, "x")
+            }
+        }
+
+        pub fn round(acc: &DefiAccount, events: Vec<String>) -> BorrowRound {
+            BorrowRound {
+                id: new_id(),
+                account_id: acc.id.clone(),
+                kind: BorrowKind::Leverage,
+                reason: "recompra_colateral".into(),
+                note: None,
+                event_ids: events,
+                linked_transaction_ids: vec![],
+            }
+        }
+    }
+
     #[test]
-    fn unknown_kinds_are_skipped() {
-        let mut s = Store::in_memory().unwrap();
-        let hlc = Clock::new("z", None).unwrap().tick(1);
-        let r = s
-            .apply_remote(vec![Op::put(
-                Entity::DefiAccount,
-                "d",
-                hlc,
-                serde_json::json!({}),
-            )])
+    fn defi_records_sync_and_a_classification_waits_for_its_event() {
+        use portfolio_core::defi::Classification;
+        let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
+        let acc = defi::account();
+        a.upsert_defi_account(&acc).unwrap();
+        let mut ev = defi::read(&acc, "0xaaa");
+        a.merge_synced_events(std::slice::from_ref(&ev)).unwrap();
+        ev.classification = Classification::Withdrawal;
+        ev.reviewed = true;
+        ev.note = Some("viagem".into());
+        a.upsert_defi_event(&ev).unwrap();
+        let untouched = defi::read(&acc, "0xbbb");
+        a.merge_synced_events(std::slice::from_ref(&untouched))
             .unwrap();
-        assert_eq!(r.skipped, 1);
+        let adj = defi::adjustment(&acc);
+        a.upsert_defi_event(&adj).unwrap();
+        let r = defi::round(&acc, vec![ev.id.clone()]);
+        a.upsert_borrow_round(&r).unwrap();
+
+        // Turned on with everything already there; B starts empty.
+        a.enable_sync().unwrap();
+        b.enable_sync().unwrap();
+        let mut ca = Clock::new("a", None).unwrap();
+        let (ops, last) = a.take_outbox(&mut ca).unwrap();
+        a.ack_outbox(last).unwrap();
+        let kinds: Vec<Entity> = ops.iter().map(|o| o.entity).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                Entity::DefiAccount,
+                Entity::BorrowRound,
+                Entity::DefiEvent,
+                Entity::DefiClassification
+            ],
+            "untouched events don't travel"
+        );
+        let acc_op = &ops[0];
+        assert!(acc_op
+            .data
+            .as_ref()
+            .unwrap()
+            .get("lastSyncedBlock")
+            .is_none());
+
+        let rep = b.apply_remote(ops).unwrap();
+        assert_eq!((rep.applied, rep.parked), (3, 1));
+        assert_eq!(rep.defi_accounts, vec![acc.id.clone()]);
+        let got = b.defi_account(&acc.id).unwrap();
+        assert!(
+            got.last_synced_block.is_empty(),
+            "B reads the history from scratch"
+        );
+        assert_eq!(got.label, "Aave Base");
+        assert_eq!(b.borrow_rounds(&acc.id).unwrap(), vec![r]);
+        assert_eq!(b.defi_event(&adj.id).unwrap(), adj);
+
+        // B reads the history: the classification finds its event, and reading sends nothing.
+        b.merge_synced_events(&[defi::read(&acc, "0xaaa"), defi::read(&acc, "0xbbb")])
+            .unwrap();
+        let rep = b.apply_remote(vec![]).unwrap();
+        assert_eq!((rep.applied, rep.parked), (1, 0));
+        assert_eq!(b.defi_event(&ev.id).unwrap(), ev);
+        assert_eq!(b.outbox_len().unwrap(), 0);
+
+        // What each device reads for itself does not travel.
+        let mut later = acc.clone();
+        later.last_synced_block.insert("base".into(), 200);
+        a.upsert_defi_account(&later).unwrap();
+        a.merge_synced_events(&[defi::read(&acc, "0xccc")]).unwrap();
+        assert_eq!(a.outbox_len().unwrap(), 0);
+    }
+
+    #[test]
+    fn deleting_an_aave_account_reaches_the_other_device() {
+        use portfolio_core::defi::Classification;
+        let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
+        a.enable_sync().unwrap();
+        b.enable_sync().unwrap();
+        let (mut ca, mut cb) = (
+            Clock::new("a", None).unwrap(),
+            Clock::new("b", None).unwrap(),
+        );
+        let acc = defi::account();
+        a.upsert_defi_account(&acc).unwrap();
+        a.upsert_borrow_round(&defi::round(&acc, vec![])).unwrap();
+        send(&mut a, &mut ca, &mut b);
+        b.merge_synced_events(&[defi::read(&acc, "0xaaa")]).unwrap();
+        // A wallet entry B derived from the event.
+        let w = Wallet::new("HOLD", "#000");
+        b.upsert_wallet(&w).unwrap();
+        let x = asset(&w.id);
+        b.upsert_asset(&x).unwrap();
+        let mut derived = tx(&x.id, dec!(0.1));
+        derived.defi_event_id = Some(defi::read(&acc, "0xaaa").id);
+        b.upsert_transaction(&derived).unwrap();
+
+        // A deletes the account while B classifies one of its events: the deletion wins.
+        a.delete_defi_account(&acc.id).unwrap();
+        let mut ev = b.defi_events(&acc.id).unwrap()[0].clone();
+        ev.classification = Classification::Withdrawal;
+        ev.reviewed = true;
+        b.upsert_defi_event(&ev).unwrap();
+        send(&mut a, &mut ca, &mut b);
+        assert!(b.defi_account(&acc.id).is_err());
+        assert!(b.borrow_rounds(&acc.id).unwrap().is_empty());
+        assert!(
+            b.transaction(&derived.id).is_err(),
+            "derived entries go with the account"
+        );
+        let rep = send(&mut b, &mut cb, &mut a);
+        assert_eq!(rep.dropped, 1);
+        assert!(rep.defi_accounts.is_empty());
+    }
+
+    #[test]
+    fn unknown_kinds_and_unreadable_records_are_skipped() {
+        let mut s = Store::in_memory().unwrap();
+        let mut clock = Clock::new("z", None).unwrap();
+        let r = s
+            .apply_remote(vec![
+                Op::put(
+                    Entity::Setting,
+                    "theme",
+                    clock.tick(1),
+                    serde_json::json!("dark"),
+                ),
+                Op::put(
+                    Entity::Wallet,
+                    "w",
+                    clock.tick(2),
+                    serde_json::json!({"nome": "?"}),
+                ),
+            ])
+            .unwrap();
+        assert_eq!((r.skipped, r.applied), (2, 0));
+        assert!(s.wallets().unwrap().is_empty());
     }
 }

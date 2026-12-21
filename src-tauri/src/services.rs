@@ -1104,8 +1104,8 @@ pub async fn save_defi_account(ctx: &Ctx, input: DefiAccountInput) -> CmdResult<
         .as_ref()
         .is_some_and(|e| !e.address.eq_ignore_ascii_case(&address) || e.chains != chains);
     let keep = existing.as_ref().filter(|_| !reset);
-    let acc = DefiAccount {
-        id: input.id.clone().unwrap_or_else(new_id),
+    let mut acc = DefiAccount {
+        id: input.id.clone().unwrap_or_default(),
         protocol: existing
             .as_ref()
             .map(|e| e.protocol.clone())
@@ -1136,8 +1136,14 @@ pub async fn save_defi_account(ctx: &Ctx, input: DefiAccountInput) -> CmdResult<
         target_leverage: existing.as_ref().and_then(|e| e.target_leverage),
         reserve_usd: existing.as_ref().and_then(|e| e.reserve_usd),
     };
+    // Same address and network → same id on every device (Urutau Sync). Another address or
+    // network is another account: the old one goes, with what was read for it.
+    let old_id = acc.id.clone();
+    if existing.is_none() || reset {
+        acc.id = acc.deterministic_id();
+    }
     let stale = if reset {
-        generated_txs(&store, &acc.id)?
+        generated_txs(&store, &old_id)?
     } else {
         vec![]
     };
@@ -1146,7 +1152,10 @@ pub async fn save_defi_account(ctx: &Ctx, input: DefiAccountInput) -> CmdResult<
             for t in &stale {
                 s.delete_transaction(t)?;
             }
-            s.clear_defi_account_data(&acc.id)?;
+            s.clear_defi_account_data(&old_id)?;
+        }
+        if !old_id.is_empty() && old_id != acc.id {
+            s.delete_defi_account(&old_id)?;
         }
         s.upsert_defi_account(&acc)
     })?;

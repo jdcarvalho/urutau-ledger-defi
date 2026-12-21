@@ -208,8 +208,31 @@ pub fn aave_event_id(
     uuid::Uuid::new_v5(&AAVE_EVENT_NAMESPACE, name.as_bytes()).to_string()
 }
 
+/// Id of an Aave account, the same on every device: one account reads one address on one
+/// network, so two devices that add the same position end up with one account, not two.
+pub fn aave_account_id(protocol: &str, address: &str, chain: &str) -> Id {
+    let name = format!(
+        "account|{}|{}|{}",
+        protocol,
+        address.trim().to_lowercase(),
+        chain
+    );
+    uuid::Uuid::new_v5(&AAVE_EVENT_NAMESPACE, name.as_bytes()).to_string()
+}
+
 /// Prefix of the tx hash of adjustments the user enters by hand (they keep a random id).
 pub const ADJUSTMENT_TX_PREFIX: &str = "adjustment:";
+
+impl DefiAccount {
+    /// The id this account should have (see [`aave_account_id`]). An account still reading
+    /// several networks (before the split) keeps its id.
+    pub fn deterministic_id(&self) -> Id {
+        match self.chains.as_slice() {
+            [chain] => aave_account_id(&self.protocol, &self.address, chain),
+            _ => self.id.clone(),
+        }
+    }
+}
 
 impl DefiEvent {
     /// Entered by hand, not read from the chain.
@@ -1021,5 +1044,9 @@ mod event_id_tests {
         assert!(uuid::Uuid::parse_str(&a).is_ok());
         // Pinned: a change here would break ids already stored and synced.
         assert_eq!(a, "9e07ecbd-1094-5909-ac20-2be9bc897f1b");
+        let acc = aave_account_id("aave-v3", "0xAbC", "base");
+        assert_eq!(acc, aave_account_id("aave-v3", "0xabc", "base"));
+        assert_ne!(acc, aave_account_id("aave-v3", "0xabc", "arbitrum"));
+        assert_ne!(acc, a);
     }
 }
