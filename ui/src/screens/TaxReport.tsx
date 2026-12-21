@@ -8,7 +8,6 @@ import type { TaxRegime } from "../bindings/TaxRegime";
 import type { TaxReportBr } from "../bindings/TaxReportBr";
 import type { Wallet } from "../bindings/Wallet";
 import { errorText } from "../errors";
-import { donationAddresses } from "../donations";
 import { pickCsvToSave } from "../files";
 import { useApp, useFmt } from "../store";
 
@@ -171,7 +170,7 @@ export function TaxReport() {
         </button>
       </div>
 
-      {hasData && donationAddresses().length > 0 && (
+      {hasData && (
         <div className="callout donate-callout" role="note">
           <span className="grow">
             <strong>♥ {t("tax.donateTitle")}</strong> {t("tax.donateText")}

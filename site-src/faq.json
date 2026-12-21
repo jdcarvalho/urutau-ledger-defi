@@ -35,8 +35,8 @@
       "pt": "É de graça mesmo?"
     },
     "a": {
-      "en": "Yes. Urutau is free software under the AGPL-3.0-or-later license, with no ads, no paid plan and no feature behind a paywall. The project is kept alive by <a href=\"#support\">voluntary donations</a>.",
-      "pt": "Sim. O Urutau é software livre sob a licença AGPL-3.0-or-later, sem anúncios, sem plano pago e sem funcionalidade bloqueada. O projeto se mantém com <a href=\"#support\">doações voluntárias</a>."
+      "en": "Yes. Urutau is free software under the AGPL-3.0-or-later license, with no ads and no feature of the app behind a paywall. The project is kept alive by <a href=\"#support\">voluntary donations</a> and by Urutau Sync, an optional paid service that keeps your data end-to-end encrypted and in sync across your devices.",
+      "pt": "Sim. O Urutau é software livre sob a licença AGPL-3.0-or-later, sem anúncios e sem nenhuma funcionalidade do app bloqueada. O projeto se mantém com <a href=\"#support\">doações voluntárias</a> e com o Urutau Sync, um serviço pago e opcional que mantém seus dados sincronizados entre seus dispositivos, com criptografia de ponta a ponta."
     }
   },
   {
