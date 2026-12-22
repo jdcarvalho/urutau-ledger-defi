@@ -65,7 +65,12 @@ export function Sidebar() {
             aria-current={isWallet(null) ? "page" : undefined}
             onClick={() => navigate({ kind: "portfolio", walletId: null })}
           >
-            <span className="dot all" aria-hidden="true" />
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="5.5" height="7" rx="1.2" />
+              <rect x="9" y="1.5" width="5.5" height="4" rx="1.2" />
+              <rect x="1.5" y="10.5" width="5.5" height="4" rx="1.2" />
+              <rect x="9" y="7.5" width="5.5" height="7" rx="1.2" />
+            </svg>
             <span className="grow">{t("sidebar.dashboard")}</span>
           </button>
         </li>

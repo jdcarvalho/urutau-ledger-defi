@@ -1796,6 +1796,15 @@ tr.selected td {
   width: 150px;
 }
 
+.nav-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
 /* Dashboard: one line per Aave market, the figures that decide the risk. */
 .aave-overview {
   display: flex;
