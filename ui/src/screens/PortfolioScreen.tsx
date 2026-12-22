@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { PortfolioView } from "../bindings/PortfolioView";
 import type { RebalanceView } from "../bindings/RebalanceView";
+import { AaveOverview } from "../components/AaveOverview";
 import { AllocationDonut } from "../components/AllocationDonut";
 import { EmptyState } from "../components/EmptyState";
 import { MissionCard } from "../components/MissionCard";
@@ -49,7 +50,7 @@ export function PortfolioScreen({ walletId }: { walletId: string | null }) {
               {wallet.name}
             </>
           ) : (
-            t("sidebar.all")
+            t("sidebar.dashboard")
           )}
         </h2>
         {wallet && (
@@ -60,6 +61,8 @@ export function PortfolioScreen({ walletId }: { walletId: string | null }) {
       </div>
       {wallet?.description && <p className="muted">{wallet.description}</p>}
       <SummaryCard summary={view.summary} />
+      {!wallet && <AaveOverview />}
+      {!wallet && <h3 className="section-title">{t("dashboard.wallets")}</h3>}
       {wallet && view.btcMission && (
         <MissionCard mission={view.btcMission} onEdit={() => openDialog({ kind: "wallet", wallet })} />
       )}

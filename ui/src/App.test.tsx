@@ -81,7 +81,13 @@ describe("App (mock backend)", () => {
     expect(document.body.textContent).toContain("Capital próprio");
     await click(byText("Preferências"));
     expect(document.body.textContent).toContain("Moeda base");
-    await click(byText("Todas"));
+    await click(byText("Dashboard"));
+    await flush();
+    // The dashboard lists the Aave market with its health factor and liquidation price.
+    const aave = document.querySelector('[aria-label="Contas Aave"]');
+    expect(aave?.textContent).toContain("Aave principal");
+    expect(aave?.textContent).toContain("Preço de liquidação");
+    expect(aave?.querySelector(".aave-hf")?.textContent).toMatch(/\d,\d\d/);
     await click(document.querySelector("table.positions tbody tr.clickable"));
     expect(document.body.textContent).toContain("Transações");
   });
