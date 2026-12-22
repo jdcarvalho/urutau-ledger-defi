@@ -71,6 +71,8 @@ const MIGRATIONS: &[&str] = &[
     sync::MIGRATION,
     // v5 — Urutau Sync: Aave accounts, borrow rounds, manual adjustments and classifications
     sync::MIGRATION_DEFI,
+    // v6 — Urutau Sync: resending keeps each record's real version
+    sync::MIGRATION_RESEND,
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;

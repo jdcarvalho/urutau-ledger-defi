@@ -120,19 +120,110 @@ WHEN (SELECT enabled AND NOT applying FROM sync_control) AND NOT NEW.tx_hash LIK
 BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('defi_classification', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
 "#;
 
+/// v6: resending keeps each record's real version. While sync is off nothing is recorded, so a
+/// change made then marks the record's version as unknown ([`STALE`]); turning sync on again
+/// sends a record with the version it already had when it was not touched since, and with a new
+/// stamp only when it was. Deletions travel too, so a record deleted elsewhere does not come back.
+pub(crate) const MIGRATION_RESEND: &str = r#"
+ALTER TABLE sync_outbox ADD COLUMN hlc TEXT;
+CREATE TRIGGER sync_off_wallets_ins AFTER INSERT ON wallets
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'wallet' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_wallets_upd AFTER UPDATE ON wallets
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND OLD.data IS NOT NEW.data
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'wallet' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_wallets_del AFTER DELETE ON wallets
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'wallet' AND id = OLD.id; END;
+CREATE TRIGGER sync_off_assets_ins AFTER INSERT ON assets
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'asset' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_assets_upd AFTER UPDATE ON assets
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND OLD.data IS NOT NEW.data
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'asset' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_assets_del AFTER DELETE ON assets
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'asset' AND id = OLD.id; END;
+CREATE TRIGGER sync_off_transactions_ins AFTER INSERT ON transactions
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'transaction' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_transactions_upd AFTER UPDATE ON transactions
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND OLD.data IS NOT NEW.data
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'transaction' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_transactions_del AFTER DELETE ON transactions
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'transaction' AND id = OLD.id; END;
+CREATE TRIGGER sync_off_rebalance_ins AFTER INSERT ON rebalance_state
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'rebalance_state' AND id = NEW.wallet_id; END;
+CREATE TRIGGER sync_off_rebalance_upd AFTER UPDATE ON rebalance_state
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND OLD.data IS NOT NEW.data
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'rebalance_state' AND id = NEW.wallet_id; END;
+CREATE TRIGGER sync_off_rebalance_del AFTER DELETE ON rebalance_state
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'rebalance_state' AND id = OLD.wallet_id; END;
+CREATE TRIGGER sync_off_defi_accounts_ins AFTER INSERT ON defi_accounts
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'defi_account' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_defi_accounts_upd AFTER UPDATE ON defi_accounts
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND json_remove(OLD.data, '$.lastSyncedBlock', '$.lastSyncedAt') IS NOT json_remove(NEW.data, '$.lastSyncedBlock', '$.lastSyncedAt')
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'defi_account' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_defi_accounts_del AFTER DELETE ON defi_accounts
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'defi_account' AND id = OLD.id; END;
+CREATE TRIGGER sync_off_borrow_rounds_ins AFTER INSERT ON borrow_rounds
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'borrow_round' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_borrow_rounds_upd AFTER UPDATE ON borrow_rounds
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND OLD.data IS NOT NEW.data
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'borrow_round' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_borrow_rounds_del AFTER DELETE ON borrow_rounds
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'borrow_round' AND id = OLD.id; END;
+CREATE TRIGGER sync_off_defi_manual_ins AFTER INSERT ON defi_events
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND NEW.tx_hash LIKE 'adjustment:%'
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'defi_event' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_defi_manual_upd AFTER UPDATE ON defi_events
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND NEW.tx_hash LIKE 'adjustment:%' AND (OLD.data IS NOT NEW.data OR OLD.id IS NOT NEW.id)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'defi_event' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_defi_manual_del AFTER DELETE ON defi_events
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND OLD.tx_hash LIKE 'adjustment:%'
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'defi_event' AND id = OLD.id; END;
+CREATE TRIGGER sync_off_defi_classification_upd AFTER UPDATE ON defi_events
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND NOT NEW.tx_hash LIKE 'adjustment:%' AND (json_extract(OLD.data, '$.classification') IS NOT json_extract(NEW.data, '$.classification') OR json_extract(OLD.data, '$.reviewed') IS NOT json_extract(NEW.data, '$.reviewed') OR json_extract(OLD.data, '$.reason') IS NOT json_extract(NEW.data, '$.reason') OR json_extract(OLD.data, '$.note') IS NOT json_extract(NEW.data, '$.note') OR json_extract(OLD.data, '$.borrowRoundId') IS NOT json_extract(NEW.data, '$.borrowRoundId') OR json_extract(OLD.data, '$.destinationWalletId') IS NOT json_extract(NEW.data, '$.destinationWalletId') OR json_extract(OLD.data, '$.sourceWalletId') IS NOT json_extract(NEW.data, '$.sourceWalletId') OR json_extract(OLD.data, '$.ignored') IS NOT json_extract(NEW.data, '$.ignored'))
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'defi_classification' AND id = NEW.id; END;
+"#;
+
+/// A version made unknown by a change while sync was off: older than any real one.
+const STALE: &str = "0000000000000000-000000-~";
+
 /// Seeds the outbox with every synced row that exists when sync is turned on.
 const SEED: &str = r#"
-INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'wallet', id, ?1, data FROM wallets ORDER BY ord, rowid;
-INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'asset', id, ?1, data FROM assets ORDER BY rowid;
-INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'transaction', id, ?1, data FROM transactions
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'wallet', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'wallet' AND v.id = wallets.id) FROM wallets ORDER BY ord, rowid;
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'asset', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'asset' AND v.id = assets.id) FROM assets ORDER BY rowid;
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'transaction', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'transaction' AND v.id = transactions.id) FROM transactions
     WHERE json_extract(data, '$.defiEventId') IS NULL ORDER BY date, rowid;
-INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'rebalance_state', wallet_id, ?1, data FROM rebalance_state;
-INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'defi_account', id, ?1, data FROM defi_accounts ORDER BY rowid;
-INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'borrow_round', id, ?1, data FROM borrow_rounds ORDER BY rowid;
-INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'defi_event', id, ?1, data FROM defi_events
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'rebalance_state', wallet_id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'rebalance_state' AND v.id = rebalance_state.wallet_id) FROM rebalance_state;
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'defi_account', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'defi_account' AND v.id = defi_accounts.id) FROM defi_accounts ORDER BY rowid;
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'borrow_round', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'borrow_round' AND v.id = borrow_rounds.id) FROM borrow_rounds ORDER BY rowid;
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'defi_event', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'defi_event' AND v.id = defi_events.id) FROM defi_events
     WHERE tx_hash LIKE 'adjustment:%' ORDER BY date, rowid;
-INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'defi_classification', id, ?1, data FROM defi_events
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'defi_classification', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'defi_classification' AND v.id = defi_events.id) FROM defi_events
     WHERE tx_hash NOT LIKE 'adjustment:%' AND (json_extract(data, '$.reviewed') = 1 OR json_extract(data, '$.ignored') = 1 OR json_extract(data, '$.reason') IS NOT NULL OR json_extract(data, '$.note') IS NOT NULL OR json_extract(data, '$.borrowRoundId') IS NOT NULL OR json_extract(data, '$.destinationWalletId') IS NOT NULL OR json_extract(data, '$.sourceWalletId') IS NOT NULL) ORDER BY date, rowid;
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, NULL, NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v
+    WHERE v.entity = 'wallet' AND NOT EXISTS (SELECT 1 FROM wallets r WHERE r.id = v.id);
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, NULL, NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v
+    WHERE v.entity = 'asset' AND NOT EXISTS (SELECT 1 FROM assets r WHERE r.id = v.id);
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, NULL, NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v
+    WHERE v.entity = 'transaction' AND NOT EXISTS (SELECT 1 FROM transactions r WHERE r.id = v.id);
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, NULL, NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v
+    WHERE v.entity = 'rebalance_state' AND NOT EXISTS (SELECT 1 FROM rebalance_state r WHERE r.wallet_id = v.id);
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, NULL, NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v
+    WHERE v.entity = 'defi_account' AND NOT EXISTS (SELECT 1 FROM defi_accounts r WHERE r.id = v.id);
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, NULL, NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v
+    WHERE v.entity = 'borrow_round' AND NOT EXISTS (SELECT 1 FROM borrow_rounds r WHERE r.id = v.id);
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, NULL, NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v
+    WHERE v.entity = 'defi_event' AND NOT EXISTS (SELECT 1 FROM defi_events r WHERE r.id = v.id AND r.tx_hash LIKE 'adjustment:%');
 "#;
 
 /// What travels of an event read from Aave: the user's decisions, plus the account to tell a
@@ -289,7 +380,7 @@ impl Store {
         self.atomic(|s| {
             let mut st = s
                 .conn
-                .prepare("SELECT seq, entity, id, ms, data FROM sync_outbox ORDER BY seq")?;
+                .prepare("SELECT seq, entity, id, ms, data, hlc FROM sync_outbox ORDER BY seq")?;
             let rows = st
                 .query_map([], |r| {
                     Ok((
@@ -298,16 +389,25 @@ impl Store {
                         r.get::<_, String>(2)?,
                         r.get::<_, i64>(3)?,
                         r.get::<_, Option<String>>(4)?,
+                        r.get::<_, Option<String>>(5)?,
                     ))
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
             drop(st);
             let mut last_seq = 0;
             let mut latest: std::collections::HashMap<(Entity, String), Op> = Default::default();
-            for (seq, entity, id, ms, data) in rows {
+            for (seq, entity, id, ms, data, known) in rows {
                 last_seq = seq;
                 let entity = parse_entity(&entity)?;
-                let hlc = clock.tick(ms.max(0) as u64);
+                // A resend keeps the version the record already had; anything else is new now.
+                let known = known.as_deref().filter(|h| *h != STALE);
+                let hlc = match known.map(parse_hlc).transpose()? {
+                    Some(h) => {
+                        let _ = clock.observe(&h, ms.max(0) as u64);
+                        h
+                    }
+                    None => clock.tick(ms.max(0) as u64),
+                };
                 let data = data
                     .map(|d| serde_json::from_str(&d))
                     .transpose()?
@@ -746,6 +846,111 @@ mod tests {
         let (ops, last) = from.take_outbox(clock).unwrap();
         from.ack_outbox(last).unwrap();
         to.apply_remote(ops).unwrap()
+    }
+
+    fn wallet_name(s: &Store, id: &str) -> Option<String> {
+        s.wallets()
+            .unwrap()
+            .into_iter()
+            .find(|w| w.id == id)
+            .map(|w| w.name)
+    }
+
+    /// A and B in sync with one wallet; returns the wallet and both clocks.
+    fn synced_pair(a: &mut Store, b: &mut Store) -> (Wallet, Clock, Clock) {
+        a.enable_sync().unwrap();
+        b.enable_sync().unwrap();
+        let (mut ca, mut cb) = (
+            Clock::new("a", None).unwrap(),
+            Clock::new("b", None).unwrap(),
+        );
+        let w = Wallet::new("Cold", "#000");
+        a.upsert_wallet(&w).unwrap();
+        send(a, &mut ca, b);
+        send(b, &mut cb, a);
+        (w, ca, cb)
+    }
+
+    #[test]
+    fn resending_keeps_real_versions_so_a_stale_copy_does_not_win() {
+        let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
+        let (mut w, mut ca, mut cb) = synced_pair(&mut a, &mut b);
+
+        // A leaves; B renames the wallet afterwards. A never hears of it.
+        a.disable_sync().unwrap();
+        w.name = "Nova".into();
+        b.upsert_wallet(&w).unwrap();
+        send(&mut b, &mut cb, &mut Store::in_memory().unwrap());
+
+        // Both send everything again (e.g. a new account), B first, A last.
+        b.disable_sync().unwrap();
+        b.enable_sync().unwrap();
+        a.enable_sync().unwrap();
+        let (ops_b, last_b) = b.take_outbox(&mut cb).unwrap();
+        let (ops_a, last_a) = a.take_outbox(&mut ca).unwrap();
+        b.ack_outbox(last_b).unwrap();
+        a.ack_outbox(last_a).unwrap();
+        b.apply_remote(ops_a).unwrap();
+        a.apply_remote(ops_b).unwrap();
+
+        // The later edit wins on both, not the copy that was sent last.
+        assert_eq!(wallet_name(&a, &w.id).as_deref(), Some("Nova"));
+        assert_eq!(wallet_name(&b, &w.id).as_deref(), Some("Nova"));
+    }
+
+    #[test]
+    fn a_change_while_off_is_sent_as_new_when_sync_comes_back() {
+        let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
+        let (mut w, mut ca, _) = synced_pair(&mut a, &mut b);
+        let before = a.version(Entity::Wallet, &w.id).unwrap();
+
+        a.disable_sync().unwrap();
+        w.name = "Offline".into();
+        a.upsert_wallet(&w).unwrap();
+        assert_eq!(a.version(Entity::Wallet, &w.id).unwrap().to_string(), STALE);
+
+        a.enable_sync().unwrap();
+        let (ops, _) = a.take_outbox(&mut ca).unwrap();
+        let op = ops.iter().find(|o| o.id == w.id).unwrap();
+        assert!(op.hlc > before);
+        b.apply_remote(ops).unwrap();
+        assert_eq!(wallet_name(&b, &w.id).as_deref(), Some("Offline"));
+    }
+
+    #[test]
+    fn a_deletion_travels_on_resend() {
+        let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
+        let (w, mut ca, _) = synced_pair(&mut a, &mut b);
+
+        // Deleted while synced, then sync turned off and on: the deletion is sent again.
+        a.delete_wallet(&w.id).unwrap();
+        let (ops, last) = a.take_outbox(&mut ca).unwrap();
+        a.ack_outbox(last).unwrap();
+        let deleted_at = ops[0].hlc.clone();
+        a.disable_sync().unwrap();
+        a.enable_sync().unwrap();
+        let (ops, _) = a.take_outbox(&mut ca).unwrap();
+        assert_eq!(ops.len(), 1);
+        assert!(ops[0].data.is_none());
+        assert_eq!(ops[0].hlc, deleted_at);
+        b.apply_remote(ops).unwrap();
+        assert_eq!(wallet_name(&b, &w.id), None);
+    }
+
+    #[test]
+    fn a_deletion_while_off_travels_as_new() {
+        let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
+        let (w, mut ca, _) = synced_pair(&mut a, &mut b);
+        let before = a.version(Entity::Wallet, &w.id).unwrap();
+
+        a.disable_sync().unwrap();
+        a.delete_wallet(&w.id).unwrap();
+        a.enable_sync().unwrap();
+        let (ops, _) = a.take_outbox(&mut ca).unwrap();
+        let op = ops.iter().find(|o| o.id == w.id).unwrap();
+        assert!(op.data.is_none() && op.hlc > before);
+        b.apply_remote(ops).unwrap();
+        assert_eq!(wallet_name(&b, &w.id), None);
     }
 
     #[test]
