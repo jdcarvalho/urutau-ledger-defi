@@ -1690,6 +1690,16 @@ tr.selected td {
   font-weight: 700;
 }
 
+/* Aave timeline: what left the source wallet for a supply (the rest was a fee). */
+.source-amount {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.source-amount .input {
+  width: 150px;
+}
+
 /* Support Urutau (donations) */
 .donate-points {
   margin: 0 0 12px;

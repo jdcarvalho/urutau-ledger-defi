@@ -1268,6 +1268,8 @@ const handlers: Record<string, Handler> = {
     const e = db.defiEvents.find((x) => x.id === i.eventId) ?? fail("not_found");
     if (i.classification === "expense" && !i.reason) fail("defi.reason_required", "reason");
     const sourceWalletId = i.classification === "own_capital" ? (i.sourceWalletId ?? null) : null;
+    const sourceAmount = sourceWalletId ? (i.sourceAmount ?? null) : null;
+    if (sourceAmount && D.cmp(sourceAmount, e.amount) < 0) fail("defi.source_amount_below", "sourceAmount");
     // Drop the previous outflow of this supply before checking the balance again.
     db.transactions = db.transactions.filter((t) => t.defiEventId !== e.id);
     if (sourceWalletId) {
@@ -1277,7 +1279,9 @@ const handlers: Record<string, Handler> = {
         db.assets.find((a) => a.walletId === sourceWalletId && a.symbol === sym) ??
         fail("defi.source_asset_missing", "sourceWalletId");
       const pos = position(asset.id);
-      if (D.cmp(e.amount, pos.quantity) > 0) fail("defi.source_insufficient", "sourceWalletId");
+      if (D.cmp(sourceAmount ?? e.amount, pos.quantity) > 0)
+        fail("defi.source_insufficient", "sourceWalletId");
+      const fee = sourceAmount && D.cmp(sourceAmount, e.amount) > 0 ? D.sub(sourceAmount, e.amount) : null;
       db.transactions.push({
         ...newTx({
           assetId: asset.id,
@@ -1288,6 +1292,8 @@ const handlers: Record<string, Handler> = {
         }),
         id: `${e.id}-out`,
         unitPrice: pos.avgCost,
+        fee: fee ?? "0",
+        feeCurrency: fee ? sym : null,
         origin: "aave_supply",
         defiEventId: e.id,
       });
@@ -1296,7 +1302,10 @@ const handlers: Record<string, Handler> = {
     e.reason = i.reason;
     e.note = i.note;
     e.destinationWalletId = i.destinationWalletId;
-    if (e.type === "supply") e.sourceWalletId = sourceWalletId;
+    if (e.type === "supply") {
+      e.sourceWalletId = sourceWalletId;
+      e.sourceAmount = sourceAmount;
+    }
     e.reviewed = true;
     return e;
   },
@@ -1354,6 +1363,7 @@ const handlers: Record<string, Handler> = {
       borrowRoundId: null,
       destinationWalletId: null,
       sourceWalletId: null,
+      sourceAmount: null,
       ignored: false,
     };
     db.defiEvents.push(e);

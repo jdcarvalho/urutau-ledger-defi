@@ -171,6 +171,11 @@ pub struct DefiEvent {
     /// the matching outflow there, so the amount isn't counted both in the wallet and in Aave.
     #[serde(default)]
     pub source_wallet_id: Option<Id>,
+    /// With a source wallet: what left that wallet, when more than the supplied amount (the
+    /// difference is a fee, e.g. a swap or bridge into the supplied token). None: the same amount.
+    #[serde(default)]
+    #[ts(type = "string | null")]
+    pub source_amount: Option<Decimal>,
     /// The user dropped this event from the history (e.g. old transactions of a position that
     /// was already closed). Kept stored so a sync doesn't bring it back; left out of the capital
     /// report, the reconciliation and the wallet entries.
@@ -796,6 +801,7 @@ mod tests {
             borrow_round_id: None,
             destination_wallet_id: None,
             source_wallet_id: None,
+            source_amount: None,
             ignored: false,
         }
     }

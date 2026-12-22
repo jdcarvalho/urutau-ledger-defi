@@ -1562,6 +1562,10 @@ pub fn classify_event(store: &mut Store, input: ClassifyInput) -> CmdResult<Defi
     let source_wallet_id = input
         .source_wallet_id
         .filter(|_| input.classification == Classification::OwnCapital);
+    let source_amount = input.source_amount.filter(|_| source_wallet_id.is_some());
+    if source_amount.is_some_and(|a| a < e.amount) {
+        return Err(CoreError::validation("sourceAmount", "defi.source_amount_below").into());
+    }
     if let Some(w) = &source_wallet_id {
         if e.event_type != DefiEventType::Supply {
             return Err(CoreError::validation("sourceWalletId", "defi.source_only_supply").into());
@@ -1580,7 +1584,7 @@ pub fn classify_event(store: &mut Store, input: ClassifyInput) -> CmdResult<Defi
             .collect();
         let base = store.settings()?.base_currency;
         let pos = compute_position(&txs, &asset.symbol, &base, &store.fx()?);
-        if e.amount > pos.quantity {
+        if source_amount.unwrap_or(e.amount) > pos.quantity {
             return Err(CoreError::validation("sourceWalletId", "defi.source_insufficient").into());
         }
     }
@@ -1593,6 +1597,7 @@ pub fn classify_event(store: &mut Store, input: ClassifyInput) -> CmdResult<Defi
     }
     if e.event_type == DefiEventType::Supply {
         e.source_wallet_id = source_wallet_id;
+        e.source_amount = source_amount;
     }
     let account_id = e.account_id.clone();
     store.atomic(|s| {
@@ -1688,6 +1693,11 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
             .cloned()
             .collect();
         let pos = compute_position(&kept, &asset.symbol, &base, &fx);
+        // What left the wallet beyond the supply was a fee, paid in the same asset.
+        let fee = e
+            .source_amount
+            .map(|a| a - e.amount)
+            .filter(|f| *f > Decimal::ZERO);
         new_txs.push(Transaction {
             id: format!("{}-out", e.id),
             asset_id: asset.id.clone(),
@@ -1696,8 +1706,8 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
             unit_price: Some(pos.avg_cost),
             price_source: PriceSource::User,
             price_currency: base.clone(),
-            fee: Decimal::ZERO,
-            fee_currency: None,
+            fee: fee.unwrap_or(Decimal::ZERO),
+            fee_currency: fee.map(|_| asset.symbol.clone()),
             funding_source: FundingSource::Own,
             borrow_round_id: None,
             transfer_id: None,
@@ -1909,6 +1919,7 @@ pub fn create_adjustment(
         borrow_round_id: None,
         destination_wallet_id: None,
         source_wallet_id: None,
+        source_amount: None,
         ignored: false,
     };
     store.upsert_defi_event(&e)?;

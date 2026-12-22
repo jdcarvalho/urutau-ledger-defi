@@ -420,6 +420,10 @@ pub struct ClassifyInput {
     /// Supply marked as own capital: wallet the deposited amount came from.
     #[serde(default)]
     pub source_wallet_id: Option<Id>,
+    /// With a source wallet: what left it, when more than the supply (the rest was a fee).
+    #[serde(default)]
+    #[ts(type = "string | null")]
+    pub source_amount: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
