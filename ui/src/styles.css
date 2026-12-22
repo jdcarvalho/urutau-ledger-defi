@@ -1693,8 +1693,8 @@ tr.selected td {
 /* Aave timeline: what left the source wallet for a supply (the rest was a fee). */
 .source-amount {
   display: inline-flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 8px;
 }
 .source-amount .input {
   width: 150px;
