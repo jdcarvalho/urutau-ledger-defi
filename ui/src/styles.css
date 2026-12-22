@@ -1796,6 +1796,73 @@ tr.selected td {
   width: 150px;
 }
 
+/* Dashboard: one line per Aave market, the figures that decide the risk. */
+.aave-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.aave-overview .card-title,
+.aave-overview p {
+  margin: 0;
+}
+.aave-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.aave-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.4fr) repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.aave-row:hover {
+  border-color: var(--primary);
+}
+.aave-row.alert {
+  border-color: var(--down);
+  background: color-mix(in srgb, var(--down) 7%, var(--surface-2));
+}
+.aave-name,
+.aave-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.aave-cell > .num {
+  font-weight: 600;
+}
+.aave-hf {
+  font-size: 17px;
+  font-weight: 700;
+}
+@media (max-width: 1100px) {
+  .aave-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .aave-name {
+    grid-column: 1 / -1;
+  }
+}
+.section-title {
+  margin: 8px 0 -4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
 /* Support Urutau (donations) */
 .donate-points {
   margin: 0 0 12px;

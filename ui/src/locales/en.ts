@@ -30,6 +30,7 @@ const en: Shape<Messages> = {
   sidebar: {
     wallets: "Wallets",
     all: "All",
+    dashboard: "Dashboard",
     archived: "Archived",
     defi: "DeFi",
     newDeposits: "New deposits",
@@ -488,6 +489,16 @@ const en: Shape<Messages> = {
     syncCode: "Each donation gives a code for Urutau Sync at US$ 18 a year instead of US$ 22.",
     button: "Donate",
     note: "The secure payment page at pay.urutau.xyz opens in your browser, processed by NOWPayments. Donations are voluntary and non-refundable. Thank you for your support!",
+  },
+  dashboard: {
+    aave: "Aave accounts",
+    noAave: "No position synced yet. Open the account and sync it.",
+    price: "Price",
+    priceOf: "{{asset}} price",
+    liqPrice: "Liquidation price",
+    liqHint:
+      "Liquidation price of the main collateral, assuming only it falls and the debt is in stablecoins.",
+    wallets: "Wallets",
   },
   defi: {
     addTitle: "Add Aave V3 account",

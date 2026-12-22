@@ -58,19 +58,20 @@ export function Sidebar() {
 
   return (
     <nav className="sidebar" aria-label={t("sidebar.wallets")}>
-      <h3 className="nav-title">{t("sidebar.wallets")}</h3>
       <ul className="nav-list">
         <li>
           <button
-            className={`nav-item ${isWallet(null) ? "active" : ""}`}
+            className={`nav-item dashboard-link ${isWallet(null) ? "active" : ""}`}
+            aria-current={isWallet(null) ? "page" : undefined}
             onClick={() => navigate({ kind: "portfolio", walletId: null })}
           >
             <span className="dot all" aria-hidden="true" />
-            <span className="grow">{t("sidebar.all")}</span>
+            <span className="grow">{t("sidebar.dashboard")}</span>
           </button>
         </li>
-        {active.map((w) => walletItem(w, true))}
       </ul>
+      <h3 className="nav-title">{t("sidebar.wallets")}</h3>
+      <ul className="nav-list">{active.map((w) => walletItem(w, true))}</ul>
       {archived.length > 0 && (
         <>
           <button

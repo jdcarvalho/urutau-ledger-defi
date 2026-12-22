@@ -26,6 +26,7 @@ const ptBR = {
   sidebar: {
     wallets: "Carteiras",
     all: "Todas",
+    dashboard: "Dashboard",
     archived: "Arquivadas",
     defi: "DeFi",
     newDeposits: "Novos depósitos",
@@ -487,6 +488,16 @@ const ptBR = {
     syncCode: "Cada doação gera um código para o Urutau Sync por US$ 18 ao ano em vez de US$ 22.",
     button: "Doar",
     note: "A página de pagamento segura em pay.urutau.xyz abre no navegador, processada pela NOWPayments. Doações são voluntárias e não são reembolsáveis. Obrigado pelo apoio!",
+  },
+  dashboard: {
+    aave: "Contas Aave",
+    noAave: "Nenhuma posição sincronizada ainda. Abra a conta e sincronize.",
+    price: "Preço",
+    priceOf: "Preço do {{asset}}",
+    liqPrice: "Preço de liquidação",
+    liqHint:
+      "Preço de liquidação do colateral principal, supondo que só ele cai e que a dívida é em stablecoin.",
+    wallets: "Carteiras",
   },
   defi: {
     addTitle: "Adicionar conta Aave V3",
