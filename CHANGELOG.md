@@ -6,10 +6,39 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+## [1.22.0] — 2026-12-22
+
 ### Added
+- **Dashboard**: "All" becomes **Dashboard**, at the top of the sidebar above the wallets. Besides
+  the summary, positions and allocation of every wallet, it lists each **Aave** market with its
+  health factor (in red below the alert), leverage, drop to liquidation, price of the main
+  collateral, liquidation price and net worth; clicking a line opens the account. The liquidation
+  price assumes only the main collateral falls and the debt is in stablecoins.
+- **Refresh also syncs Aave**: the **Refresh** button fetches quotes and then syncs every Aave
+  account, as the automatic refresh already did, so health factors and liquidation prices follow
+  the new quotes.
+- **Aave: fee on a supply from a wallet**: when a supply is marked as own capital coming from a
+  wallet, an optional **left the wallet** field takes what actually left it (e.g. 0.0045 for a
+  0.00448758 supply). The outflow recorded in that wallet is the supplied amount plus the
+  difference as a fee in the same coin, so the wallet balance matches. Exported as `sourceAmount`.
 - **Transactions by year and month**: the transactions list on the asset screen is split into
   month groups (with the count of each month) and, when there is more than one year, gets a year
   filter.
+- **Urutau Sync (preview)**: Preferences shows the upcoming Urutau Sync, an optional paid service
+  that keeps your data end-to-end encrypted and in sync across devices, with a recovery key
+  instead of word lists. Subscriptions are not open yet.
+
+### Changed
+- **Aave: leverage card**: the figures (effective leverage, drop to liquidation, how much to repay
+  to get back to the target, real leverage with the reserve) are shown as tiles with the detail
+  below; the target and reserve fields sit underneath with their unit, and the method is folded
+  into "How it's calculated".
+- **Support Urutau**: the dialog no longer shows wallet addresses and QR codes; **Donate** opens the
+  donation checkout at pay.urutau.xyz (crypto, from US$ 5), in the app's language.
+
+### Fixed
+- **Aave: result per unit**: the BTC/ETH/USD cards share the whole row and long amounts (8
+  decimals) no longer spill out of the card.
 
 ## [1.21.0] — 2026-12-20
 
