@@ -1093,6 +1093,10 @@ table.mini {
 }
 .kv.compact {
   font-size: 12.5px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.kv.compact dt {
+  min-width: 0;
 }
 .kv.compact dd {
   text-align: right;
@@ -1144,13 +1148,31 @@ table.mini {
   border-color: var(--down);
   background: color-mix(in srgb, var(--down) 7%, var(--surface));
 }
+/* Aave › result per unit: the cards share the row and the figures stay inside them. */
 .unit-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
   gap: 14px;
 }
+.unit-card {
+  min-width: 0;
+}
 .unit-result {
-  margin-bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 2px 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.unit-result .big {
+  font-size: 22px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.unit-card .kv dd {
+  white-space: nowrap;
 }
 .two-col {
   display: grid;
@@ -1688,6 +1710,80 @@ tr.selected td {
   margin: 0 0 8px;
   font-size: 15px;
   font-weight: 700;
+}
+
+/* Aave › Leverage: figures as tiles, then the plan form, the method folded away. */
+.lev-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.lev-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.lev-stat.warn {
+  border-color: color-mix(in srgb, var(--down) 45%, var(--border));
+}
+.lev-stat.ok {
+  border-color: color-mix(in srgb, var(--up) 45%, var(--border));
+}
+.lev-value {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.lev-plan .callout {
+  margin: -4px 0 14px;
+}
+.lev-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.lev-form .field {
+  flex: 0 1 200px;
+}
+.lev-form .error-text {
+  flex-basis: 100%;
+}
+.input-unit {
+  position: relative;
+  display: flex;
+}
+.input-unit > .input {
+  flex: 1;
+  padding-right: 44px;
+}
+.input-unit > span {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+.lev-how {
+  margin-top: 10px;
+}
+.lev-how summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.lev-how p {
+  margin: 6px 0 0;
 }
 
 /* Support Urutau (donations) */
