@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { Wallet } from "../bindings/Wallet";
-import { donationAddresses } from "../donations";
 import { taxReportEnabled } from "../screens/TaxReport";
 import { useApp } from "../store";
 
@@ -141,11 +140,9 @@ export function Sidebar() {
         >
           ⚙ {t("sidebar.preferences")}
         </button>
-        {donationAddresses().length > 0 && (
-          <button className="nav-item donate-link" onClick={() => openDialog({ kind: "donate" })}>
-            ♥ {t("donate.menu")}
-          </button>
-        )}
+        <button className="nav-item donate-link" onClick={() => openDialog({ kind: "donate" })}>
+          ♥ {t("donate.menu")}
+        </button>
         {state?.appVersion && (
           <span className="app-version muted" title={state.appCommit || undefined}>
             v{state.appVersion}

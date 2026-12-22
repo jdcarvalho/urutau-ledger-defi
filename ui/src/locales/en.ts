@@ -424,24 +424,12 @@ const en: Shape<Messages> = {
     title: "Support Urutau",
     menu: "Support Urutau",
     intro:
-      "Urutau is free, open source and ad-free. If it helps you look after your holdings, consider a crypto donation, straight to the project's wallets, with no middlemen.",
-    copy: "Copy address",
-    copied: "Address copied",
-    copiedShort: "Copied",
-    copyFailed: "Could not copy. Select the address and copy it manually.",
-    qrLabel: "QR code of the {{name}} donation address",
-    note: "Donations are voluntary and non-refundable. Always double-check the address before sending. Thank you for your support!",
-    btc: {
-      name: "Bitcoin",
-      networks: "Bitcoin network (on-chain).",
-      warning: "Send only BTC on the Bitcoin network.",
-    },
-    evm: {
-      name: "Ethereum and EVM networks",
-      networks: "ETH, BNB, POL, USDC or USDT on Ethereum, Base, BNB Chain, Polygon or Arbitrum.",
-      warning:
-        "Use only the networks listed. Do not send over Tron, Solana, Optimism or other networks: the funds may be lost.",
-    },
+      "Urutau is free, open source and ad-free. If it helps you look after your holdings, consider a crypto donation.",
+    coins: "USDT, USDC, Bitcoin and dozens of other coins, on the network you prefer.",
+    oneOff: "One-off, from US$ 5, with no recurring charge.",
+    syncCode: "Each donation gives a code for Urutau Sync at US$ 18 a year instead of US$ 22.",
+    button: "Donate",
+    note: "The secure payment page at pay.urutau.xyz opens in your browser, processed by NOWPayments. Donations are voluntary and non-refundable. Thank you for your support!",
   },
   defi: {
     addTitle: "Add Aave V3 account",

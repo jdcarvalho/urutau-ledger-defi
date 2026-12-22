@@ -420,24 +420,12 @@ const ptBR = {
     title: "Apoie o Urutau",
     menu: "Apoiar o Urutau",
     intro:
-      "O Urutau é gratuito, de código aberto e sem anúncios. Se ele ajuda você a cuidar do seu patrimônio, considere uma doação em cripto, direto para as carteiras do projeto, sem intermediários.",
-    copy: "Copiar endereço",
-    copied: "Endereço copiado",
-    copiedShort: "Copiado",
-    copyFailed: "Não consegui copiar. Selecione o endereço e copie manualmente.",
-    qrLabel: "QR code do endereço de doação em {{name}}",
-    note: "Doações são voluntárias e não são reembolsáveis. Confira sempre o endereço antes de enviar. Obrigado pelo apoio!",
-    btc: {
-      name: "Bitcoin",
-      networks: "Rede Bitcoin (on-chain).",
-      warning: "Envie só BTC pela rede Bitcoin.",
-    },
-    evm: {
-      name: "Ethereum e redes EVM",
-      networks: "ETH, BNB, POL, USDC ou USDT nas redes Ethereum, Base, BNB Chain, Polygon ou Arbitrum.",
-      warning:
-        "Use só as redes listadas. Não envie por Tron, Solana, Optimism ou outras redes: o valor pode se perder.",
-    },
+      "O Urutau é gratuito, de código aberto e sem anúncios. Se ele ajuda você a cuidar do seu patrimônio, considere uma doação em cripto.",
+    coins: "USDT, USDC, Bitcoin e dezenas de outras moedas, na rede que preferir.",
+    oneOff: "Avulsa, a partir de US$ 5, sem cobrança recorrente.",
+    syncCode: "Cada doação gera um código para o Urutau Sync por US$ 18 ao ano em vez de US$ 22.",
+    button: "Doar",
+    note: "A página de pagamento segura em pay.urutau.xyz abre no navegador, processada pela NOWPayments. Doações são voluntárias e não são reembolsáveis. Obrigado pelo apoio!",
   },
   defi: {
     addTitle: "Adicionar conta Aave V3",

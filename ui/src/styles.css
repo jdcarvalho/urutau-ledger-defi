@@ -1691,50 +1691,15 @@ tr.selected td {
 }
 
 /* Support Urutau (donations) */
-.donate-card {
-  display: flex;
-  gap: 18px;
-  align-items: flex-start;
-  padding: 14px;
-  margin: 12px 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-}
-.donate-card .qr {
-  flex: 0 0 auto;
-  border-radius: 8px;
-}
-.donate-info {
+.donate-points {
+  margin: 0 0 12px;
+  padding-left: 20px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 0;
-}
-.donate-info h4 {
-  margin: 0;
-  font-size: 14px;
-}
-.donate-info p {
-  margin: 0;
-}
-.donate-address {
-  font: 12.5px/1.4 var(--mono);
-  word-break: break-all;
-  user-select: all;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 8px;
 }
 .nav-item.donate-link {
   color: var(--muted);
-}
-@media (max-width: 560px) {
-  .donate-card {
-    flex-direction: column;
-    align-items: center;
-  }
 }
 
 /* New-version banner and Preferences › About › Updates */
