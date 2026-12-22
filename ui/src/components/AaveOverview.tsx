@@ -7,6 +7,7 @@ import type { ReservePosition } from "../bindings/ReservePosition";
 import * as D from "../lib/decimal";
 import { leverageView } from "../lib/leverage";
 import { useApp, useFmt } from "../store";
+import { ChainIcon } from "./ChainIcon";
 
 /** The collateral that weighs most on a market: its price is the one that moves the position. */
 function mainCollateral(view: DefiPositionView, m: MarketState): ReservePosition | null {
@@ -72,7 +73,9 @@ export function AaveOverview() {
                 onClick={() => navigate({ kind: "defi", accountId: v.account.id })}
               >
                 <span className="aave-name">
-                  <strong className="ellipsis">{v.account.label}</strong>
+                  <strong className="ellipsis aave-title">
+                    <ChainIcon chain={m.chain} size={18} /> {v.account.label}
+                  </strong>
                   <small className="muted ellipsis">
                     {m.marketName} · {t(`defi.chainNames.${m.chain}`, m.chain)}
                   </small>

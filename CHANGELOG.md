@@ -14,6 +14,8 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   health factor (in red below the alert), leverage, drop to liquidation, price of the main
   collateral, liquidation price and net worth; clicking a line opens the account. The liquidation
   price assumes only the main collateral falls and the debt is in stablecoins.
+- **Network icons for Aave accounts**: the sidebar, the account header and the Dashboard show the
+  icon of each account's network (Ethereum, Base, Arbitrum, Polygon, Optimism), drawn in the app.
 - **Refresh also syncs Aave**: the **Refresh** button fetches quotes and then syncs every Aave
   account, as the automatic refresh already did, so health factors and liquidation prices follow
   the new quotes.
