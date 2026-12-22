@@ -1690,6 +1690,80 @@ tr.selected td {
   font-weight: 700;
 }
 
+/* Aave › Leverage: figures as tiles, then the plan form, the method folded away. */
+.lev-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.lev-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.lev-stat.warn {
+  border-color: color-mix(in srgb, var(--down) 45%, var(--border));
+}
+.lev-stat.ok {
+  border-color: color-mix(in srgb, var(--up) 45%, var(--border));
+}
+.lev-value {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.lev-plan .callout {
+  margin: -4px 0 14px;
+}
+.lev-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.lev-form .field {
+  flex: 0 1 200px;
+}
+.lev-form .error-text {
+  flex-basis: 100%;
+}
+.input-unit {
+  position: relative;
+  display: flex;
+}
+.input-unit > .input {
+  flex: 1;
+  padding-right: 44px;
+}
+.input-unit > span {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+.lev-how {
+  margin-top: 10px;
+}
+.lev-how summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.lev-how p {
+  margin: 6px 0 0;
+}
+
 /* Support Urutau (donations) */
 .donate-points {
   margin: 0 0 12px;
