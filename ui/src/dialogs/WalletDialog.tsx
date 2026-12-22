@@ -71,7 +71,11 @@ export function WalletDialog({ wallet }: { wallet: Wallet | null }) {
           description: extras.description,
         });
         const needsUpdate =
-          exclude || missionOn || regime !== "unset" || targetDec !== null || (bandDec !== null && bandDec !== "3");
+          exclude ||
+          missionOn ||
+          regime !== "unset" ||
+          targetDec !== null ||
+          (bandDec !== null && bandDec !== "3");
         const w = needsUpdate
           ? await api.updateWallet({ ...created, ...extras, cashAssetIds: created.cashAssetIds })
           : created;

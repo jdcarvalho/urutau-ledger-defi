@@ -19,8 +19,11 @@ pub enum Entity {
     RebalanceState,
     /// Keyed by the setting name; only settings on the synced list.
     Setting,
-    /// Keyed by `account_id:chain:tx_hash:log_index:type`, the natural key of an Aave event.
+    /// What the user decided about an event read from Aave (classification, notes, wallets…),
+    /// keyed by the event id, the same on every device. The event itself is read by each device.
     DefiClassification,
+    /// An event entered by hand (adjustment): no device can read it from Aave, so it travels whole.
+    DefiEvent,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

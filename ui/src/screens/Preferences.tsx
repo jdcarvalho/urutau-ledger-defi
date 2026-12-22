@@ -12,6 +12,7 @@ import { confirmAction, pickFolder } from "../files";
 import * as D from "../lib/decimal";
 import { useApp, useFmt } from "../store";
 import { taxReportEnabled } from "./TaxReport";
+import { UrutauSyncCard } from "./UrutauSyncCard";
 
 export const CURRENCIES = ["BRL", "USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "ARS", "MXN"];
 
@@ -148,6 +149,39 @@ export function Preferences() {
               : t("prefs.autosave")}
         </span>
       </div>
+
+      <UrutauSyncCard />
+
+      {db && (
+        <section className="card">
+          <h3 className="card-title">{t("prefs.database")}</h3>
+          <p className="muted">{t("prefs.dbHint")}</p>
+          <p className="muted small">{t("prefs.dbSharedFolder")}</p>
+          <code className="db-path" title={db.path}>
+            {db.path}
+          </code>
+          {db.isDefault && <p className="muted small">{t("prefs.dbDefault")}</p>}
+          {db.missingPath && (
+            <p className="error-text" role="alert">
+              {t("prefs.dbMissing", { path: db.missingPath })}
+            </p>
+          )}
+          <div className="row-actions">
+            <button
+              className="btn"
+              disabled={moving}
+              onClick={async () => void moveDb(await pickFolder(parentOf(db.path)))}
+            >
+              {moving ? t("prefs.dbMoving") : t("prefs.dbMove")}
+            </button>
+            {!db.isDefault && (
+              <button className="btn" disabled={moving} onClick={() => void moveDb(parentOf(db.defaultPath))}>
+                {t("prefs.dbBackToDefault")}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="card form">
         <h3 className="card-title">{t("prefs.general")}</h3>
@@ -374,36 +408,6 @@ export function Preferences() {
         </label>
         <p className="muted small">{t("tax.selfCustodyHint")}</p>
       </section>
-
-      {db && (
-        <section className="card">
-          <h3 className="card-title">{t("prefs.database")}</h3>
-          <p className="muted">{t("prefs.dbHint")}</p>
-          <code className="db-path" title={db.path}>
-            {db.path}
-          </code>
-          {db.isDefault && <p className="muted small">{t("prefs.dbDefault")}</p>}
-          {db.missingPath && (
-            <p className="error-text" role="alert">
-              {t("prefs.dbMissing", { path: db.missingPath })}
-            </p>
-          )}
-          <div className="row-actions">
-            <button
-              className="btn"
-              disabled={moving}
-              onClick={async () => void moveDb(await pickFolder(parentOf(db.path)))}
-            >
-              {moving ? t("prefs.dbMoving") : t("prefs.dbMove")}
-            </button>
-            {!db.isDefault && (
-              <button className="btn" disabled={moving} onClick={() => void moveDb(parentOf(db.defaultPath))}>
-                {t("prefs.dbBackToDefault")}
-              </button>
-            )}
-          </div>
-        </section>
-      )}
 
       <section className="card">
         <h3 className="card-title">{t("prefs.backups")}</h3>

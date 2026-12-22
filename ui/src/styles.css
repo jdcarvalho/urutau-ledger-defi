@@ -2013,3 +2013,65 @@ table.cmc-tokens .warn-text {
   gap: 12px;
   background: color-mix(in srgb, var(--primary) 14%, transparent);
 }
+
+/* Urutau Sync */
+.sync-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.sync-key {
+  font-family: var(--mono);
+  font-size: 1.15em;
+  letter-spacing: 0.04em;
+  padding: 10px 14px;
+  border: 1px dashed color-mix(in srgb, var(--primary) 55%, var(--border));
+  border-radius: var(--radius);
+  background: var(--surface);
+  user-select: all;
+  word-break: break-all;
+}
+.sync-key-input {
+  width: 100%;
+  font-family: var(--mono);
+  letter-spacing: 0.03em;
+}
+/* Destaque do Urutau Sync: o gradiente azul e rosa da identidade do site. */
+.card.urutau-sync {
+  position: relative;
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--primary) 16%, transparent),
+      color-mix(in srgb, #b6509e 10%, transparent) 55%,
+      transparent 85%
+    ),
+    var(--surface);
+  box-shadow: 0 14px 36px -22px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+.card.urutau-sync .card-title {
+  display: inline-block;
+  background: linear-gradient(90deg, var(--primary), #b6509e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 1.15em;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .card.urutau-sync .card-title {
+    background-image: linear-gradient(90deg, #8aa2ff, #e29bd0 60%, #ffc27a);
+  }
+}
+:root[data-theme="dark"] .card.urutau-sync .card-title {
+  background-image: linear-gradient(90deg, #8aa2ff, #e29bd0 60%, #ffc27a);
+}
+.urutau-sync p {
+  margin: 0;
+}
+.urutau-sync textarea {
+  width: 100%;
+  font-family: var(--mono);
+  resize: vertical;
+}

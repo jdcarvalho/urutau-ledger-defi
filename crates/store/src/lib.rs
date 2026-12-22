@@ -69,6 +69,10 @@ const MIGRATIONS: &[&str] = &[
     CREATE TABLE fx_history (currency TEXT NOT NULL, day TEXT NOT NULL, buy TEXT NOT NULL, sell TEXT NOT NULL, PRIMARY KEY (currency, day));
     "#, // v4 — Urutau Sync: change log and per-record versions (see sync.rs)
     sync::MIGRATION,
+    // v5 — Urutau Sync: Aave accounts, borrow rounds, manual adjustments and classifications
+    sync::MIGRATION_DEFI,
+    // v6 — Urutau Sync: resending keeps each record's real version
+    sync::MIGRATION_RESEND,
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -540,11 +544,44 @@ impl Store {
         Ok(added)
     }
 
-    /// Gives every event read from Aave its deterministic id ([`DefiEvent::deterministic_id`]),
-    /// moving the references along: borrow rounds (`eventIds`) and wallet entries derived from
-    /// the event (`defiEventId`). Manual adjustments keep their id. Runs at startup and after an
-    /// import; does nothing once every id is right. Returns how many events changed id.
+    /// Gives every Aave account and every event read from Aave the id all devices compute the
+    /// same way ([`DefiAccount::deterministic_id`], [`DefiEvent::deterministic_id`]), moving the
+    /// references along: what belongs to the account, borrow rounds (`eventIds`) and wallet
+    /// entries derived from an event (`defiEventId`). Manual adjustments keep their id. Runs at
+    /// startup and after an import; does nothing once every id is right. Returns how many
+    /// accounts and events changed id.
     pub fn rekey_defi_events(&mut self) -> StoreResult<u32> {
+        let moved_accounts = self.rekey_defi_accounts()?;
+        Ok(moved_accounts + self.rekey_events_only()?)
+    }
+
+    fn rekey_defi_accounts(&mut self) -> StoreResult<u32> {
+        let accounts = self.defi_accounts()?;
+        self.atomic(|s| {
+            let mut moved = 0;
+            for acc in accounts {
+                let new = acc.deterministic_id();
+                if new == acc.id || s.defi_account(&new).is_ok() {
+                    continue;
+                }
+                let old = acc.id.clone();
+                s.upsert_defi_account(&DefiAccount { id: new.clone(), ..acc })?;
+                for table in ["defi_events", "borrow_rounds", "defi_snapshots"] {
+                    s.conn.execute(
+                        &format!(
+                            "UPDATE {table} SET account_id = ?2, data = json_set(data, '$.accountId', ?2) WHERE account_id = ?1"
+                        ),
+                        params![old, new],
+                    )?;
+                }
+                s.delete_defi_account(&old)?;
+                moved += 1;
+            }
+            Ok(moved)
+        })
+    }
+
+    fn rekey_events_only(&mut self) -> StoreResult<u32> {
         let accounts = self.defi_accounts()?;
         self.atomic(|s| {
             let mut renames: HashMap<String, String> = HashMap::new();
@@ -985,10 +1022,25 @@ mod tests {
         t.asset_id = a.id.clone();
         s.upsert_transaction(&t).unwrap();
 
-        assert_eq!(s.rekey_defi_events().unwrap(), 1);
+        s.save_defi_snapshot(&DefiSnapshot {
+            account_id: "acc".into(),
+            supplies: vec![],
+            borrows: vec![],
+            markets: vec![],
+            blocks: Default::default(),
+            fetched_at: Utc::now(),
+            source: "test".into(),
+        })
+        .unwrap();
+
+        assert_eq!(s.rekey_defi_events().unwrap(), 2);
+        let acc_id = acc.deterministic_id();
+        assert!(s.defi_account("acc").is_err());
+        assert_eq!(s.defi_account(&acc_id).unwrap().label, "Aave");
+        assert!(s.defi_snapshot(&acc_id).unwrap().is_some());
         let want = base.deterministic_id(&acc.address);
         let ids: Vec<String> = s
-            .defi_events("acc")
+            .defi_events(&acc_id)
             .unwrap()
             .into_iter()
             .map(|e| e.id)
@@ -996,8 +1048,10 @@ mod tests {
         assert!(ids.contains(&want) && ids.contains(&manual.id) && !ids.contains(&base.id));
         let moved = s.defi_event(&want).unwrap();
         assert_eq!(moved.note.as_deref(), Some("pra viagem"));
+        assert_eq!(moved.account_id, acc_id);
+        assert_eq!(s.borrow_rounds(&acc_id).unwrap()[0].account_id, acc_id);
         assert_eq!(
-            s.borrow_rounds("acc").unwrap()[0].event_ids,
+            s.borrow_rounds(&acc_id).unwrap()[0].event_ids,
             vec![want.clone(), manual.id.clone()]
         );
         assert_eq!(s.transaction(&t.id).unwrap().defi_event_id, Some(want));

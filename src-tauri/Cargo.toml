@@ -16,6 +16,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 portfolio-core.workspace = true
 portfolio-store.workspace = true
+portfolio-sync = { workspace = true, features = ["http"] }
 portfolio-quotes.workspace = true
 portfolio-defi.workspace = true
 portfolio-io.workspace = true
@@ -41,5 +42,6 @@ robius-authentication = "0.3.1"
 tauri-plugin-single-instance = "2"
 
 [dev-dependencies]
+portfolio-sync = { workspace = true, features = ["http", "test-server"] }
 tempfile = "3"
 rust_decimal_macros.workspace = true

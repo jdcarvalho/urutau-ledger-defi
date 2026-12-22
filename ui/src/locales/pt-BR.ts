@@ -372,6 +372,8 @@ const ptBR = {
     database: "Banco de dados",
     dbHint:
       "Arquivo SQLite onde ficam todos os seus dados. Você pode movê-lo para outra pasta, por exemplo um disco externo.",
+    dbSharedFolder:
+      "Numa pasta que sincroniza entre computadores, abra o Urutau em um computador por vez: dois abertos ao mesmo tempo podem estragar o arquivo. O arquivo não é criptografado.",
     dbDefault: "Local padrão do app.",
     dbMissing: "O banco não foi encontrado em {{path}} (disco desconectado?). O app abriu o do local padrão.",
     dbMove: "Mover para outra pasta…",
@@ -403,6 +405,65 @@ const ptBR = {
     saving: "Salvando…",
     autosave: "As mudanças são salvas automaticamente.",
   },
+  sync: {
+    title: "Urutau Sync",
+    intro: "Use o Urutau em mais de um computador, com os mesmos dados em todos.",
+    point1: "Carteiras, transações, posições Aave e classificações vão e voltam sozinhas.",
+    point2: "Tudo sai do seu computador já criptografado. O servidor do Urutau guarda, mas não consegue ler.",
+    point3: "Sem e-mail e sem cadastro: a conta é um número e uma chave de recuperação que só você tem.",
+    price: "US$ 22 por ano.",
+    priceDonor: "Quem doou ao Urutau paga US$ 18. Pagamento em cripto.",
+    subscribe: "Assinar",
+    soon: "Assinar (em breve)",
+    soonHint:
+      "As assinaturas abrem em breve. Quem já assina pode entrar com o número da conta e a chave de recuperação.",
+    joinExisting: "Já sou assinante",
+    saveKey:
+      "Esta é a chave de recuperação da sua conta. Guarde-a num gerenciador de senhas ou anote em papel, junto do número da conta.",
+    keyLabel: "Chave de recuperação",
+    copyKey: "Copiar",
+    copiedKey: "Copiada",
+    neverSeed: "O Urutau nunca pede a seed das suas carteiras. Esta chave só abre o Urutau Sync.",
+    noRecovery:
+      "Sem a chave não dá para entrar em outro computador, e ninguém consegue recuperá-la, nem o Urutau. Este computador continua funcionando sem ela.",
+    savedIt: "Guardei a chave",
+    next: "Continuar",
+    checkKey: "Para conferir, digite ou cole a chave que você guardou:",
+    keyMismatch: "Ainda não confere com a chave mostrada.",
+    createAccount: "Criar a conta",
+    creating: "Criando a conta…",
+    showAgain: "Ver a chave de novo",
+    joinIntro:
+      "Digite o número da conta e a chave de recuperação. O número aparece em Preferências no computador onde você assinou.",
+    accountNumber: "Número da conta",
+    typeKey: "Chave de recuperação",
+    joinHint:
+      "Maiúsculas, espaços e traços não importam. O que já existe neste computador também passa a ser sincronizado.",
+    join: "Entrar",
+    joining: "Abrindo a conta…",
+    on: "Ligada",
+    unpaid: "Aguardando o pagamento",
+    unpaidHint:
+      "A conta está criada. A sincronização começa assim que a assinatura anual for paga; nada se perde até lá.",
+    pay: "Pagar assinatura",
+    renew: "Renovar assinatura",
+    keepAccount:
+      "Guarde junto da chave de recuperação: você vai precisar dos dois para entrar em outro computador.",
+    lastSync: "Última sincronização: {{when}}",
+    neverSynced: "Ainda não sincronizou",
+    pending_one: "{{count}} alteração esperando envio.",
+    pending_other: "{{count}} alterações esperando envio.",
+    waiting_one: "{{count}} alteração esperando o histórico da Aave ser lido neste computador.",
+    waiting_other: "{{count}} alterações esperando o histórico da Aave ser lido neste computador.",
+    now: "Sincronizar agora",
+    syncing: "Sincronizando…",
+    turnOff: "Desligar",
+    offConfirm:
+      "Desligar a sincronização neste computador? Os dados daqui ficam como estão, e a conta e os outros computadores não são alterados. Para ligar de novo, você vai precisar do número da conta e da chave de recuperação.",
+    deviceHint:
+      "Com o app aberto, suas mudanças saem em até meio minuto e as dos outros computadores chegam a cada 5 minutos.",
+  },
+
   update: {
     available: "Urutau {{version}} está disponível.",
     current: "Você usa a {{version}}.",
@@ -696,6 +757,31 @@ const ptBR = {
       missing_key: "Este provedor exige uma chave de API (Preferências).",
       not_supported: "Recurso não disponível neste provedor.",
     },
+    sync: {
+      wrong_key: "A chave de recuperação não confere com a desta conta.",
+      key_length: "A chave de recuperação tem 28 letras e números depois de URUTAU-.",
+      key_char: "A chave tem um caractere que não existe numa chave do Urutau. Confira o que foi digitado.",
+      key_typo: "A chave tem um erro de digitação. Confira letra por letra.",
+      decrypt:
+        "Um registro da conta não pôde ser aberto com a sua chave. Ele foi alterado ou é de outra conta.",
+      version: "Os dados foram gravados por uma versão mais nova do Urutau. Atualize o app neste computador.",
+      clock: "O relógio de outro computador está muito adiantado.",
+      bad_account: "O número da conta tem 16 dígitos.",
+      no_account: "Não existe conta com esse número. Confira os dígitos.",
+      account_exists: "Não foi possível criar a conta agora. Tente de novo.",
+      unauthorized:
+        "O servidor não reconheceu esta conta. Desligue e entre de novo com a chave de recuperação.",
+      inactive: "A assinatura não está ativa. Pague ou renove para voltar a sincronizar.",
+      network: "Sem conexão com o Urutau Sync. Tenta de novo sozinho em um minuto.",
+      server: "O Urutau Sync não respondeu como esperado. Tenta de novo sozinho em um minuto.",
+      error: "Não foi possível sincronizar.",
+      vault: "Não foi possível guardar a chave no cofre do sistema.",
+      no_key:
+        "A chave da sincronização não está neste computador. Desligue e entre de novo com a chave de recuperação.",
+      already_on: "A sincronização já está ligada.",
+      off: "A sincronização está desligada.",
+    },
+
     defi: {
       api_unavailable: "API da Aave V3 indisponível; tentando via RPC.",
       invalid_address: "Endereço inválido. Use 0x… ou um nome ENS.",

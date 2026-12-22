@@ -36,6 +36,11 @@ impl Key {
     pub fn bytes(&self) -> &[u8; KEY_LEN] {
         &self.0
     }
+
+    /// A key kept by the device (e.g. in the OS vault), to resume without the phrase.
+    pub fn from_bytes(bytes: [u8; KEY_LEN]) -> Self {
+        Key(bytes)
+    }
 }
 
 impl std::fmt::Debug for Key {

@@ -4,12 +4,13 @@
 
 use crate::batch::{open_batch, seal_batch, Batch, BATCH_VERSION};
 use crate::crypto::{KdfParams, Key, KeyFile, Keys};
-use crate::phrase::parse;
+use crate::recovery::parse;
 use crate::transport::{valid_device_id, Cursor, Envelope, Transport};
 use crate::{Op, SyncError, SyncResult};
 
 pub struct Session<T: Transport> {
     transport: T,
+    master: Key,
     keys: Keys,
     device: String,
 }
@@ -24,32 +25,52 @@ impl<T: Transport> Session<T> {
     ) -> SyncResult<Self> {
         check_device(device)?;
         if transport.key_file()?.is_some() {
-            return Err(SyncError::Invalid(
-                "sync is already set up here: join it with the recovery phrase".into(),
-            ));
+            return Err(SyncError::Exists);
         }
         let master = Key::random()?;
+        let keys = Keys::derive(&master);
+        transport.authenticate(&keys.auth_token());
         transport.put_key_file(&KeyFile::wrap(&master, phrase, kdf)?)?;
         Ok(Session {
             transport,
-            keys: Keys::derive(&master),
+            keys,
+            master,
             device: device.into(),
         })
     }
 
     /// Another device: opens the existing key file with the recovery phrase, as the user typed it.
-    pub fn join(transport: T, device: &str, phrase: &str) -> SyncResult<Self> {
+    pub fn join(mut transport: T, device: &str, phrase: &str) -> SyncResult<Self> {
         check_device(device)?;
         let phrase = &parse(phrase)?;
-        let kf = transport
-            .key_file()?
-            .ok_or_else(|| SyncError::Invalid("sync is not set up here yet".into()))?;
+        let kf = transport.key_file()?.ok_or(SyncError::NotFound)?;
         let master = kf.unwrap_key(phrase)?;
+        let keys = Keys::derive(&master);
+        transport.authenticate(&keys.auth_token());
         Ok(Session {
             transport,
-            keys: Keys::derive(&master),
+            keys,
+            master,
             device: device.into(),
         })
+    }
+
+    /// A device that already joined: the master key it kept, no phrase.
+    pub fn resume(mut transport: T, device: &str, master: Key) -> SyncResult<Self> {
+        check_device(device)?;
+        let keys = Keys::derive(&master);
+        transport.authenticate(&keys.auth_token());
+        Ok(Session {
+            transport,
+            keys,
+            master,
+            device: device.into(),
+        })
+    }
+
+    /// The master key, for the device to keep (in the OS vault) and [`Session::resume`] later.
+    pub fn master(&self) -> &Key {
+        &self.master
     }
 
     pub fn device(&self) -> &str {
@@ -112,10 +133,8 @@ mod tests {
     use crate::{Clock, Entity};
     use serde_json::json;
 
-    const PHRASE: &str =
-        "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zumbido";
-    const WRONG: &str =
-        "abacate abaixo abalar abater abduzir abelha aberto abismo zebu zelador zombar zoologia";
+    const PHRASE: &str = "URUTAU-K7QM-4XRT-9BWD-2HNE-6YCP-3FA8-GMVJ";
+    const WRONG: &str = "URUTAU-K7QM-4XRT-9BWD-2HNE-6YCP-3FA8-GNJW";
 
     struct Device {
         session: Session<FolderTransport>,
@@ -237,6 +256,32 @@ mod tests {
             PHRASE
         )
         .is_err());
+    }
+
+    #[test]
+    fn a_device_resumes_with_the_kept_key_and_clock() {
+        let dir = tempfile::tempdir().unwrap();
+        let mac = Session::create(
+            FolderTransport::new(dir.path()).unwrap(),
+            "mac",
+            PHRASE,
+            KdfParams::insecure_for_tests(),
+        )
+        .unwrap();
+        let kept = Key::from_bytes(*mac.master().bytes());
+        let mut clock = Clock::new("mac", None).unwrap();
+        let first = clock.tick(10);
+        drop(mac);
+
+        let mut mac =
+            Session::resume(FolderTransport::new(dir.path()).unwrap(), "mac", kept).unwrap();
+        let mut clock = Clock::new("mac", clock.last().as_ref()).unwrap();
+        let second = clock.tick(5); // the wall clock went back
+        assert!(second > first);
+        mac.push(vec![Op::put(Entity::Wallet, "w", second, json!(1))])
+            .unwrap();
+        let pc = Session::join(FolderTransport::new(dir.path()).unwrap(), "pc", PHRASE).unwrap();
+        assert_eq!(pc.pull(&mut Cursor::new()).unwrap().len(), 1);
     }
 
     #[test]

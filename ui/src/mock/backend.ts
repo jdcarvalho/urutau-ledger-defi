@@ -58,6 +58,7 @@ let db: MockDb = seed();
 /** Resets the mock database (tests). */
 export function resetMock(): void {
   db = seed();
+  urutauSync = syncOff();
 }
 
 const FIAT_PER_USD: Record<string, string> = { USD: "1", BRL: FX_BRL, EUR: "0.92" };
@@ -1399,6 +1400,73 @@ handlers.install_update = async () => {
 export const openedUrls: string[] = [];
 handlers.open_external = ({ url }) => {
   openedUrls.push(url as string);
+};
+
+// Urutau Sync: the preview keeps the status in memory. A new account waits for the payment
+// until "Pagar assinatura" is used; joining accepts the sample account with the sample key.
+export const MOCK_SYNC_KEY = "URUTAU-K7QM-4XRT-9BWD-2HNE-6YCP-3FA8-GMVJ";
+export const MOCK_SYNC_ACCOUNT = "4821730596142087";
+const syncOff = () => ({
+  enabled: false,
+  account: null as string | null,
+  device: null as string | null,
+  lastSyncAt: null as string | null,
+  lastError: null as string | null,
+  pending: 0,
+  waiting: 0,
+});
+let urutauSync = syncOff();
+/** The key's 28 characters, read like the engine does (no check of the check characters). */
+const syncKey = (key: unknown) =>
+  String(key ?? "")
+    .toUpperCase()
+    .replace(/[\s\-_]/g, "")
+    .replace(/^URUTAU/, "");
+handlers.urutau_sync_status = () => urutauSync;
+handlers.urutau_sync_new_key = () => MOCK_SYNC_KEY;
+handlers.urutau_sync_subscribe = ({ recoveryKey }) => {
+  if (urutauSync.enabled) fail("sync.already_on");
+  if (syncKey(recoveryKey).length !== 28) fail("sync.key_length");
+  urutauSync = {
+    ...syncOff(),
+    enabled: true,
+    account: MOCK_SYNC_ACCOUNT,
+    device: "d-preview00001",
+    lastError: "sync.inactive",
+  };
+  return urutauSync;
+};
+handlers.urutau_sync_join = ({ account, recoveryKey }) => {
+  if (urutauSync.enabled) fail("sync.already_on");
+  const digits = String(account ?? "").replace(/\D/g, "");
+  if (!/^[1-9]\d{15}$/.test(digits)) fail("sync.bad_account", "account");
+  if (syncKey(recoveryKey).length !== 28) fail("sync.key_length");
+  if (digits !== MOCK_SYNC_ACCOUNT) fail("sync.no_account");
+  if (syncKey(recoveryKey) !== syncKey(MOCK_SYNC_KEY)) fail("sync.wrong_key");
+  urutauSync = {
+    ...syncOff(),
+    enabled: true,
+    account: digits,
+    device: "d-preview00002",
+    lastSyncAt: new Date().toISOString(),
+  };
+  return urutauSync;
+};
+handlers.urutau_sync_pay = () => {
+  if (!urutauSync.enabled) fail("sync.off");
+  // The preview pretends the payment went through.
+  urutauSync = { ...urutauSync, lastError: null, lastSyncAt: new Date().toISOString() };
+};
+handlers.urutau_sync_now = () => {
+  if (!urutauSync.enabled) fail("sync.off");
+  urutauSync = { ...urutauSync, lastSyncAt: new Date().toISOString() };
+  const run = { sent: 0, applied: 0, skipped: 0, waiting: 0 };
+  emitLocal("urutau-synced", { status: urutauSync, run });
+  return run;
+};
+handlers.urutau_sync_disable = () => {
+  urutauSync = syncOff();
+  return urutauSync;
 };
 
 export async function mockInvoke(cmd: string, args: Args): Promise<unknown> {

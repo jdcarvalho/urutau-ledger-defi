@@ -15,5 +15,6 @@ rust_decimal.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+portfolio-sync = { workspace = true, features = ["folder"] }
 rust_decimal_macros.workspace = true
 tempfile = "3"

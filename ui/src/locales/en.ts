@@ -375,6 +375,8 @@ const en: Shape<Messages> = {
     database: "Database",
     dbHint:
       "SQLite file holding all your data. You can move it to another folder, such as an external drive.",
+    dbSharedFolder:
+      "In a folder that syncs between computers, open Urutau on one computer at a time: two open at once can corrupt the file. The file is not encrypted.",
     dbDefault: "App default location.",
     dbMissing:
       "The database wasn't found at {{path}} (drive disconnected?). The app opened the one in the default location.",
@@ -407,6 +409,62 @@ const en: Shape<Messages> = {
     saving: "Saving…",
     autosave: "Changes are saved automatically.",
   },
+  sync: {
+    title: "Urutau Sync",
+    intro: "Use Urutau on more than one computer, with the same data on all of them.",
+    point1: "Wallets, transactions, Aave positions and classifications go back and forth by themselves.",
+    point2: "Everything leaves your computer already encrypted. Urutau's server keeps it but can't read it.",
+    point3: "No email and no sign-up: the account is a number and a recovery key only you have.",
+    price: "US$ 22 a year.",
+    priceDonor: "Urutau donors pay US$ 18. Paid in crypto.",
+    subscribe: "Subscribe",
+    soon: "Subscribe (soon)",
+    soonHint: "Subscriptions open soon. Subscribers can join with the account number and the recovery key.",
+    joinExisting: "I'm a subscriber",
+    saveKey:
+      "This is your account's recovery key. Keep it in a password manager or write it down on paper, with the account number.",
+    keyLabel: "Recovery key",
+    copyKey: "Copy",
+    copiedKey: "Copied",
+    neverSeed: "Urutau never asks for your wallets' seed. This key only opens Urutau Sync.",
+    noRecovery:
+      "Without the key you can't join from another computer, and nobody can recover it, not even Urutau. This computer keeps working without it.",
+    savedIt: "I saved the key",
+    next: "Continue",
+    checkKey: "To check, type or paste the key you saved:",
+    keyMismatch: "It doesn't match the key shown yet.",
+    createAccount: "Create the account",
+    creating: "Creating the account…",
+    showAgain: "Show the key again",
+    joinIntro:
+      "Type the account number and the recovery key. The number is in Preferences on the computer where you subscribed.",
+    accountNumber: "Account number",
+    typeKey: "Recovery key",
+    joinHint: "Capitals, spaces and dashes don't matter. What is already on this computer gets synced too.",
+    join: "Join",
+    joining: "Opening the account…",
+    on: "On",
+    unpaid: "Waiting for payment",
+    unpaidHint:
+      "The account is created. Sync starts as soon as the annual subscription is paid; nothing is lost meanwhile.",
+    pay: "Pay subscription",
+    renew: "Renew subscription",
+    keepAccount: "Keep it with the recovery key: you need both to join from another computer.",
+    lastSync: "Last sync: {{when}}",
+    neverSynced: "Not synced yet",
+    pending_one: "{{count}} change waiting to be sent.",
+    pending_other: "{{count}} changes waiting to be sent.",
+    waiting_one: "{{count}} change waiting for the Aave history to be read on this computer.",
+    waiting_other: "{{count}} changes waiting for the Aave history to be read on this computer.",
+    now: "Sync now",
+    syncing: "Syncing…",
+    turnOff: "Turn off",
+    offConfirm:
+      "Turn sync off on this computer? The data here stays as it is, and the account and the other computers are not changed. To turn it on again you will need the account number and the recovery key.",
+    deviceHint:
+      "While the app is open, your changes go out within half a minute and the other computers' arrive every 5 minutes.",
+  },
+
   update: {
     available: "Urutau {{version}} is available.",
     current: "You have {{version}}.",
@@ -698,6 +756,30 @@ const en: Shape<Messages> = {
       missing_key: "This provider requires an API key (Preferences).",
       not_supported: "Not available with this provider.",
     },
+    sync: {
+      wrong_key: "The recovery key does not match this account's.",
+      key_length: "The recovery key has 28 letters and digits after URUTAU-.",
+      key_char: "The key has a character that doesn't exist in an Urutau key. Check what was typed.",
+      key_typo: "The key has a typo. Check it character by character.",
+      decrypt:
+        "A record in the account could not be opened with your key. It was changed or belongs to another account.",
+      version: "The data was written by a newer Urutau. Update the app on this computer.",
+      clock: "Another computer's clock is far ahead.",
+      bad_account: "The account number has 16 digits.",
+      no_account: "There is no account with this number. Check the digits.",
+      account_exists: "Could not create the account now. Try again.",
+      unauthorized:
+        "The server did not recognize this account. Turn sync off and join again with the recovery key.",
+      inactive: "The subscription is not active. Pay or renew to sync again.",
+      network: "No connection to Urutau Sync. It tries again by itself in a minute.",
+      server: "Urutau Sync did not answer as expected. It tries again by itself in a minute.",
+      error: "Could not sync.",
+      vault: "Could not keep the key in the system vault.",
+      no_key: "The sync key is not on this computer. Turn sync off and join again with the recovery key.",
+      already_on: "Sync is already on.",
+      off: "Sync is off.",
+    },
+
     defi: {
       api_unavailable: "Aave V3 API unavailable; trying via RPC.",
       invalid_address: "Invalid address. Use 0x… or an ENS name.",

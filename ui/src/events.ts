@@ -3,6 +3,7 @@ import { isTauri } from "./invoke";
 export type BackendEvent =
   | "quotes-updated"
   | "defi-synced"
+  | "urutau-synced"
   | "rebalance-suggested"
   | "menu"
   | "open-file"
