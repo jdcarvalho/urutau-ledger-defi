@@ -274,9 +274,6 @@ pub async fn estimate_price(
 /// Makes sure `coin_id` has a quote in the cache: reuses one younger than 5 min, otherwise
 /// fetches it now (single coin, with Binance fallback). Returns true when a quote is available.
 pub async fn ensure_quote(ctx: &Ctx, coin_id: &str, symbol: &str) -> CmdResult<bool> {
-    if portfolio_core::currency::stablecoin_peg(symbol).is_some() {
-        return Ok(true);
-    }
     let fresh = ctx
         .store()
         .quotes()?
@@ -596,9 +593,8 @@ pub fn coins_to_refresh(store: &Store, settings: &Settings) -> Vec<CoinRef> {
             set.entry(c).or_insert(normalize_symbol(&s));
         }
     }
-    // Pegged stablecoins are worth exactly 1 unit of their currency: no quote needed.
+    // Stablecoins too: their quote shows a depeg (parity is only the fallback).
     set.into_iter()
-        .filter(|(_, symbol)| portfolio_core::currency::stablecoin_peg(symbol).is_none())
         .map(|(coin_id, symbol)| CoinRef { coin_id, symbol })
         .collect()
 }
@@ -723,9 +719,6 @@ pub async fn history_usd(
     symbol: Option<&str>,
     day: chrono::NaiveDate,
 ) -> Option<Decimal> {
-    if symbol.is_some_and(usd_stable) {
-        return Some(Decimal::ONE);
-    }
     if let Ok(Some(p)) = ctx.store().price_at(coin_id, day) {
         return Some(p);
     }
@@ -739,6 +732,10 @@ pub async fn history_usd(
         if let Ok(Some(p)) = ctx.store().price_at(coin_id, day) {
             return Some(p);
         }
+    }
+    // A stablecoin missing from the series is taken at parity, sparing a request per day.
+    if symbol.is_some_and(usd_stable) {
+        return Some(Decimal::ONE);
     }
     // Last resort: one CoinGecko request for that day (~30 req/min on the free plan).
     tokio::time::sleep(std::time::Duration::from_millis(2100)).await;
@@ -1377,22 +1374,24 @@ pub async fn sync_defi(ctx: &Ctx, account_id: &str) -> SyncResult {
     result
 }
 
-/// USD value of an on-chain reserve: stablecoins at exactly 1 USD, others at the oracle price.
+/// USD value of an on-chain reserve at the oracle (Chainlink) price, so a stablecoin depeg
+/// shows; a stablecoin without an oracle price is taken at 1 USD.
 pub fn reserve_usd(p: &ReservePosition) -> Decimal {
-    if usd_stable(&p.asset) {
+    if p.usd.is_zero() && usd_stable(&p.asset) {
         p.amount
     } else {
         p.usd
     }
 }
 
-/// USD-pegged stablecoin (valued at exactly 1 USD, depegs ignored).
+/// USD-pegged stablecoin: 1 USD is its fallback price when there is no quote.
 fn usd_stable(symbol: &str) -> bool {
     portfolio_core::currency::stablecoin_peg(&normalize_symbol(symbol)) == Some("USD")
         || portfolio_core::currency::stablecoin_peg(symbol) == Some("USD")
 }
 
-/// Fills `valueUsdAtDate` of events without it from CoinGecko history (stablecoins = 1).
+/// Fills `valueUsdAtDate` of events without it from the price history (stablecoins included;
+/// one without a coin or history is taken at 1 USD).
 /// Slow on the first sync (rate limits), so it runs in the background. Returns how many were filled.
 pub async fn backfill_event_prices(ctx: &Ctx, account_id: &str) -> u32 {
     let events: Vec<DefiEvent> = ctx.store().defi_events(account_id).unwrap_or_default();
@@ -1400,17 +1399,13 @@ pub async fn backfill_event_prices(ctx: &Ctx, account_id: &str) -> u32 {
     for mut e in events.into_iter().filter(|e| {
         e.value_usd_at_date.is_none() && !e.ignored && e.event_type != DefiEventType::Adjustment
     }) {
-        let price = if usd_stable(&e.asset) {
-            Some(Decimal::ONE)
-        } else {
-            let coin = coin_for_symbol(&ctx.store(), &e.asset);
-            match coin {
-                Some(c) => {
-                    let sym = normalize_symbol(&e.asset);
-                    history_usd(ctx, &c, Some(&sym), e.date.date_naive()).await
-                }
-                None => None,
+        let coin = coin_for_symbol(&ctx.store(), &e.asset);
+        let price = match coin {
+            Some(c) => {
+                let sym = normalize_symbol(&e.asset);
+                history_usd(ctx, &c, Some(&sym), e.date.date_naive()).await
             }
+            None => usd_stable(&e.asset).then_some(Decimal::ONE),
         };
         if let Some(p) = price {
             e.value_usd_at_date = Some((p * e.amount.abs()).round_dp(8));
@@ -1457,7 +1452,7 @@ pub fn price_table(
             }
         }
     }
-    // Stablecoins at parity, now and at every date.
+    // Stablecoins at parity only where no quote, oracle or history gave a price.
     let stables: BTreeSet<String> = symbols
         .iter()
         .cloned()
@@ -1470,7 +1465,9 @@ pub fn price_table(
         .filter(|s| usd_stable(s))
         .collect();
     for s in &stables {
-        t.set_now(s, Decimal::ONE);
+        if !t.now.contains_key(s) {
+            t.set_now(s, Decimal::ONE);
+        }
         for e in events {
             t.set_at(s, e.date, Decimal::ONE);
         }

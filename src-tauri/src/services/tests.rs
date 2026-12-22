@@ -638,7 +638,7 @@ fn performance_500_positions_10k_transactions() {
 }
 
 #[test]
-fn refresh_list_skips_pegged_stablecoins() {
+fn refresh_list_includes_stablecoins() {
     let (s, w) = setup();
     asset(&s, &w, AssetKind::Crypto, Some("bitcoin"), "BTC");
     asset(&s, &w, AssetKind::Crypto, Some("usd-coin"), "USDC");
@@ -652,7 +652,10 @@ fn refresh_list_skips_pegged_stablecoins() {
         .into_iter()
         .map(|c| c.coin_id)
         .collect();
-    assert_eq!(ids, vec!["bitcoin".to_string()]);
+    // Their quote shows a depeg; they go in the same batched request as the others.
+    let mut ids = ids;
+    ids.sort();
+    assert_eq!(ids, vec!["bitcoin", "brz", "tether", "usd-coin"]);
 }
 
 #[test]

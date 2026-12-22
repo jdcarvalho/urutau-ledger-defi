@@ -23,8 +23,8 @@ pub fn is_valid_code(code: &str) -> bool {
     (2..=12).contains(&code.len()) && code.chars().all(|c| c.is_ascii_alphanumeric())
 }
 
-/// Stablecoins valued at exact parity with their reference currency: depegs are ignored on
-/// purpose (product decision). Returns the pegged fiat currency.
+/// Reference currency of a stablecoin. Valuation uses the market quote, so a depeg shows up;
+/// parity with this currency is only the fallback when there is no quote.
 pub fn stablecoin_peg(symbol: &str) -> Option<&'static str> {
     match symbol.trim().to_uppercase().as_str() {
         "USDT" | "USDC" | "USDC.E" | "USDBC" | "DAI" | "FDUSD" | "USDE" | "PYUSD" | "TUSD"

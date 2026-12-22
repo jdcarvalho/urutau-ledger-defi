@@ -39,6 +39,10 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   donation checkout at pay.urutau.xyz (crypto, from US$ 5), in the app's language.
 
 ### Fixed
+
+- **Stablecoins at their market price**: USDC, USDT, DAI and the others are valued at their quote
+  (and on Aave at the Chainlink price), so a depeg shows in the portfolio and in the health
+  numbers. Parity with the dollar is only the fallback when there is no quote.
 - **Aave: result per unit**: the BTC/ETH/USD cards share the whole row and long amounts (8
   decimals) no longer spill out of the card.
 

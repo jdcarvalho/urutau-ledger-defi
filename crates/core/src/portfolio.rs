@@ -234,12 +234,12 @@ pub fn asset_price<'q>(
         }
         AssetKind::Crypto => {
             let q = asset.coin_id.as_deref().and_then(|c| quotes.get(c));
-            // Stablecoins are worth exactly 1 unit of their peg (no depeg, no quote needed).
-            if let Some(peg) = crate::currency::stablecoin_peg(&asset.symbol) {
-                return fx.rate(peg, currency).map(|p| (p, q));
+            // The market quote first, so a stablecoin depeg shows; parity only without a quote.
+            if let Some(p) = q.and_then(|q| q.price_in(currency, fx)) {
+                return Some((p, q));
             }
-            let q = q?;
-            q.price_in(currency, fx).map(|p| (p, Some(q)))
+            let peg = crate::currency::stablecoin_peg(&asset.symbol)?;
+            fx.rate(peg, currency).map(|p| (p, None))
         }
     }
 }
@@ -304,10 +304,12 @@ pub fn build_view(input: &ViewInput) -> PortfolioView {
             incomplete |= s.incomplete;
         }
         let priced = asset_price(first, input.quotes, input.fx, input.base_currency);
-        let pegged = first.kind == AssetKind::Crypto
-            && crate::currency::stablecoin_peg(&first.symbol).is_some();
         let price = priced.map(|(p, _)| p);
         let quote = priced.and_then(|(_, q)| q);
+        // Valued at parity because there is no quote: no changes to show, never stale.
+        let pegged = first.kind == AssetKind::Crypto
+            && quote.is_none()
+            && crate::currency::stablecoin_peg(&first.symbol).is_some();
         if price.is_none() && !quantity.is_zero() {
             unpriced.push(first.symbol.clone());
         }
@@ -608,7 +610,7 @@ mod tests {
     }
 
     #[test]
-    fn stablecoins_are_pegged_without_quotes() {
+    fn stablecoins_use_the_quote_and_fall_back_to_parity() {
         let w = Wallet::new("Caixa", "#000");
         let usdc = asset(&w.id, "usd-coin");
         let usdc = Asset {
@@ -616,11 +618,21 @@ mod tests {
             ..usdc
         };
         let txs = vec![buy(&usdc, dec!(1000), dec!(5))];
-        // Quote with a depeg (0.98) must be ignored; no quote at all must still price it.
-        let mut q = quote("usd-coin", dec!(4.9), dec!(-2));
-        q.prices.insert("usd".into(), dec!(0.98));
+        // A quote with a depeg (0.98 USD = 4.90 BRL) is what the coin is worth.
+        let q = quote("usd-coin", dec!(4.9), dec!(-2));
         let fx = FxTable::default().with("BRL", dec!(5));
-        for quotes in [HashMap::new(), [("usd-coin".to_string(), q)].into()] {
+        // (quotes, price, total, 24h change)
+        let cases: [(HashMap<String, Quote>, _, _, _); 2] = [
+            (
+                [("usd-coin".to_string(), q)].into(),
+                dec!(4.9),
+                dec!(4900),
+                dec!(-2),
+            ),
+            // No quote at all: parity with the dollar.
+            (HashMap::new(), dec!(5), dec!(5000), dec!(0)),
+        ];
+        for (quotes, price, total, change) in cases {
             let wallets = vec![w.clone()];
             let assets = vec![usdc.clone()];
             let view = build_view(&ViewInput {
@@ -636,9 +648,9 @@ mod tests {
                 external: &[],
                 now: Utc::now(),
             });
-            assert_eq!(view.rows[0].price, Some(dec!(5)));
-            assert_eq!(view.summary.total, dec!(5000));
-            assert_eq!(view.rows[0].change_24h, Some(dec!(0)));
+            assert_eq!(view.rows[0].price, Some(price));
+            assert_eq!(view.summary.total, total);
+            assert_eq!(view.rows[0].change_24h, Some(change));
             assert!(view.summary.unpriced.is_empty());
         }
     }
