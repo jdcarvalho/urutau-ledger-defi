@@ -103,6 +103,8 @@ pub struct Ctx {
     pub version: String,
     pub pending_file: Mutex<Option<String>>,
     pub refresh_lock: tokio::sync::Mutex<()>,
+    /// One Urutau Sync at a time (scheduler and "sync now").
+    pub urutau_sync_lock: tokio::sync::Mutex<()>,
     pub notified: Mutex<Notified>,
     /// Price charts by (coin, currency, days): fetched at, points. Kept after expiry so a
     /// rate-limited request can still show the last series.
@@ -126,6 +128,7 @@ impl Ctx {
             version,
             pending_file: Mutex::new(None),
             refresh_lock: tokio::sync::Mutex::new(()),
+            urutau_sync_lock: tokio::sync::Mutex::new(()),
             notified: Mutex::new(HashMap::new()),
             charts: Mutex::new(HashMap::new()),
             history_prefetched: Mutex::new(Default::default()),

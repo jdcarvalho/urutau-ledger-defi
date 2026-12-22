@@ -420,6 +420,10 @@ pub struct ClassifyInput {
     /// Supply marked as own capital: wallet the deposited amount came from.
     #[serde(default)]
     pub source_wallet_id: Option<Id>,
+    /// With a source wallet: what left it, when more than the supply (the rest was a fee).
+    #[serde(default)]
+    #[ts(type = "string | null")]
+    pub source_amount: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -542,4 +546,34 @@ pub struct CmcImportResult {
     pub transactions: u32,
     pub duplicates: u32,
     pub assets_created: u32,
+}
+
+/// Urutau Sync on this device.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct UrutauSyncStatus {
+    pub enabled: bool,
+    /// Anonymous account number (16 digits) of the subscription.
+    pub account: Option<String>,
+    /// This device's id in the folder.
+    pub device: Option<String>,
+    pub last_sync_at: Option<DateTime<Utc>>,
+    /// Error code of the last attempt (`errors.<code>`), cleared by a successful one.
+    pub last_error: Option<String>,
+    /// Local changes not sent yet.
+    pub pending: u32,
+    /// Changes received that wait for something this device hasn't read yet (Aave history).
+    pub waiting: u32,
+}
+
+/// What one sync did.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct UrutauSyncRun {
+    pub sent: u32,
+    pub applied: u32,
+    pub skipped: u32,
+    pub waiting: u32,
 }

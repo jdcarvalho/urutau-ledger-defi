@@ -630,6 +630,143 @@ pub async fn sync_defi(
     Ok(do_sync(&app, &ctx, &account_id).await)
 }
 
+// --- Urutau Sync -------------------------------------------------------------------------
+
+/// Sends and receives (the database is not locked while the network answers); then reads the
+/// history of Aave accounts that arrived and derives the wallet entries of those whose records
+/// changed. Emits `urutau-synced` with the status.
+pub async fn do_urutau_sync(app: &AppHandle, ctx: &Ctx) -> CmdResult<UrutauSyncRun> {
+    let _one = ctx.urutau_sync_lock.lock().await;
+    let prepared = svc::urutau_sync::prepare(&mut ctx.store());
+    let result = match prepared {
+        Ok(out) => {
+            let base = svc::urutau_sync::api_base();
+            match tauri::async_runtime::spawn_blocking(move || {
+                svc::urutau_sync::exchange(&base, out)
+            })
+            .await
+            {
+                Ok(Ok(ex)) => svc::urutau_sync::finish(&mut ctx.store(), ex),
+                Ok(Err(e)) => Err(e),
+                Err(e) => Err(CmdError::new("sync.error", e.to_string())),
+            }
+        }
+        Err(e) => Err(e),
+    };
+    let _ = svc::urutau_sync::record(&ctx.store(), &result);
+    if let Ok((run, accounts)) = &result {
+        for id in accounts {
+            let unread = ctx
+                .store()
+                .defi_account(id)
+                .is_ok_and(|a| a.last_synced_at.is_none());
+            if unread {
+                // A new account from another device: read its history here.
+                do_sync(app, ctx, id).await;
+            } else {
+                let _ = svc::sync_hold_entries(&mut ctx.store(), id);
+            }
+        }
+        // Classifications that waited for the history just read.
+        let mut store = ctx.store();
+        if let Ok(more) = svc::urutau_sync::apply_waiting(&mut store) {
+            for id in more {
+                let _ = svc::sync_hold_entries(&mut store, &id);
+            }
+        }
+        drop(store);
+        if run.applied > 0 || !accounts.is_empty() {
+            tray::update(app);
+        }
+    }
+    let status = svc::urutau_sync::status(&ctx.store()).ok();
+    let _ = app.emit(
+        "urutau-synced",
+        serde_json::json!({ "status": status, "run": result.as_ref().ok().map(|r| &r.0) }),
+    );
+    result.map(|r| r.0)
+}
+
+#[tauri::command]
+pub fn urutau_sync_status(ctx: State<'_, Ctx>) -> CmdResult<UrutauSyncStatus> {
+    svc::urutau_sync::status(&ctx.store())
+}
+
+#[tauri::command]
+pub fn urutau_sync_new_key() -> CmdResult<String> {
+    svc::urutau_sync::new_recovery_key()
+}
+
+/// Runs a setup step off the async workers: deriving the key from the recovery key (Argon2id) and
+/// talking to the service take a moment.
+async fn blocking_with_store<T: Send + 'static>(
+    app: &AppHandle,
+    f: impl FnOnce(&mut portfolio_store::Store) -> CmdResult<T> + Send + 'static,
+) -> CmdResult<T> {
+    let app2 = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri::Manager;
+        let ctx = app2.state::<Ctx>();
+        let mut store = ctx.store();
+        f(&mut store)
+    })
+    .await
+    .map_err(|e| CmdError::new("sync.error", e.to_string()))?
+}
+
+/// First device: creates the account (anonymous number) with the key wrapped by `recovery_key`, then
+/// tries a first sync (it waits for the payment).
+#[tauri::command]
+pub async fn urutau_sync_subscribe(
+    app: AppHandle,
+    ctx: State<'_, Ctx>,
+    recovery_key: String,
+) -> CmdResult<UrutauSyncStatus> {
+    blocking_with_store(&app, move |s| svc::urutau_sync::subscribe(s, &recovery_key)).await?;
+    let _ = do_urutau_sync(&app, &ctx).await;
+    svc::urutau_sync::status(&ctx.store())
+}
+
+/// Another device: joins the account with its number and recovery key, then syncs.
+#[tauri::command]
+pub async fn urutau_sync_join(
+    app: AppHandle,
+    ctx: State<'_, Ctx>,
+    account: String,
+    recovery_key: String,
+) -> CmdResult<UrutauSyncStatus> {
+    blocking_with_store(&app, move |s| {
+        svc::urutau_sync::join(s, &account, &recovery_key)
+    })
+    .await?;
+    let _ = do_urutau_sync(&app, &ctx).await;
+    svc::urutau_sync::status(&ctx.store())
+}
+
+/// Opens the payment page of this device's account (annual subscription) in the browser, in the
+/// app's language.
+#[tauri::command]
+pub fn urutau_sync_pay(app: AppHandle, ctx: State<'_, Ctx>, lang: String) -> CmdResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let url = svc::urutau_sync::pay_url(&ctx.store(), &lang)?;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| CmdError::new("open_failed", e.to_string()))
+}
+
+#[tauri::command]
+pub async fn urutau_sync_now(app: AppHandle, ctx: State<'_, Ctx>) -> CmdResult<UrutauSyncRun> {
+    do_urutau_sync(&app, &ctx).await
+}
+
+#[tauri::command]
+pub async fn urutau_sync_disable(ctx: State<'_, Ctx>) -> CmdResult<UrutauSyncStatus> {
+    let _one = ctx.urutau_sync_lock.lock().await;
+    let mut store = ctx.store();
+    svc::urutau_sync::disable(&mut store)?;
+    svc::urutau_sync::status(&store)
+}
+
 #[tauri::command]
 pub fn get_defi_position(ctx: State<'_, Ctx>, account_id: String) -> CmdResult<DefiPositionView> {
     svc::defi_position(&ctx.store(), &account_id)

@@ -49,6 +49,11 @@ destinationWalletId: string | null,
  */
 sourceWalletId: string | null, 
 /**
+ * With a source wallet: what left that wallet, when more than the supplied amount (the
+ * difference is a fee, e.g. a swap or bridge into the supplied token). None: the same amount.
+ */
+sourceAmount: string | null, 
+/**
  * The user dropped this event from the history (e.g. old transactions of a position that
  * was already closed). Kept stored so a sync doesn't bring it back; left out of the capital
  * report, the reconciliation and the wallet entries.

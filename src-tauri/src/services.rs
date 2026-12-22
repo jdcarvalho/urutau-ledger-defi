@@ -28,6 +28,7 @@ use crate::state::{CmdError, CmdResult, Ctx};
 
 pub mod cmc_import;
 pub mod tax_br;
+pub mod urutau_sync;
 
 pub const CATALOG_MAX_AGE_DAYS: i64 = 7;
 
@@ -1104,8 +1105,8 @@ pub async fn save_defi_account(ctx: &Ctx, input: DefiAccountInput) -> CmdResult<
         .as_ref()
         .is_some_and(|e| !e.address.eq_ignore_ascii_case(&address) || e.chains != chains);
     let keep = existing.as_ref().filter(|_| !reset);
-    let acc = DefiAccount {
-        id: input.id.clone().unwrap_or_else(new_id),
+    let mut acc = DefiAccount {
+        id: input.id.clone().unwrap_or_default(),
         protocol: existing
             .as_ref()
             .map(|e| e.protocol.clone())
@@ -1136,8 +1137,14 @@ pub async fn save_defi_account(ctx: &Ctx, input: DefiAccountInput) -> CmdResult<
         target_leverage: existing.as_ref().and_then(|e| e.target_leverage),
         reserve_usd: existing.as_ref().and_then(|e| e.reserve_usd),
     };
+    // Same address and network → same id on every device (Urutau Sync). Another address or
+    // network is another account: the old one goes, with what was read for it.
+    let old_id = acc.id.clone();
+    if existing.is_none() || reset {
+        acc.id = acc.deterministic_id();
+    }
     let stale = if reset {
-        generated_txs(&store, &acc.id)?
+        generated_txs(&store, &old_id)?
     } else {
         vec![]
     };
@@ -1146,7 +1153,10 @@ pub async fn save_defi_account(ctx: &Ctx, input: DefiAccountInput) -> CmdResult<
             for t in &stale {
                 s.delete_transaction(t)?;
             }
-            s.clear_defi_account_data(&acc.id)?;
+            s.clear_defi_account_data(&old_id)?;
+        }
+        if !old_id.is_empty() && old_id != acc.id {
+            s.delete_defi_account(&old_id)?;
         }
         s.upsert_defi_account(&acc)
     })?;
@@ -1562,6 +1572,10 @@ pub fn classify_event(store: &mut Store, input: ClassifyInput) -> CmdResult<Defi
     let source_wallet_id = input
         .source_wallet_id
         .filter(|_| input.classification == Classification::OwnCapital);
+    let source_amount = input.source_amount.filter(|_| source_wallet_id.is_some());
+    if source_amount.is_some_and(|a| a < e.amount) {
+        return Err(CoreError::validation("sourceAmount", "defi.source_amount_below").into());
+    }
     if let Some(w) = &source_wallet_id {
         if e.event_type != DefiEventType::Supply {
             return Err(CoreError::validation("sourceWalletId", "defi.source_only_supply").into());
@@ -1580,7 +1594,7 @@ pub fn classify_event(store: &mut Store, input: ClassifyInput) -> CmdResult<Defi
             .collect();
         let base = store.settings()?.base_currency;
         let pos = compute_position(&txs, &asset.symbol, &base, &store.fx()?);
-        if e.amount > pos.quantity {
+        if source_amount.unwrap_or(e.amount) > pos.quantity {
             return Err(CoreError::validation("sourceWalletId", "defi.source_insufficient").into());
         }
     }
@@ -1593,6 +1607,7 @@ pub fn classify_event(store: &mut Store, input: ClassifyInput) -> CmdResult<Defi
     }
     if e.event_type == DefiEventType::Supply {
         e.source_wallet_id = source_wallet_id;
+        e.source_amount = source_amount;
     }
     let account_id = e.account_id.clone();
     store.atomic(|s| {
@@ -1688,6 +1703,11 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
             .cloned()
             .collect();
         let pos = compute_position(&kept, &asset.symbol, &base, &fx);
+        // What left the wallet beyond the supply was a fee, paid in the same asset.
+        let fee = e
+            .source_amount
+            .map(|a| a - e.amount)
+            .filter(|f| *f > Decimal::ZERO);
         new_txs.push(Transaction {
             id: format!("{}-out", e.id),
             asset_id: asset.id.clone(),
@@ -1696,8 +1716,8 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
             unit_price: Some(pos.avg_cost),
             price_source: PriceSource::User,
             price_currency: base.clone(),
-            fee: Decimal::ZERO,
-            fee_currency: None,
+            fee: fee.unwrap_or(Decimal::ZERO),
+            fee_currency: fee.map(|_| asset.symbol.clone()),
             funding_source: FundingSource::Own,
             borrow_round_id: None,
             transfer_id: None,
@@ -1909,6 +1929,7 @@ pub fn create_adjustment(
         borrow_round_id: None,
         destination_wallet_id: None,
         source_wallet_id: None,
+        source_amount: None,
         ignored: false,
     };
     store.upsert_defi_event(&e)?;

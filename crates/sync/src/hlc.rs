@@ -98,6 +98,15 @@ impl Clock {
         &self.device
     }
 
+    /// The highest timestamp issued or seen, to store and pass to [`Clock::new`] after a restart.
+    pub fn last(&self) -> Option<Hlc> {
+        self.last.map(|(ms, counter)| Hlc {
+            ms,
+            counter,
+            device: self.device.clone(),
+        })
+    }
+
     /// Timestamp for a local change.
     pub fn tick(&mut self, wall_ms: u64) -> Hlc {
         let (ms, counter) = match self.last {

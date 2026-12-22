@@ -41,6 +41,8 @@ import type { TransferInput } from "./bindings/TransferInput";
 import type { SwapInput } from "./bindings/SwapInput";
 import type { PriceQuery } from "./bindings/PriceQuery";
 import type { UpdateInfo } from "./bindings/UpdateInfo";
+import type { UrutauSyncRun } from "./bindings/UrutauSyncRun";
+import type { UrutauSyncStatus } from "./bindings/UrutauSyncStatus";
 import type { Wallet } from "./bindings/Wallet";
 import type { WalletInput } from "./bindings/WalletInput";
 
@@ -129,6 +131,21 @@ export const api = {
   createAdjustment: (accountId: string, line: ReconciliationLine) =>
     invoke<DefiEvent>("create_adjustment", { accountId, line }),
 
+  // Urutau Sync: end-to-end encrypted sync through the service, by annual subscription.
+  urutauSyncStatus: () => invoke<UrutauSyncStatus>("urutau_sync_status"),
+  /** Twelve new words to show; nothing is stored until `urutauSyncSubscribe`. */
+  urutauSyncNewKey: () => invoke<string>("urutau_sync_new_key"),
+  /** First computer: creates the anonymous account with the key wrapped by the recovery key. */
+  urutauSyncSubscribe: (recoveryKey: string) =>
+    invoke<UrutauSyncStatus>("urutau_sync_subscribe", { recoveryKey }),
+  /** Another computer: joins the account with its number and the recovery key. */
+  urutauSyncJoin: (account: string, recoveryKey: string) =>
+    invoke<UrutauSyncStatus>("urutau_sync_join", { account, recoveryKey }),
+  /** Opens the payment page of this computer's account in the browser. */
+  urutauSyncPay: (lang: string) => invoke<void>("urutau_sync_pay", { lang }),
+  urutauSyncNow: () => invoke<UrutauSyncRun>("urutau_sync_now"),
+  urutauSyncDisable: () => invoke<UrutauSyncStatus>("urutau_sync_disable"),
+
   // Updates: latest published release newer than this app (null when up to date or turned off).
   checkForUpdate: (force: boolean) => invoke<UpdateInfo | null>("check_for_update", { force }),
   /** Downloads, verifies and installs the newer release, then restarts (only when `canInstall`). */
@@ -140,6 +157,7 @@ export const api = {
 // Backend → UI events (listen with @tauri-apps/api/event):
 //   "quotes-updated"   payload: RefreshResult   (manual, automatic or tray refresh)
 //   "defi-synced"      payload: { accountId: string, result: SyncResult }
+//   "urutau-synced"    payload: { status: UrutauSyncStatus | null, run: UrutauSyncRun | null }
 //   "rebalance-suggested" payload: { walletId: string }
 //   "update-progress"  payload: { downloaded: number, total: number | null } (bytes, while installing an update)
 //   "menu"             payload: "new-wallet" | "new-transaction" | "refresh" | "export" | "import" | "preferences" | "privacy" | "donate"

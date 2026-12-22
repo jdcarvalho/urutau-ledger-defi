@@ -399,6 +399,7 @@ pub fn map_history_item(
         borrow_round_id: None,
         destination_wallet_id: None,
         source_wallet_id: None,
+        source_amount: None,
         ignored: false,
     }))
 }
