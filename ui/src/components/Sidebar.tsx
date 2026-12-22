@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { Wallet } from "../bindings/Wallet";
 import { taxReportEnabled } from "../screens/TaxReport";
+import { ChainIcons } from "./ChainIcon";
 import { useApp } from "../store";
 
 export function Sidebar() {
@@ -99,6 +100,7 @@ export function Sidebar() {
               onClick={() => navigate({ kind: "defi", accountId: a.id })}
               onDoubleClick={() => openDialog({ kind: "defi", account: a })}
             >
+              <ChainIcons chains={a.chains} />
               <span className="badge aave">Aave V3</span>
               <span className="grow ellipsis">{a.label}</span>
             </button>

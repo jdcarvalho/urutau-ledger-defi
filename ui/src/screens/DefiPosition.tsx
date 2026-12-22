@@ -11,6 +11,7 @@ import type { ReservePosition } from "../bindings/ReservePosition";
 import { Change, Signed } from "../components/Change";
 import { errorText } from "../errors";
 import * as D from "../lib/decimal";
+import { ChainIcons } from "../components/ChainIcon";
 import { shortAddress } from "../lib/format";
 import { leverageView } from "../lib/leverage";
 import { confirmAction } from "../files";
@@ -137,7 +138,8 @@ export function DefiPosition({ accountId }: { accountId: string }) {
     <div className="defi">
       <div className="screen-head">
         <h2>
-          <span className="badge aave">Aave V3</span> {account.label}
+          <span className="badge aave">Aave V3</span> <ChainIcons chains={account.chains} size={20} />{" "}
+          {account.label}
           <span className="muted mono small"> {account.ens ?? shortAddress(account.address)}</span>
         </h2>
         <span className="grow" />
