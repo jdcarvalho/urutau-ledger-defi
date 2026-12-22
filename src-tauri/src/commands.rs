@@ -743,11 +743,12 @@ pub async fn urutau_sync_join(
     svc::urutau_sync::status(&ctx.store())
 }
 
-/// Opens the payment page of this device's account (annual subscription) in the browser.
+/// Opens the payment page of this device's account (annual subscription) in the browser, in the
+/// app's language.
 #[tauri::command]
-pub fn urutau_sync_pay(app: AppHandle, ctx: State<'_, Ctx>) -> CmdResult<()> {
+pub fn urutau_sync_pay(app: AppHandle, ctx: State<'_, Ctx>, lang: String) -> CmdResult<()> {
     use tauri_plugin_opener::OpenerExt;
-    let url = svc::urutau_sync::pay_url(&ctx.store())?;
+    let url = svc::urutau_sync::pay_url(&ctx.store(), &lang)?;
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|e| CmdError::new("open_failed", e.to_string()))

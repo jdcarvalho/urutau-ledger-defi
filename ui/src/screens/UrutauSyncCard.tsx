@@ -308,11 +308,11 @@ function On({
   setStatus: (s: UrutauSyncStatus) => void;
   date: (v: string | null | undefined) => string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const unpaid = status.lastError === "sync.inactive";
   const pay = () =>
     void run(async () => {
-      await api.urutauSyncPay();
+      await api.urutauSyncPay(i18n.language);
       setStatus(await api.urutauSyncStatus());
     });
   return (

@@ -139,11 +139,16 @@ pub fn new_recovery_key() -> CmdResult<String> {
 }
 
 /// Page that pays (or renews) the annual subscription of this device's account.
-pub fn pay_url(store: &Store) -> CmdResult<String> {
+/// The checkout for this device's account, in the app's language: Portuguese at the root, any
+/// other language under /en.
+pub fn pay_url(store: &Store, lang: &str) -> CmdResult<String> {
     let account: String = store
         .sync_state(ACCOUNT)?
         .ok_or_else(|| CmdError::new("sync.off", "sync is off"))?;
-    Ok(format!("{PAY_BASE}/?tipo=anual#conta={account}"))
+    let base = if lang.starts_with("pt") { "" } else { "/en" };
+    Ok(format!(
+        "{PAY_BASE}{base}/checkout/?tipo=anual#conta={account}"
+    ))
 }
 
 fn turn_on(store: &mut Store, account: &str, device: &str, key: &Key) -> CmdResult<()> {
@@ -386,8 +391,12 @@ mod tests {
         let account = subscribe_with(&mut a, &server.url, &words, fast()).unwrap();
         assert!(valid_account_number(&account));
         assert_eq!(
-            pay_url(&a).unwrap(),
-            format!("https://pay.urutau.xyz/?tipo=anual#conta={account}")
+            pay_url(&a, "pt-BR").unwrap(),
+            format!("https://pay.urutau.xyz/checkout/?tipo=anual#conta={account}")
+        );
+        assert_eq!(
+            pay_url(&a, "en").unwrap(),
+            format!("https://pay.urutau.xyz/en/checkout/?tipo=anual#conta={account}")
         );
         assert_eq!(
             join_with(&mut b, &server.url, "123", &words)

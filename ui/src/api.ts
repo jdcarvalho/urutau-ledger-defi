@@ -142,7 +142,7 @@ export const api = {
   urutauSyncJoin: (account: string, recoveryKey: string) =>
     invoke<UrutauSyncStatus>("urutau_sync_join", { account, recoveryKey }),
   /** Opens the payment page of this computer's account in the browser. */
-  urutauSyncPay: () => invoke<void>("urutau_sync_pay"),
+  urutauSyncPay: (lang: string) => invoke<void>("urutau_sync_pay", { lang }),
   urutauSyncNow: () => invoke<UrutauSyncRun>("urutau_sync_now"),
   urutauSyncDisable: () => invoke<UrutauSyncStatus>("urutau_sync_disable"),
 
