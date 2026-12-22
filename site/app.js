@@ -38,12 +38,26 @@ const DYN = {
 };
 
 const LANG_KEY = "urutau-lang";
+// The choice is also a cookie on urutau.xyz and its subdomains, so pay.urutau.xyz opens in the
+// same language (localStorage stays on one origin). Elsewhere (GitHub Pages) the cookie is skipped.
+const SHARED_DOMAIN = "urutau.xyz";
+function sharedLang() {
+  const m = document.cookie.match(/(?:^|; )urutau-lang=(pt|en)(?:;|$)/);
+  return m ? m[1] : null;
+}
+function shareLang(l) {
+  const h = location.hostname;
+  if (h !== SHARED_DOMAIN && !h.endsWith("." + SHARED_DOMAIN)) return;
+  document.cookie = `urutau-lang=${l}; domain=${SHARED_DOMAIN}; path=/; max-age=31536000; SameSite=Lax; Secure`;
+}
 // /pt/ is Portuguese and / English, unless the link says ?lang=. On /, the visitor's last choice
-// wins (old ?lang=pt links keep working).
+// wins, made here or on pay.urutau.xyz (old ?lang=pt links keep working).
 function initialLang() {
   const q = new URLSearchParams(location.search).get("lang");
   if (q === "pt" || q === "en") return q;
   if (PAGE_LANG === "pt") return "pt";
+  const shared = sharedLang();
+  if (shared) return shared;
   try {
     const saved = localStorage.getItem(LANG_KEY);
     if (saved === "pt" || saved === "en") return saved;
@@ -57,6 +71,7 @@ function initialLang() {
 const BASE = location.pathname.replace(/pt\/(index\.html)?$/, "").replace(/index\.html$/, "");
 
 let lang = initialLang();
+shareLang(lang);
 let T = DYN[lang];
 
 function applyStatic() {
@@ -201,6 +216,7 @@ function setLang(next) {
   } catch {
     /* storage disabled */
   }
+  shareLang(lang);
   // Same address as the static page for this language, so a reload or a shared link keeps it.
   const url = new URL(location.href);
   url.pathname = BASE + (lang === "pt" ? "pt/" : "");
