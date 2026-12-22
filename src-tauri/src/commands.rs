@@ -300,7 +300,24 @@ pub async fn refresh_quotes(
     force: bool,
 ) -> CmdResult<RefreshResult> {
     let _ = force; // manual and automatic refreshes follow the same 60 s rule
-    Ok(do_refresh(&app, &ctx).await)
+    let r = do_refresh(&app, &ctx).await;
+    // The Aave positions too, so health factors and liquidation prices match the new quotes.
+    sync_all_defi(&app, &ctx).await;
+    Ok(r)
+}
+
+/// Syncs every Aave account, one after the other (manual and automatic refresh).
+pub async fn sync_all_defi(app: &AppHandle, ctx: &Ctx) {
+    let accounts: Vec<String> = ctx
+        .store()
+        .defi_accounts()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|a| a.id)
+        .collect();
+    for id in accounts {
+        do_sync(app, ctx, &id).await;
+    }
 }
 
 #[tauri::command]
