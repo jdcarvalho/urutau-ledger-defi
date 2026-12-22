@@ -73,6 +73,8 @@ const MIGRATIONS: &[&str] = &[
     sync::MIGRATION_DEFI,
     // v6 — Urutau Sync: resending keeps each record's real version
     sync::MIGRATION_RESEND,
+    // v7 — Urutau Sync: the supply's source amount travels too
+    sync::MIGRATION_SOURCE_AMOUNT,
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;

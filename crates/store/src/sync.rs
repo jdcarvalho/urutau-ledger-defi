@@ -197,6 +197,23 @@ BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 
 /// A version made unknown by a change while sync was off: older than any real one.
 const STALE: &str = "0000000000000000-000000-~";
 
+/// v7: what left the source wallet for a supply (`sourceAmount`, the rest a fee) travels with the
+/// rest of the user's decisions on an event read from Aave.
+pub(crate) const MIGRATION_SOURCE_AMOUNT: &str = r#"
+DROP TRIGGER sync_defi_classification_ins;
+DROP TRIGGER sync_defi_classification_upd;
+DROP TRIGGER sync_off_defi_classification_upd;
+CREATE TRIGGER sync_defi_classification_ins AFTER INSERT ON defi_events
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND NOT NEW.tx_hash LIKE 'adjustment:%' AND (json_extract(NEW.data, '$.reviewed') = 1 OR json_extract(NEW.data, '$.ignored') = 1 OR json_extract(NEW.data, '$.reason') IS NOT NULL OR json_extract(NEW.data, '$.note') IS NOT NULL OR json_extract(NEW.data, '$.borrowRoundId') IS NOT NULL OR json_extract(NEW.data, '$.destinationWalletId') IS NOT NULL OR json_extract(NEW.data, '$.sourceWalletId') IS NOT NULL OR json_extract(NEW.data, '$.sourceAmount') IS NOT NULL)
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('defi_classification', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+CREATE TRIGGER sync_defi_classification_upd AFTER UPDATE ON defi_events
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND NOT NEW.tx_hash LIKE 'adjustment:%' AND (json_extract(OLD.data, '$.classification') IS NOT json_extract(NEW.data, '$.classification') OR json_extract(OLD.data, '$.reviewed') IS NOT json_extract(NEW.data, '$.reviewed') OR json_extract(OLD.data, '$.reason') IS NOT json_extract(NEW.data, '$.reason') OR json_extract(OLD.data, '$.note') IS NOT json_extract(NEW.data, '$.note') OR json_extract(OLD.data, '$.borrowRoundId') IS NOT json_extract(NEW.data, '$.borrowRoundId') OR json_extract(OLD.data, '$.destinationWalletId') IS NOT json_extract(NEW.data, '$.destinationWalletId') OR json_extract(OLD.data, '$.sourceWalletId') IS NOT json_extract(NEW.data, '$.sourceWalletId') OR json_extract(OLD.data, '$.ignored') IS NOT json_extract(NEW.data, '$.ignored') OR json_extract(OLD.data, '$.sourceAmount') IS NOT json_extract(NEW.data, '$.sourceAmount'))
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('defi_classification', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+CREATE TRIGGER sync_off_defi_classification_upd AFTER UPDATE ON defi_events
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND NOT NEW.tx_hash LIKE 'adjustment:%' AND (json_extract(OLD.data, '$.classification') IS NOT json_extract(NEW.data, '$.classification') OR json_extract(OLD.data, '$.reviewed') IS NOT json_extract(NEW.data, '$.reviewed') OR json_extract(OLD.data, '$.reason') IS NOT json_extract(NEW.data, '$.reason') OR json_extract(OLD.data, '$.note') IS NOT json_extract(NEW.data, '$.note') OR json_extract(OLD.data, '$.borrowRoundId') IS NOT json_extract(NEW.data, '$.borrowRoundId') OR json_extract(OLD.data, '$.destinationWalletId') IS NOT json_extract(NEW.data, '$.destinationWalletId') OR json_extract(OLD.data, '$.sourceWalletId') IS NOT json_extract(NEW.data, '$.sourceWalletId') OR json_extract(OLD.data, '$.ignored') IS NOT json_extract(NEW.data, '$.ignored') OR json_extract(OLD.data, '$.sourceAmount') IS NOT json_extract(NEW.data, '$.sourceAmount'))
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'defi_classification' AND id = NEW.id; END;
+"#;
+
 /// Seeds the outbox with every synced row that exists when sync is turned on.
 const SEED: &str = r#"
 INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'wallet', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'wallet' AND v.id = wallets.id) FROM wallets ORDER BY ord, rowid;
@@ -209,7 +226,7 @@ INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'borrow_round', id, ?
 INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'defi_event', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'defi_event' AND v.id = defi_events.id) FROM defi_events
     WHERE tx_hash LIKE 'adjustment:%' ORDER BY date, rowid;
 INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'defi_classification', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'defi_classification' AND v.id = defi_events.id) FROM defi_events
-    WHERE tx_hash NOT LIKE 'adjustment:%' AND (json_extract(data, '$.reviewed') = 1 OR json_extract(data, '$.ignored') = 1 OR json_extract(data, '$.reason') IS NOT NULL OR json_extract(data, '$.note') IS NOT NULL OR json_extract(data, '$.borrowRoundId') IS NOT NULL OR json_extract(data, '$.destinationWalletId') IS NOT NULL OR json_extract(data, '$.sourceWalletId') IS NOT NULL) ORDER BY date, rowid;
+    WHERE tx_hash NOT LIKE 'adjustment:%' AND (json_extract(data, '$.reviewed') = 1 OR json_extract(data, '$.ignored') = 1 OR json_extract(data, '$.reason') IS NOT NULL OR json_extract(data, '$.note') IS NOT NULL OR json_extract(data, '$.borrowRoundId') IS NOT NULL OR json_extract(data, '$.destinationWalletId') IS NOT NULL OR json_extract(data, '$.sourceWalletId') IS NOT NULL OR json_extract(data, '$.sourceAmount') IS NOT NULL) ORDER BY date, rowid;
 INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, NULL, NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v
     WHERE v.entity = 'wallet' AND NOT EXISTS (SELECT 1 FROM wallets r WHERE r.id = v.id);
 INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, NULL, NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v
@@ -237,6 +254,7 @@ const CLASSIFICATION_FIELDS: &[&str] = &[
     "borrowRoundId",
     "destinationWalletId",
     "sourceWalletId",
+    "sourceAmount",
     "ignored",
 ];
 
@@ -1121,6 +1139,7 @@ mod tests {
                 borrow_round_id: None,
                 destination_wallet_id: None,
                 source_wallet_id: None,
+                source_amount: None,
                 ignored: false,
             };
             e.id = e.deterministic_id(&acc.address);
@@ -1220,6 +1239,33 @@ mod tests {
         a.upsert_defi_account(&later).unwrap();
         a.merge_synced_events(&[defi::read(&acc, "0xccc")]).unwrap();
         assert_eq!(a.outbox_len().unwrap(), 0);
+    }
+
+    #[test]
+    fn the_supply_fee_travels_with_the_classification() {
+        use rust_decimal_macros::dec;
+        let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
+        let acc = defi::account();
+        let ev = defi::read(&acc, "0xaaa");
+        for s in [&mut a, &mut b] {
+            s.upsert_defi_account(&acc).unwrap();
+            s.merge_synced_events(std::slice::from_ref(&ev)).unwrap();
+            s.enable_sync().unwrap();
+            let (_, last) = s.take_outbox(&mut Clock::new("x", None).unwrap()).unwrap();
+            s.ack_outbox(last).unwrap();
+        }
+
+        // Only what left the source wallet changes: that alone is sent and applied.
+        let mut marked = ev.clone();
+        marked.source_amount = Some(dec!(0.0045));
+        a.upsert_defi_event(&marked).unwrap();
+        let mut ca = Clock::new("a", None).unwrap();
+        let rep = send(&mut a, &mut ca, &mut b);
+        assert_eq!(rep.applied, 1);
+        assert_eq!(
+            b.defi_event(&ev.id).unwrap().source_amount,
+            Some(dec!(0.0045))
+        );
     }
 
     #[test]
