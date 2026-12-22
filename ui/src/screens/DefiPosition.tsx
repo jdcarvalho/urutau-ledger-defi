@@ -384,6 +384,55 @@ function ReserveTable({
 }
 
 /** Decimal string → input text with the locale's decimal separator. */
+/**
+ * What left the source wallet for this supply, when more than the supplied amount: the rest was a
+ * fee (a swap or bridge into the supplied token). Empty means the same amount.
+ */
+function SourceAmountInput({
+  event: e,
+  onSave,
+}: {
+  event: DefiEvent;
+  onSave: (amount: string | null) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const sep = (1.5).toLocaleString(f.locale).charAt(1);
+  const [text, setText] = useState(toInput(e.sourceAmount, sep));
+  useEffect(() => setText(toInput(e.sourceAmount, sep)), [e.sourceAmount, sep]);
+  const parsed = text.trim() ? D.parseInput(text) : null;
+  const bad = text.trim() !== "" && (!parsed || D.cmp(parsed, e.amount) < 0);
+  const fee = e.sourceAmount && D.cmp(e.sourceAmount, e.amount) > 0 ? D.sub(e.sourceAmount, e.amount) : null;
+  const save = () => {
+    if (bad) return;
+    const same = parsed && e.sourceAmount ? D.cmp(parsed, e.sourceAmount) === 0 : !parsed && !e.sourceAmount;
+    if (!same) void onSave(parsed && D.cmp(parsed, e.amount) === 0 ? null : parsed);
+  };
+  return (
+    <span className="source-amount">
+      <input
+        className="input small num"
+        inputMode="decimal"
+        placeholder={toInput(e.amount, sep)}
+        title={t("defi.sourceAmountHint")}
+        aria-label={t("defi.sourceAmount")}
+        aria-invalid={bad}
+        value={text}
+        onChange={(ev) => setText(ev.target.value)}
+        onBlur={save}
+        onKeyDown={(ev) => ev.key === "Enter" && (ev.target as HTMLInputElement).blur()}
+      />
+      {bad ? (
+        <small className="error-text">{t("defi.sourceAmountBelow")}</small>
+      ) : (
+        <small className="muted">
+          {fee ? t("defi.sourceFee", { fee: f.num(fee, 8), asset: e.asset }) : t("defi.sourceAmount")}
+        </small>
+      )}
+    </span>
+  );
+}
+
 function toInput(v: string | null, sep: string): string {
   if (!v) return "";
   return sep === "." ? v : v.replace(".", sep);
@@ -718,6 +767,7 @@ export function EventClassifier({ event: e, onChanged }: { event: DefiEvent; onC
       reason?: string | null;
       destinationWalletId?: string | null;
       sourceWalletId?: string | null;
+      sourceAmount?: string | null;
     } = {},
   ) => {
     try {
@@ -729,6 +779,7 @@ export function EventClassifier({ event: e, onChanged }: { event: DefiEvent; onC
         destinationWalletId:
           extra.destinationWalletId !== undefined ? extra.destinationWalletId : e.destinationWalletId,
         sourceWalletId: extra.sourceWalletId !== undefined ? extra.sourceWalletId : e.sourceWalletId,
+        sourceAmount: extra.sourceAmount !== undefined ? extra.sourceAmount : e.sourceAmount,
       });
       setPendingExpense(false);
       onChanged();
@@ -796,6 +847,9 @@ export function EventClassifier({ event: e, onChanged }: { event: DefiEvent; onC
           value={e.sourceWalletId}
           onChange={(w) => void classify("own_capital", { sourceWalletId: w })}
         />
+      )}
+      {e.type === "supply" && e.classification === "own_capital" && e.sourceWalletId && (
+        <SourceAmountInput event={e} onSave={(amount) => classify("own_capital", { sourceAmount: amount })} />
       )}
       {e.type === "withdraw" && (
         <select

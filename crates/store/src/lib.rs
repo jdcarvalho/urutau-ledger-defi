@@ -898,6 +898,7 @@ mod tests {
             borrow_round_id: None,
             destination_wallet_id: None,
             source_wallet_id: None,
+            source_amount: None,
             ignored: false,
         };
         assert_eq!(s.merge_synced_events(std::slice::from_ref(&ev)).unwrap(), 1);
@@ -957,6 +958,7 @@ mod tests {
             borrow_round_id: None,
             destination_wallet_id: None,
             source_wallet_id: None,
+            source_amount: None,
             ignored: false,
         };
         let manual = DefiEvent {

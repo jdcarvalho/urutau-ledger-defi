@@ -70,6 +70,7 @@ export function NewDeposits() {
         note: e.note,
         destinationWalletId: e.destinationWalletId,
         sourceWalletId: classification === "own_capital" ? sourceOf(e) : null,
+        sourceAmount: classification === "own_capital" ? e.sourceAmount : null,
       });
       await reload();
     } catch (err) {
@@ -99,9 +100,7 @@ export function NewDeposits() {
       ) : (
         <section className="card">
           <div className="bulk-bar">
-            <span className="muted small">
-              {t("deposits.selected", { count: selected.length, total })}
-            </span>
+            <span className="muted small">{t("deposits.selected", { count: selected.length, total })}</span>
             <span className="grow" />
             <button
               className="btn danger small"

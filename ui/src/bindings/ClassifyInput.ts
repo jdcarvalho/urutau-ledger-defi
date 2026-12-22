@@ -5,4 +5,8 @@ export type ClassifyInput = { eventId: string, classification: Classification, r
 /**
  * Supply marked as own capital: wallet the deposited amount came from.
  */
-sourceWalletId: string | null, };
+sourceWalletId: string | null, 
+/**
+ * With a source wallet: what left it, when more than the supply (the rest was a fee).
+ */
+sourceAmount: string | null, };

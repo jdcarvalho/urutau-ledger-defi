@@ -275,6 +275,7 @@ export function seed(): MockDb {
     borrowRoundId: null,
     destinationWalletId: null,
     sourceWalletId: null,
+    sourceAmount: null,
     ignored: false,
   });
   const defiEvents: DefiEvent[] = [

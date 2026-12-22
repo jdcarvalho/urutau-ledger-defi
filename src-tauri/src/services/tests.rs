@@ -367,6 +367,7 @@ fn ev(t: DefiEventType, asset: &str, amount: Decimal, usd: Decimal, day: u32) ->
         borrow_round_id: None,
         destination_wallet_id: None,
         source_wallet_id: None,
+        source_amount: None,
         ignored: false,
     }
 }
@@ -447,6 +448,7 @@ fn aave_flow_classify_new_deposits_and_hold_entries() {
         note: None,
         destination_wallet_id: None,
         source_wallet_id: None,
+        source_amount: None,
     };
     assert!(classify_event(&mut s, bad).is_err());
     let bad2 = ClassifyInput {
@@ -456,6 +458,7 @@ fn aave_flow_classify_new_deposits_and_hold_entries() {
         note: None,
         destination_wallet_id: None,
         source_wallet_id: None,
+        source_amount: None,
     };
     assert!(classify_event(&mut s, bad2).is_err());
 
@@ -469,6 +472,7 @@ fn aave_flow_classify_new_deposits_and_hold_entries() {
                 note: None,
                 destination_wallet_id: Some(dest.clone()),
                 source_wallet_id: None,
+                source_amount: None,
             },
         )
         .unwrap();
@@ -492,6 +496,7 @@ fn aave_flow_classify_new_deposits_and_hold_entries() {
             note: None,
             destination_wallet_id: None,
             source_wallet_id: None,
+            source_amount: None,
         },
     )
     .unwrap();
@@ -683,6 +688,7 @@ fn own_capital_supply_takes_the_amount_out_of_the_source_wallet() {
                 note: None,
                 destination_wallet_id: None,
                 source_wallet_id: src.map(String::from),
+                source_amount: None,
             },
         )
     };
@@ -761,6 +767,63 @@ fn own_capital_supply_takes_the_amount_out_of_the_source_wallet() {
 }
 
 #[test]
+fn own_capital_supply_takes_the_fee_out_of_the_source_wallet_too() {
+    let (mut s, ledger) = setup();
+    let btc = asset(&s, &ledger, AssetKind::Crypto, Some("bitcoin"), "BTC");
+    buy(&s, &btc, dec!(0.5), dec!(250000));
+    aave_account(&s);
+    let mut supply = ev(DefiEventType::Supply, "WBTC", dec!(0.3), dec!(6000), 1);
+    supply.date = Utc::now() - Duration::hours(1);
+    s.merge_synced_events(std::slice::from_ref(&supply))
+        .unwrap();
+
+    let mark = |s: &mut Store, c: Classification, amount: Option<rust_decimal::Decimal>| {
+        classify_event(
+            s,
+            ClassifyInput {
+                event_id: supply.id.clone(),
+                classification: c,
+                reason: None,
+                note: None,
+                destination_wallet_id: None,
+                source_wallet_id: Some(ledger.id.clone()),
+                source_amount: amount,
+            },
+        )
+    };
+    let qty = |s: &Store| {
+        let txs = s.transactions_of(&btc.id).unwrap();
+        compute_position(&txs, "BTC", "BRL", &s.fx().unwrap()).quantity
+    };
+
+    // Less than the supply can't have left the wallet; more than it holds neither.
+    let err = mark(&mut s, Classification::OwnCapital, Some(dec!(0.29))).unwrap_err();
+    assert_eq!(err.code, "defi.source_amount_below");
+    let err = mark(&mut s, Classification::OwnCapital, Some(dec!(0.51))).unwrap_err();
+    assert_eq!(err.code, "defi.source_insufficient");
+
+    // 0.31 left the wallet for a 0.3 supply: 0.01 was the fee.
+    let e = mark(&mut s, Classification::OwnCapital, Some(dec!(0.31))).unwrap();
+    assert_eq!(e.source_amount, Some(dec!(0.31)));
+    assert_eq!(qty(&s), dec!(0.19));
+    let out = s
+        .transactions_of(&btc.id)
+        .unwrap()
+        .into_iter()
+        .find(|t| t.origin == Some(TxOrigin::AaveSupply))
+        .unwrap();
+    assert_eq!((out.quantity, out.fee), (dec!(0.3), dec!(0.01)));
+    assert_eq!(out.fee_currency.as_deref(), Some("BTC"));
+
+    // A resync keeps it; back to leverage forgets it.
+    sync_hold_entries(&mut s, "acc").unwrap();
+    assert_eq!(qty(&s), dec!(0.19));
+    let e = mark(&mut s, Classification::Leverage, Some(dec!(0.31))).unwrap();
+    assert_eq!(e.source_amount, None);
+    assert_eq!(qty(&s), dec!(0.5));
+}
+
+#[test]
 fn multichain_accounts_split_into_one_account_per_network() {
     let (mut s, _w) = setup();
     let mut acc = aave_account(&s);
@@ -787,6 +850,7 @@ fn multichain_accounts_split_into_one_account_per_network() {
             note: None,
             destination_wallet_id: None,
             source_wallet_id: None,
+            source_amount: None,
         },
     )
     .unwrap();

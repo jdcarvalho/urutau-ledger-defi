@@ -534,6 +534,11 @@ const ptBR = {
     projectedBelow: "O saque deixaria o health factor abaixo do limite de alerta",
     destination: "Carteira de destino",
     noDestination: "Sem destino no app",
+    sourceAmount: "saiu da carteira",
+    sourceAmountHint:
+      "Quanto saiu da carteira de origem, se foi mais que o depositado: a diferença conta como taxa. Vazio: o mesmo valor do depósito.",
+    sourceAmountBelow: "não pode ser menor que o depositado",
+    sourceFee: "taxa de {{fee}} {{asset}}",
     sourceWallet: "Carteira de origem",
     noSource: "Veio de fora do app",
     sourceHint:
@@ -709,6 +714,7 @@ const ptBR = {
       source_only_supply: "Só depósitos podem ter carteira de origem.",
       source_asset_missing: "A carteira de origem não tem este ativo.",
       source_insufficient: "A carteira de origem não tem saldo suficiente para este depósito.",
+      source_amount_below: "O que saiu da carteira não pode ser menor que o depositado.",
       rate_limited: "Limite de requisições da Aave V3 atingido, tente em instantes.",
       network: "Sem conexão com a Aave V3: usando o último snapshot.",
       rpc: "Falha ao ler a blockchain pelo RPC.",
