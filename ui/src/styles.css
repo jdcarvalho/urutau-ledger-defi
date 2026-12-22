@@ -1093,6 +1093,10 @@ table.mini {
 }
 .kv.compact {
   font-size: 12.5px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.kv.compact dt {
+  min-width: 0;
 }
 .kv.compact dd {
   text-align: right;
@@ -1144,13 +1148,31 @@ table.mini {
   border-color: var(--down);
   background: color-mix(in srgb, var(--down) 7%, var(--surface));
 }
+/* Aave › result per unit: the cards share the row and the figures stay inside them. */
 .unit-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
   gap: 14px;
 }
+.unit-card {
+  min-width: 0;
+}
 .unit-result {
-  margin-bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 2px 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.unit-result .big {
+  font-size: 22px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.unit-card .kv dd {
+  white-space: nowrap;
 }
 .two-col {
   display: grid;
