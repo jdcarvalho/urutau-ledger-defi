@@ -79,16 +79,7 @@ pub fn start(app: AppHandle) {
             }
             last_auto = Some(Utc::now());
             crate::commands::do_refresh(&app, &ctx).await;
-            let accounts: Vec<String> = ctx
-                .store()
-                .defi_accounts()
-                .unwrap_or_default()
-                .into_iter()
-                .map(|a| a.id)
-                .collect();
-            for id in accounts {
-                crate::commands::do_sync(&app, &ctx, &id).await;
-            }
+            crate::commands::sync_all_defi(&app, &ctx).await;
             let _ = svc::ensure_catalog(&ctx).await;
         }
     });
