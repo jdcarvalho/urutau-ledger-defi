@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MASK,
+  shortHashes,
   direction,
   formatCrypto,
   formatFiat,
@@ -87,5 +88,14 @@ describe("relative time", () => {
     const now = Date.parse("2026-12-05T12:10:00Z");
     expect(minutesSince("2026-12-05T12:07:00Z", now)).toBe(3);
     expect(minutesSince(null, now)).toBeNull();
+  });
+});
+
+describe("shortHashes", () => {
+  it("shortens hashes inside a note and keeps the rest", () => {
+    expect(
+      shortHashes("Aave V3 base 0xfed264aa11bb22cc33dd44ee55ff66778899aabbccddeeff0011223344556677"),
+    ).toBe("Aave V3 base 0xfed2…6677");
+    expect(shortHashes("sem hash")).toBe("sem hash");
   });
 });

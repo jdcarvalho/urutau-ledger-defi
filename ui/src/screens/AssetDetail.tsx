@@ -1,3 +1,4 @@
+import { shortHashes } from "../lib/format";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
@@ -391,7 +392,9 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
                     <td>
                       <span className={`chip-static ${tx.fundingSource}`}>{t(`tx.${tx.fundingSource}`)}</span>
                     </td>
-                    <td className="muted ellipsis">{tx.note}</td>
+                    <td className="muted ellipsis tx-note" title={tx.note ?? undefined}>
+                      {tx.note && shortHashes(tx.note)}
+                    </td>
                     <td className="actions-cell">
                       <div className="row-actions">
                         {(tx.type === "buy" || tx.type === "sell" || tx.type === "adjustment") &&

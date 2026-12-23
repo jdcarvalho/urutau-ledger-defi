@@ -176,3 +176,8 @@ export function minutesSince(iso: string | null | undefined, now = Date.now()): 
 export function shortAddress(a: string): string {
   return a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a;
 }
+
+/** Shortens every address or transaction hash (0x…) inside a text to its start and end. */
+export function shortHashes(text: string): string {
+  return text.replace(/0x[0-9a-fA-F]{16,}/g, shortAddress);
+}

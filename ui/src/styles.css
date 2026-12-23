@@ -1965,6 +1965,16 @@ tr.selected td {
 .tx-arrow {
   font-size: 9px;
 }
+/* Note: capped so a long text never squeezes the action buttons. */
+.txs td.tx-note {
+  max-width: 180px;
+}
+.txs td.actions-cell {
+  width: 1%;
+}
+.txs td.actions-cell .row-actions {
+  flex-wrap: nowrap;
+}
 .txs td.tx-qty {
   color: var(--tx-color);
   font-weight: 600;
