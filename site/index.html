@@ -7,6 +7,7 @@
     <meta name="color-scheme" content="light dark" />
     <title data-i18n="t1">Urutau Ledger &amp; DeFi — your crypto portfolio, on your computer</title>
     <meta name="description" content="Free desktop app for macOS, Windows and Linux: average cost, Aave V3 positions with own capital, leverage and expenses kept apart, a Bitcoin mission and a cash target. No account, no server, no telemetry." data-i18n-attr="content:a294" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="https://urutau.xyz/" />
     <link rel="alternate" hreflang="en" href="https://urutau.xyz/" />
     <link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/" />
@@ -39,7 +40,31 @@
       "operatingSystem": "macOS 12+, Windows 10, Windows 11, Linux",
       "description": "Free, open-source desktop app that tracks crypto portfolios and Aave V3 positions locally: average cost, own capital, leverage and expenses kept apart on Aave, a Bitcoin Mission and a cash target with rebalancing. No account, no server, no telemetry.",
       "url": "https://urutau.xyz/",
-      "downloadUrl": "https://urutau.xyz/#download",
+      "downloadUrl": "https://github.com/jdcarvalho/urutau-ledger-defi/releases/latest",
+      "installUrl": "https://urutau.xyz/#download",
+      "releaseNotes": "https://github.com/jdcarvalho/urutau-ledger-defi/blob/main/CHANGELOG.md",
+      "softwareHelp": {
+        "@type": "CreativeWork",
+        "url": "https://urutau.xyz/guides/"
+      },
+      "author": {
+        "@type": "Organization",
+        "name": "Urutau Ledger & DeFi",
+        "url": "https://urutau.xyz/",
+        "logo": "https://urutau.xyz/icon.png",
+        "sameAs": [
+          "https://github.com/jdcarvalho/urutau-ledger-defi"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Urutau Ledger & DeFi",
+        "url": "https://urutau.xyz/",
+        "logo": "https://urutau.xyz/icon.png",
+        "sameAs": [
+          "https://github.com/jdcarvalho/urutau-ledger-defi"
+        ]
+      },
       "image": "https://urutau.xyz/og.png",
       "screenshot": "https://urutau.xyz/og.png",
       "inLanguage": [
@@ -55,8 +80,11 @@
       },
       "featureList": [
         "Average cost and realized and unrealized P&L",
+        "Dashboard with the health factor, leverage and liquidation price of every Aave account",
         "Read-only Aave V3 positions on 11 networks by public address or ENS",
         "Own capital, leverage and expenses kept apart on Aave",
+        "Brazilian income tax and DeCripto report",
+        "Import of the CoinMarketCap transaction history (CSV)",
         "Bitcoin Mission with milestones",
         "Cash target with rebalancing suggestions",
         "Quotes from CoinGecko or CoinMarketCap with Binance fallback",
@@ -84,7 +112,7 @@
           "name": "Where is my data stored?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "In a local database on your computer, in a folder you can choose (a synced folder works too). There is no account and no server of ours. You can export everything to a documented JSON file at any time, and the app keeps ten automatic backups."
+            "text": "In a local database on your computer, in a folder you can choose. There is no account and no server of ours. You can export everything to a documented JSON file at any time, and the app keeps ten automatic backups."
           }
         },
         {
@@ -156,10 +184,29 @@
           "name": "Can I use it on more than one computer?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Put the database in a synced folder (iCloud Drive, Dropbox, Syncthing…) and point each computer to it, or move your data with the JSON export and import. Use one computer at a time when sharing a synced database."
+            "text": "Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync with end-to-end encryption: the server only stores data it cannot read."
           }
         }
       ]
+    },
+    {
+      "@type": "WebSite",
+      "name": "Urutau Ledger & DeFi",
+      "alternateName": "Urutau",
+      "url": "https://urutau.xyz/",
+      "inLanguage": [
+        "en",
+        "pt-BR"
+      ],
+      "publisher": {
+        "@type": "Organization",
+        "name": "Urutau Ledger & DeFi",
+        "url": "https://urutau.xyz/",
+        "logo": "https://urutau.xyz/icon.png",
+        "sameAs": [
+          "https://github.com/jdcarvalho/urutau-ledger-defi"
+        ]
+      }
     }
   ]
 }
@@ -527,7 +574,7 @@
           </details>
           <details class="faq-item">
             <summary data-i18n="t227">Where is my data stored?</summary>
-            <div class="faq-a" data-i18n="t228">In a local database on your computer, in a folder you can choose (a synced folder works too). There is no account and no server of ours. You can export everything to a documented JSON file at any time, and the app keeps ten automatic backups.</div>
+            <div class="faq-a" data-i18n="t228">In a local database on your computer, in a folder you can choose. There is no account and no server of ours. You can export everything to a documented JSON file at any time, and the app keeps ten automatic backups.</div>
           </details>
           <details class="faq-item">
             <summary data-i18n="t229">Can I bring my portfolio from CoinMarketCap?</summary>
@@ -563,7 +610,7 @@
           </details>
           <details class="faq-item">
             <summary data-i18n="t245">Can I use it on more than one computer?</summary>
-            <div class="faq-a" data-i18n="t246">Yes. Put the database in a synced folder (iCloud Drive, Dropbox, Syncthing…) and point each computer to it, or move your data with the JSON export and import. Use one computer at a time when sharing a synced database.</div>
+            <div class="faq-a" data-i18n="t246">Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync with end-to-end encryption: the server only stores data it cannot read.</div>
           </details>
           </div>
         </div>
@@ -661,7 +708,7 @@
       </div>
     </footer>
 
-    <script src="i18n.js?v=33d2b7e2f7"></script>
+    <script src="i18n.js?v=61e09aae96"></script>
     <script src="app.js?v=b18eaa0356"></script>
   </body>
 </html>
