@@ -14,12 +14,14 @@
   </url>
   <url>
     <loc>https://urutau.xyz/guides/</loc>
+    <lastmod>2026-12-08</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/" />
   </url>
   <url>
     <loc>https://urutau.xyz/pt/guias/</loc>
+    <lastmod>2026-12-08</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/" />
@@ -98,5 +100,8 @@
   </url>
   <url>
     <loc>https://urutau.xyz/llms.txt</loc>
+  </url>
+  <url>
+    <loc>https://urutau.xyz/llms-full.txt</loc>
   </url>
 </urlset>

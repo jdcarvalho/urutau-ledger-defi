@@ -7,6 +7,7 @@
     <meta name="color-scheme" content="light dark" />
     <title data-i18n="t1">Urutau Ledger &amp; DeFi — seu portfólio cripto, no seu computador</title>
     <meta name="description" content="App desktop gratuito para macOS, Windows e Linux: custo médio, posições na Aave V3 com capital próprio, alavancagem e gastos separados, Missão Bitcoin e percentual de caixa. Sem conta, sem servidor, sem telemetria." data-i18n-attr="content:a294" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="https://urutau.xyz/pt/" />
     <link rel="alternate" hreflang="en" href="https://urutau.xyz/" />
     <link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/" />
@@ -39,7 +40,31 @@
       "operatingSystem": "macOS 12+, Windows 10, Windows 11, Linux",
       "description": "App desktop gratuito e de código aberto que acompanha portfólios de criptomoedas e posições na Aave V3 localmente: custo médio, capital próprio, alavancagem e gastos separados na Aave, Missão Bitcoin e caixa-alvo com rebalanceamento. Sem conta, sem servidor, sem telemetria.",
       "url": "https://urutau.xyz/pt/",
-      "downloadUrl": "https://urutau.xyz/pt/#download",
+      "downloadUrl": "https://github.com/jdcarvalho/urutau-ledger-defi/releases/latest",
+      "installUrl": "https://urutau.xyz/pt/#download",
+      "releaseNotes": "https://github.com/jdcarvalho/urutau-ledger-defi/blob/main/CHANGELOG.md",
+      "softwareHelp": {
+        "@type": "CreativeWork",
+        "url": "https://urutau.xyz/pt/guias/"
+      },
+      "author": {
+        "@type": "Organization",
+        "name": "Urutau Ledger & DeFi",
+        "url": "https://urutau.xyz/",
+        "logo": "https://urutau.xyz/icon.png",
+        "sameAs": [
+          "https://github.com/jdcarvalho/urutau-ledger-defi"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Urutau Ledger & DeFi",
+        "url": "https://urutau.xyz/",
+        "logo": "https://urutau.xyz/icon.png",
+        "sameAs": [
+          "https://github.com/jdcarvalho/urutau-ledger-defi"
+        ]
+      },
       "image": "https://urutau.xyz/og.png",
       "screenshot": "https://urutau.xyz/og.png",
       "inLanguage": [
@@ -55,8 +80,11 @@
       },
       "featureList": [
         "Custo médio e P&L realizado e não realizado",
+        "Dashboard com health factor, alavancagem e preço de liquidação de cada conta Aave",
         "Posições na Aave V3 em 11 redes, somente leitura, por endereço público ou ENS",
         "Capital próprio, alavancagem e gastos separados na Aave",
+        "Relatório para o Imposto de Renda e a DeCripto (Brasil)",
+        "Importação do histórico de transações do CoinMarketCap (CSV)",
         "Missão Bitcoin com marcos",
         "Caixa-alvo com sugestão de rebalanceamento",
         "Cotações do CoinGecko ou CoinMarketCap com Binance de reserva",
@@ -84,7 +112,7 @@
           "name": "Onde ficam os meus dados?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Num banco de dados local no seu computador, numa pasta que você pode escolher (uma pasta sincronizada também serve). Não há conta nem servidor nosso. Você pode exportar tudo para um arquivo JSON documentado a qualquer momento, e o app guarda dez backups automáticos."
+            "text": "Num banco de dados local no seu computador, numa pasta que você pode escolher. Não há conta nem servidor nosso. Você pode exportar tudo para um arquivo JSON documentado a qualquer momento, e o app guarda dez backups automáticos."
           }
         },
         {
@@ -156,10 +184,29 @@
           "name": "Dá para usar em mais de um computador?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sim. Coloque o banco de dados numa pasta sincronizada (iCloud Drive, Dropbox, Syncthing…) e aponte cada computador para ela, ou leve os dados com a exportação e importação em JSON. Ao compartilhar um banco sincronizado, use um computador de cada vez."
+            "text": "Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O Urutau Sync, serviço pago opcional, mantém vários dispositivos em sincronia com criptografia de ponta a ponta: o servidor só guarda dados que não consegue ler."
           }
         }
       ]
+    },
+    {
+      "@type": "WebSite",
+      "name": "Urutau Ledger & DeFi",
+      "alternateName": "Urutau",
+      "url": "https://urutau.xyz/",
+      "inLanguage": [
+        "en",
+        "pt-BR"
+      ],
+      "publisher": {
+        "@type": "Organization",
+        "name": "Urutau Ledger & DeFi",
+        "url": "https://urutau.xyz/",
+        "logo": "https://urutau.xyz/icon.png",
+        "sameAs": [
+          "https://github.com/jdcarvalho/urutau-ledger-defi"
+        ]
+      }
     }
   ]
 }
@@ -527,7 +574,7 @@
           </details>
           <details class="faq-item">
             <summary data-i18n="t227">Onde ficam os meus dados?</summary>
-            <div class="faq-a" data-i18n="t228">Num banco de dados local no seu computador, numa pasta que você pode escolher (uma pasta sincronizada também serve). Não há conta nem servidor nosso. Você pode exportar tudo para um arquivo JSON documentado a qualquer momento, e o app guarda dez backups automáticos.</div>
+            <div class="faq-a" data-i18n="t228">Num banco de dados local no seu computador, numa pasta que você pode escolher. Não há conta nem servidor nosso. Você pode exportar tudo para um arquivo JSON documentado a qualquer momento, e o app guarda dez backups automáticos.</div>
           </details>
           <details class="faq-item">
             <summary data-i18n="t229">Dá para trazer meu portfólio da CoinMarketCap?</summary>
@@ -563,7 +610,7 @@
           </details>
           <details class="faq-item">
             <summary data-i18n="t245">Dá para usar em mais de um computador?</summary>
-            <div class="faq-a" data-i18n="t246">Sim. Coloque o banco de dados numa pasta sincronizada (iCloud Drive, Dropbox, Syncthing…) e aponte cada computador para ela, ou leve os dados com a exportação e importação em JSON. Ao compartilhar um banco sincronizado, use um computador de cada vez.</div>
+            <div class="faq-a" data-i18n="t246">Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O Urutau Sync, serviço pago opcional, mantém vários dispositivos em sincronia com criptografia de ponta a ponta: o servidor só guarda dados que não consegue ler.</div>
           </details>
           </div>
         </div>
@@ -661,7 +708,7 @@
       </div>
     </footer>
 
-    <script src="../i18n.js?v=33d2b7e2f7"></script>
+    <script src="../i18n.js?v=61e09aae96"></script>
     <script src="../app.js?v=b18eaa0356"></script>
   </body>
 </html>

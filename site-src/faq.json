@@ -15,8 +15,8 @@
       "pt": "Onde ficam os meus dados?"
     },
     "a": {
-      "en": "In a local database on your computer, in a folder you can choose (a synced folder works too). There is no account and no server of ours. You can export everything to a documented JSON file at any time, and the app keeps ten automatic backups.",
-      "pt": "Num banco de dados local no seu computador, numa pasta que você pode escolher (uma pasta sincronizada também serve). Não há conta nem servidor nosso. Você pode exportar tudo para um arquivo JSON documentado a qualquer momento, e o app guarda dez backups automáticos."
+      "en": "In a local database on your computer, in a folder you can choose. There is no account and no server of ours. You can export everything to a documented JSON file at any time, and the app keeps ten automatic backups.",
+      "pt": "Num banco de dados local no seu computador, numa pasta que você pode escolher. Não há conta nem servidor nosso. Você pode exportar tudo para um arquivo JSON documentado a qualquer momento, e o app guarda dez backups automáticos."
     }
   },
   {
@@ -105,8 +105,8 @@
       "pt": "Dá para usar em mais de um computador?"
     },
     "a": {
-      "en": "Yes. Put the database in a synced folder (iCloud Drive, Dropbox, Syncthing…) and point each computer to it, or move your data with the JSON export and import. Use one computer at a time when sharing a synced database.",
-      "pt": "Sim. Coloque o banco de dados numa pasta sincronizada (iCloud Drive, Dropbox, Syncthing…) e aponte cada computador para ela, ou leve os dados com a exportação e importação em JSON. Ao compartilhar um banco sincronizado, use um computador de cada vez."
+      "en": "Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync with end-to-end encryption: the server only stores data it cannot read.",
+      "pt": "Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O Urutau Sync, serviço pago opcional, mantém vários dispositivos em sincronia com criptografia de ponta a ponta: o servidor só guarda dados que não consegue ler."
     }
   }
 ]
