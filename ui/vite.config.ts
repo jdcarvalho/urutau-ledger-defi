@@ -17,6 +17,7 @@ export default defineConfig({
       output: {
         manualChunks(id: string) {
           if (id.includes("node_modules/echarts") || id.includes("node_modules/zrender")) return "echarts";
+          if (id.includes("node_modules/klinecharts")) return "klinecharts";
           return undefined;
         },
       },

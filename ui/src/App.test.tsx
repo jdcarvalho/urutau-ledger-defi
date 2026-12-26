@@ -8,6 +8,10 @@ vi.mock("./components/EChart", () => ({
   cssVar: () => "",
 }));
 
+vi.mock("./components/CandleChart", () => ({
+  CandleChart: ({ ariaLabel }: { ariaLabel: string }) => <div role="img" aria-label={ariaLabel} />,
+}));
+
 import App from "./App";
 import "./i18n";
 import { resetMock } from "./mock/backend";
@@ -90,6 +94,22 @@ describe("App (mock backend)", () => {
     expect(aave?.querySelector(".aave-hf")?.textContent).toMatch(/\d,\d\d/);
     await click(document.querySelector("table.positions tbody tr.clickable"));
     expect(document.body.textContent).toContain("Transações");
+  });
+
+  it("charts an asset in USD candles, by interval, with the base currency as an option", async () => {
+    localStorage.clear();
+    await mount();
+    await click(document.querySelector("table.positions tbody tr.clickable"));
+    const label = () => document.querySelector('.chart-wrap [role="img"]')?.getAttribute("aria-label");
+    const option = (text: string) =>
+      Array.from(document.querySelectorAll(".chart-bar button")).find((b) => b.textContent === text);
+    expect(label()).toMatch(/ 1D USD$/);
+    expect(option("Velas")?.getAttribute("aria-checked")).toBe("true");
+    await click(option("4h"));
+    expect(label()).toMatch(/ 4h USD$/);
+    await click(option("BRL"));
+    expect(label()).toMatch(/ 4h BRL$/);
+    localStorage.clear();
   });
 
   it("shows the leverage plan of the Aave position and saves a new target", async () => {

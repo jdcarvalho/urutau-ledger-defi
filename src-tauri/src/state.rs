@@ -83,9 +83,11 @@ impl From<portfolio_quotes::QuoteError> for CmdError {
 /// Last rebalancing notification per wallet, to notify once per new suggestion.
 pub type Notified = HashMap<String, bool>;
 
-/// Chart series by (coin, currency, days) with the time they were fetched.
-pub type ChartCache =
-    HashMap<(String, String, u32), (std::time::Instant, Vec<portfolio_core::api::ChartPoint>)>;
+/// Latest USD candles by (coin, requested interval) with the time they were fetched.
+pub type CandleCache = HashMap<
+    (String, portfolio_core::api::CandleInterval),
+    (std::time::Instant, portfolio_core::api::CandleSeries),
+>;
 
 pub struct Ctx {
     store: Mutex<Store>,
@@ -106,9 +108,9 @@ pub struct Ctx {
     /// One Urutau Sync at a time (scheduler and "sync now").
     pub urutau_sync_lock: tokio::sync::Mutex<()>,
     pub notified: Mutex<Notified>,
-    /// Price charts by (coin, currency, days): fetched at, points. Kept after expiry so a
-    /// rate-limited request can still show the last series.
-    pub charts: Mutex<ChartCache>,
+    /// Candles of the asset chart. Kept after expiry so a rate-limited request can still show
+    /// the last series.
+    pub candles: Mutex<CandleCache>,
     /// Coins whose daily price series was already downloaded in this session.
     pub history_prefetched: Mutex<std::collections::HashSet<String>>,
 }
@@ -130,7 +132,7 @@ impl Ctx {
             refresh_lock: tokio::sync::Mutex::new(()),
             urutau_sync_lock: tokio::sync::Mutex::new(()),
             notified: Mutex::new(HashMap::new()),
-            charts: Mutex::new(HashMap::new()),
+            candles: Mutex::new(HashMap::new()),
             history_prefetched: Mutex::new(Default::default()),
         };
         // 60 s reuse window survives restarts.

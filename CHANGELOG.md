@@ -6,6 +6,18 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Added
+- **Candlestick chart** in the asset detail, drawn with
+  [KLineChart](https://github.com/klinecharts/KLineChart) (Apache 2.0): 15m, 1h, 4h, 1D and 1W
+  candles with open, high, low, close, volume and change under the cursor. Dragging loads older
+  candles, scrolling zooms, and it can be switched to a line. Prices are in USD by default, with
+  the base currency as an option (converted at today's rate). Coins without a USDT pair on Binance
+  use CoinGecko, which has 30m, 4h and 4D candles for up to a year and no volume.
+
+### Fixed
+- The asset chart no longer shows another coin that uses the same symbol on Binance: the last price
+  must match the coin's quote.
+
 ### Changed
 - **Urutau Sync (preview)**: Preferences and the recovery key step now say plainly that encryption
   is what protects the data, that the key is created on the user's computer and never sent, and

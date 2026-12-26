@@ -750,24 +750,25 @@ pub async fn history_usd(
     Some(p)
 }
 
+/// A symbol can belong to another coin on Binance: its last price must be near the coin's
+/// current quote. Without a quote to compare, the symbol is trusted.
+fn same_coin(store: &Store, coin_id: &str, last: Option<Decimal>) -> bool {
+    let current = store
+        .quotes()
+        .ok()
+        .and_then(|q| q.get(coin_id).and_then(|q| q.prices.get("usd").copied()));
+    match (current, last) {
+        (Some(c), Some(last)) if !c.is_zero() => ((last - c) / c).abs() < Decimal::new(15, 2),
+        _ => true,
+    }
+}
+
 /// Downloads a daily USD series for a coin and stores one price per past day.
 async fn prefetch_history(ctx: &Ctx, coin_id: &str, symbol: Option<&str>) {
     let mut points = vec![];
     if let Some(sym) = symbol.filter(|s| !s.is_empty()) {
         if let Ok(p) = portfolio_quotes::Binance::new().chart_usd(sym, 1000).await {
-            // A symbol can belong to another coin on Binance: compare with the current quote.
-            let current = ctx
-                .store()
-                .quotes()
-                .ok()
-                .and_then(|q| q.get(coin_id).and_then(|q| q.prices.get("usd").copied()));
-            let plausible = match (current, p.last()) {
-                (Some(c), Some(last)) if !c.is_zero() => {
-                    ((last.p - c) / c).abs() < Decimal::new(15, 2)
-                }
-                _ => true,
-            };
-            if plausible {
+            if same_coin(&ctx.store(), coin_id, p.last().map(|p| p.p)) {
                 points = p;
             }
         }
@@ -1981,79 +1982,115 @@ pub fn compact_money(v: Decimal, currency: &str, lang: &str) -> String {
 #[cfg(test)]
 mod tests;
 
-/// How long a chart is reused before asking the provider again.
-fn chart_ttl(days: u32) -> std::time::Duration {
-    std::time::Duration::from_secs(match days {
-        0..=7 => 5 * 60,
-        8..=90 => 30 * 60,
-        _ => 2 * 60 * 60,
-    })
+/// How long the latest candles are reused before asking again: Binance has no monthly quota;
+/// CoinGecko does and only publishes closed candles.
+fn candles_ttl(source: &str) -> std::time::Duration {
+    std::time::Duration::from_secs(if source == "binance" { 50 } else { 15 * 60 })
 }
 
-/// Price chart in the base currency. Order: fresh cache → CoinGecko (main provider, then the
-/// history client) → Binance candles converted with the cached FX → last cached series.
-pub async fn chart(
+/// The available interval closest to the requested one, by ratio (1d → 4d, not 4h).
+fn closest_interval(wanted: CandleInterval, available: &[CandleInterval]) -> CandleInterval {
+    let distance = |i: &CandleInterval| {
+        let (a, b) = (wanted.minutes(), i.minutes());
+        a.max(b) * 1000 / a.min(b)
+    };
+    available
+        .iter()
+        .copied()
+        .min_by_key(distance)
+        .unwrap_or(wanted)
+}
+
+/// Candles for the asset chart, in USD or converted to the base currency with today's FX.
+/// Order: fresh cache → Binance (by symbol) → CoinGecko (by id, fixed intervals and no older
+/// pages) → last cached series. `before` asks for older candles and only applies to a series
+/// that came from Binance (`has_more`).
+pub async fn candles(
     ctx: &Ctx,
     coin_id: &str,
     symbol: Option<&str>,
-    days: u32,
-) -> CmdResult<Vec<ChartPoint>> {
-    let base = ctx.store().settings()?.base_currency;
-    let key = (coin_id.to_string(), base.clone(), days);
-    let cached = ctx.charts.lock().unwrap().get(&key).cloned();
-    if let Some((at, pts)) = &cached {
-        if at.elapsed() < chart_ttl(days) && pts.len() > 1 {
-            return Ok(pts.clone());
-        }
-    }
-    let save = |pts: &Vec<ChartPoint>| {
-        ctx.charts
-            .lock()
-            .unwrap()
-            .insert(key.clone(), (std::time::Instant::now(), pts.clone()));
-    };
-
-    // Binance first (public, no monthly quota), converted with the cached FX.
-    if let Some(sym) = symbol.filter(|s| !s.is_empty()) {
+    interval: CandleInterval,
+    before: Option<chrono::DateTime<Utc>>,
+    in_base: bool,
+) -> CmdResult<CandleSeries> {
+    let mut series = candles_usd(ctx, coin_id, symbol, interval, before).await?;
+    if in_base {
+        let base = ctx.store().settings()?.base_currency;
         let fx = ctx.store().fx().unwrap_or_default();
+        // Without FX the series stays in USD, and says so.
         if let Some(rate) = fx.rate("USD", &base) {
-            if let Ok(pts) = portfolio_quotes::Binance::new().chart_usd(sym, days).await {
-                if pts.len() > 1 {
-                    let pts: Vec<ChartPoint> = pts
-                        .into_iter()
-                        .map(|c| ChartPoint {
-                            t: c.t,
-                            p: c.p * rate,
-                        })
-                        .collect();
-                    save(&pts);
-                    return Ok(pts);
-                }
+            for c in &mut series.candles {
+                c.open *= rate;
+                c.high *= rate;
+                c.low *= rate;
+                c.close *= rate;
+            }
+            series.currency = base;
+        }
+    }
+    Ok(series)
+}
+
+async fn candles_usd(
+    ctx: &Ctx,
+    coin_id: &str,
+    symbol: Option<&str>,
+    interval: CandleInterval,
+    before: Option<chrono::DateTime<Utc>>,
+) -> CmdResult<CandleSeries> {
+    use portfolio_quotes::{Binance, CoinGecko};
+    // An interval chosen on a coin from the other source (30m, 4D) becomes the closest one here.
+    let on_binance = closest_interval(interval, Binance::INTERVALS);
+    let from_binance = |candles: Vec<Candle>| CandleSeries {
+        has_more: candles.len() >= Binance::CANDLES_PAGE,
+        candles,
+        interval: on_binance,
+        intervals: Binance::INTERVALS.to_vec(),
+        currency: "USD".into(),
+        source: "binance".into(),
+    };
+    let symbol = symbol.filter(|s| !s.is_empty());
+    if before.is_some() {
+        let sym = symbol.ok_or_else(|| CmdError::new("chart.unavailable", "no symbol"))?;
+        return Ok(from_binance(
+            Binance::new().candles_usd(sym, on_binance, before).await?,
+        ));
+    }
+
+    let key = (coin_id.to_string(), interval);
+    let cached = ctx.candles.lock().unwrap().get(&key).cloned();
+    if let Some((at, s)) = &cached {
+        if at.elapsed() < candles_ttl(&s.source) {
+            return Ok(s.clone());
+        }
+    }
+    let save = |s: CandleSeries| {
+        let entry = (std::time::Instant::now(), s.clone());
+        ctx.candles.lock().unwrap().insert(key.clone(), entry);
+        s
+    };
+    if let Some(sym) = symbol {
+        if let Ok(c) = Binance::new().candles_usd(sym, on_binance, None).await {
+            if c.len() > 1 && same_coin(&ctx.store(), coin_id, c.last().map(|c| c.close)) {
+                return Ok(save(from_binance(c)));
             }
         }
     }
-    let mut first_err: Option<CmdError> = None;
-    let quotes = ctx.quotes();
-    let mut providers: Vec<&dyn portfolio_quotes::QuoteProvider> = vec![quotes.provider()];
-    if quotes.provider().id() != ctx.history.provider().id() {
-        providers.push(ctx.history.provider());
-    }
-    for p in providers {
-        match p.chart(coin_id, &base, days).await {
-            Ok(pts) if pts.len() > 1 => {
-                save(&pts);
-                return Ok(pts);
-            }
-            Ok(_) => {}
-            Err(e) => {
-                if first_err.is_none() && !matches!(e, portfolio_quotes::QuoteError::NotSupported) {
-                    first_err = Some(e.into());
-                }
-            }
+    let closest = closest_interval(interval, CoinGecko::INTERVALS);
+    let result = ctx.history.provider().candles_usd(coin_id, closest).await;
+    let error = match result {
+        Ok(candles) if candles.len() > 1 => {
+            return Ok(save(CandleSeries {
+                candles,
+                interval: closest,
+                intervals: CoinGecko::INTERVALS.to_vec(),
+                currency: "USD".into(),
+                source: "coingecko".into(),
+                has_more: false,
+            }))
         }
-    }
-    if let Some((_, pts)) = cached.filter(|(_, p)| p.len() > 1) {
-        return Ok(pts);
-    }
-    Err(first_err.unwrap_or_else(|| CmdError::new("chart.unavailable", "chart unavailable")))
+        Ok(_) => CmdError::new("chart.unavailable", "chart unavailable"),
+        Err(e) => e.into(),
+    };
+    cached.map(|(_, s)| s).ok_or(error)
 }

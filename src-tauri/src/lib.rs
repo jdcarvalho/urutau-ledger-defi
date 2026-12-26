@@ -257,7 +257,7 @@ pub fn run() {
             commands::get_position,
             commands::refresh_quotes,
             commands::search_catalog,
-            commands::get_chart,
+            commands::get_candles,
             commands::get_rebalance,
             commands::apply_rebalance,
             commands::dismiss_rebalance,

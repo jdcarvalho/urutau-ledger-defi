@@ -1346,6 +1346,16 @@ tr.selected td {
   margin: 0;
 }
 
+.chart-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.chart-bar .seg {
+  margin-bottom: 0;
+}
 .chart-wrap {
   transition: opacity 0.15s;
 }

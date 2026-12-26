@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
-use portfolio_core::api::ChartPoint;
+use portfolio_core::api::{Candle, CandleInterval, ChartPoint};
 use portfolio_core::quote::{CatalogCoin, FxTable, Quote};
 use rust_decimal::Decimal;
 
@@ -84,6 +84,14 @@ pub trait QuoteProvider: Send + Sync {
         _currency: &str,
         _days: u32,
     ) -> QuoteResult<Vec<ChartPoint>> {
+        Err(QuoteError::NotSupported)
+    }
+    /// Latest USD candles of a coin by its provider id.
+    async fn candles_usd(
+        &self,
+        _coin_id: &str,
+        _interval: CandleInterval,
+    ) -> QuoteResult<Vec<Candle>> {
         Err(QuoteError::NotSupported)
     }
 }
