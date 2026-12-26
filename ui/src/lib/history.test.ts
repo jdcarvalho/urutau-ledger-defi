@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChartDrawing } from "../bindings/ChartDrawing";
+import { DEFAULT_STYLE } from "./drawings";
 import {
   NO_HISTORY,
   applyChanges,
@@ -18,6 +19,7 @@ const line = (id: string, price = 1, text: string | null = null): ChartDrawing =
   points: [{ t: "2026-12-01T00:00:00Z", price }],
   color: "#3d8bfd",
   text,
+  style: DEFAULT_STYLE,
 });
 
 describe("drawing history", () => {

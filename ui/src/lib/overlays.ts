@@ -7,9 +7,23 @@ import {
   type OverlayFigure,
 } from "klinecharts";
 import { atr } from "./atr";
-import { PROJECTION, RETRACEMENT, projectionPrice, retracementPrice, type FibLevel } from "./drawings";
+import {
+  PROJECTION,
+  RETRACEMENT,
+  projectionPrice,
+  retracementPrice,
+  withOpacity,
+  type FibLevel,
+  type OverlayExtra,
+} from "./drawings";
+import { HORIZONTAL, priceTags } from "./priceTags";
 
-/** What the library doesn't have: both Fibonacci tools, rectangle, plain text and the ATR. */
+/**
+ * What the library doesn't have: both Fibonacci tools, rectangle, plain text, a horizontal line
+ * that always shows its price and the ATR.
+ */
+
+const extraOf = (o: { extendData: unknown }) => JSON.parse(String(o.extendData)) as OverlayExtra;
 
 /** Plain text, without the box the library puts behind it. */
 const bare = { backgroundColor: "transparent", borderSize: 0 };
@@ -26,6 +40,7 @@ function levelFigures(
   levels: (FibLevel & { price: number; y: number })[],
   guide: Coordinate[],
   width: number,
+  fill: number,
 ): OverlayFigure[] {
   const precision = chart.getSymbol()?.pricePrecision ?? 2;
   const format = (v: string) => chart.getThousandsSeparator().format(v);
@@ -44,7 +59,7 @@ function levelFigures(
             { x, y: next.y },
           ],
         },
-        styles: { style: "fill", color: `${next.color}14` },
+        styles: { style: "fill", color: withOpacity(next.color, fill) },
         ignoreEvent: true,
       });
   });
@@ -62,7 +77,8 @@ function levelFigures(
     figures.push({
       type: "text",
       attrs: {
-        x: x + 4,
+        // Still readable when the drawing starts before the first candle shown.
+        x: Math.max(x, 0) + 4,
         y: l.y,
         text: `${format(String(l.ratio))} (${format(l.price.toFixed(precision))})`,
         baseline: "bottom",
@@ -96,11 +112,12 @@ const retracement: OverlayCreateFiguresCallback<unknown> = ({
 }) => {
   const [a, b] = overlay.points.map((p) => p.value);
   if (coordinates.length < 2 || a === undefined || b === undefined || !yAxis) return [];
-  const levels = RETRACEMENT.map((l) => {
+  const { fill, hiddenLevels } = extraOf(overlay);
+  const levels = RETRACEMENT.filter((l) => !hiddenLevels.includes(l.ratio)).map((l) => {
     const price = retracementPrice(a, b, l.ratio);
     return { ...l, price, y: yAxis.convertToPixel(price) };
   });
-  return levelFigures(chart, levels, coordinates, bounding.width);
+  return levelFigures(chart, levels, coordinates, bounding.width, fill);
 };
 
 const projection: OverlayCreateFiguresCallback<unknown> = ({
@@ -114,11 +131,12 @@ const projection: OverlayCreateFiguresCallback<unknown> = ({
   if (coordinates.length < 2 || a === undefined || b === undefined || !yAxis) return [];
   // Until the third click there is only the move to measure.
   if (coordinates.length < 3 || c === undefined) return { type: "line", attrs: { coordinates } };
-  const levels = PROJECTION.map((l) => {
+  const { fill, hiddenLevels } = extraOf(overlay);
+  const levels = PROJECTION.filter((l) => !hiddenLevels.includes(l.ratio)).map((l) => {
     const price = projectionPrice(a, b, c, l.ratio);
     return { ...l, price, y: yAxis.convertToPixel(price) };
   });
-  return levelFigures(chart, levels, coordinates, bounding.width);
+  return levelFigures(chart, levels, coordinates, bounding.width, fill);
 };
 
 registerOverlay({
@@ -141,6 +159,45 @@ registerOverlay({
 });
 
 registerOverlay({
+  name: HORIZONTAL,
+  totalStep: 2,
+  ...defaults,
+  // The library only shows the price of what is selected.
+  needDefaultYAxisFigure: false,
+  createPointFigures: ({ coordinates: [a], bounding }) =>
+    a
+      ? {
+          type: "line",
+          attrs: {
+            coordinates: [
+              { x: 0, y: a.y },
+              { x: bounding.width, y: a.y },
+            ],
+          },
+        }
+      : [],
+  createYAxisFigures: ({ chart, overlay, coordinates: [a], bounding, yAxis }) => {
+    const price = overlay.points[0]?.value;
+    if (!a || price === undefined || !yAxis) return [];
+    const y = priceTags(chart, yAxis, bounding.height).lines.get(overlay.id);
+    if (y === undefined) return [];
+    const left = yAxis.isFromZero();
+    const text = chart.getThousandsSeparator().format(price.toFixed(chart.getSymbol()?.pricePrecision ?? 2));
+    return {
+      type: "text",
+      attrs: {
+        x: left ? 0 : bounding.width,
+        y,
+        text,
+        align: left ? "left" : "right",
+        baseline: "middle",
+      },
+      ignoreEvent: true,
+    };
+  },
+});
+
+registerOverlay({
   name: "urutau_text",
   totalStep: 2,
   needDefaultPointFigure: true,
@@ -148,8 +205,8 @@ registerOverlay({
     a
       ? {
           type: "text",
-          attrs: { x: a.x, y: a.y, text: String(overlay.extendData ?? ""), baseline: "bottom" },
-          styles: { ...bare, size: 13, color: overlay.styles?.line?.color },
+          attrs: { x: a.x, y: a.y, text: extraOf(overlay).text, baseline: "bottom" },
+          styles: { ...bare, size: extraOf(overlay).textSize, color: overlay.styles?.line?.color },
         }
       : [],
 });

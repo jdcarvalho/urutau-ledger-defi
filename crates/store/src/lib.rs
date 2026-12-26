@@ -906,6 +906,7 @@ mod tests {
             }],
             color: "#3861fb".into(),
             text: None,
+            style: Default::default(),
         };
         for d in [draw("b", "bitcoin", 1.5), draw("a", "bitcoin", 2.0)] {
             s.upsert_drawing(&d).unwrap();
@@ -916,6 +917,14 @@ mod tests {
             s.drawings("bitcoin").unwrap(),
             vec![draw("b", "bitcoin", 0.00001234), draw("a", "bitcoin", 2.0)]
         );
+        // Saved before drawings had a style.
+        s.conn
+            .execute(
+                "UPDATE chart_drawings SET data = json_remove(data, '$.style') WHERE id = 'b'",
+                [],
+            )
+            .unwrap();
+        assert_eq!(s.drawings("bitcoin").unwrap()[0].style, Default::default());
         s.clear_user_data().unwrap();
         s.delete_drawing("a").unwrap();
         assert_eq!(s.drawings("bitcoin").unwrap().len(), 1);
