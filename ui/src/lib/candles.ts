@@ -1,5 +1,6 @@
 import type { Candle } from "../bindings/Candle";
 import type { CandleInterval } from "../bindings/CandleInterval";
+import { readIndicators, type IndicatorSettings } from "./indicators";
 
 /** A candle as the chart library reads it (display only: calculations stay on decimals). */
 export type Bar = {
@@ -66,10 +67,16 @@ export interface ChartPrefs {
   type: "candles" | "line";
   /** Prices in the base currency instead of USD. */
   inBase: boolean;
+  indicators: IndicatorSettings;
 }
 
 const KEY = "urutau.assetChart";
-const DEFAULTS: ChartPrefs = { interval: "1d", type: "candles", inBase: false };
+const DEFAULTS: ChartPrefs = {
+  interval: "1d",
+  type: "candles",
+  inBase: false,
+  indicators: readIndicators(null),
+};
 
 export function loadChartPrefs(): ChartPrefs {
   try {
@@ -78,6 +85,7 @@ export function loadChartPrefs(): ChartPrefs {
       interval: p.interval && Object.keys(PERIODS).includes(p.interval) ? p.interval : DEFAULTS.interval,
       type: p.type === "line" ? "line" : "candles",
       inBase: p.inBase === true,
+      indicators: readIndicators(p.indicators),
     };
   } catch {
     return DEFAULTS;

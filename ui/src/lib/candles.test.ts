@@ -43,9 +43,11 @@ describe("candles", () => {
   });
 
   it("starts in USD candles and remembers the choice", () => {
-    expect(loadChartPrefs()).toEqual({ interval: "1d", type: "candles", inBase: false });
-    saveChartPrefs({ interval: "4h", type: "line", inBase: true });
-    expect(loadChartPrefs()).toEqual({ interval: "4h", type: "line", inBase: true });
+    const first = loadChartPrefs();
+    expect(first).toMatchObject({ interval: "1d", type: "candles", inBase: false });
+    const indicators = { ...first.indicators, RSI: { on: true, params: [21] } };
+    saveChartPrefs({ interval: "4h", type: "line", inBase: true, indicators });
+    expect(loadChartPrefs()).toEqual({ interval: "4h", type: "line", inBase: true, indicators });
     localStorage.setItem("urutau.assetChart", '{"interval":"toString"}');
     expect(loadChartPrefs().interval).toBe("1d");
   });

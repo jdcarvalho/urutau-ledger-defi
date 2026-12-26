@@ -13,6 +13,12 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   candles, scrolling zooms, and it can be switched to a line. Prices are in USD by default, with
   the base currency as an option (converted at today's rate). Coins without a USDT pair on Binance
   use CoinGecko, which has 30m, 4h and 4D candles for up to a year and no volume.
+  Downloaded candles are kept for the session, only the latest ones are refreshed (every 1 to 5
+  minutes on Binance, less often on CoinGecko), and a source that hits its rate limit is left alone
+  until it allows requests again.
+- **Chart indicators**: moving averages (MA and EMA), Bollinger Bands and parabolic SAR over the
+  candles; volume, MACD, RSI, KDJ and OBV in panes below. Periods are adjustable and the choices are
+  remembered. Volume and averages are one click away.
 
 ### Fixed
 - The asset chart no longer shows another coin that uses the same symbol on Binance: the last price

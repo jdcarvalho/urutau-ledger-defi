@@ -9,7 +9,19 @@ vi.mock("./components/EChart", () => ({
 }));
 
 vi.mock("./components/CandleChart", () => ({
-  CandleChart: ({ ariaLabel }: { ariaLabel: string }) => <div role="img" aria-label={ariaLabel} />,
+  CandleChart: ({
+    ariaLabel,
+    indicators,
+  }: {
+    ariaLabel: string;
+    indicators: { id: string; params: number[] }[];
+  }) => (
+    <div
+      role="img"
+      aria-label={ariaLabel}
+      data-indicators={indicators.map((x) => `${x.id}:${x.params.join("/")}`).join(" ")}
+    />
+  ),
 }));
 
 import App from "./App";
@@ -109,6 +121,33 @@ describe("App (mock backend)", () => {
     expect(label()).toMatch(/ 4h USD$/);
     await click(option("BRL"));
     expect(label()).toMatch(/ 4h BRL$/);
+    localStorage.clear();
+  });
+
+  it("turns chart indicators on, ignores invalid periods and remembers the choice", async () => {
+    localStorage.clear();
+    const root = await mount();
+    const open = () => click(document.querySelector("table.positions tbody tr.clickable"));
+    const drawn = () =>
+      document.querySelector(".chart-wrap [data-indicators]")?.getAttribute("data-indicators");
+    await open();
+    expect(drawn()).toBe("");
+    await click(byText("Médias"));
+    expect(drawn()).toBe("MA:20/50/200");
+    await click(byText("Indicadores"));
+    const row = (text: string) =>
+      Array.from(document.querySelectorAll(".indicator-row")).find((r) => r.textContent?.includes(text))!;
+    await click(row("RSI").querySelector("input"));
+    const period = () => row("RSI").querySelector('input[type="number"]');
+    await type(period(), "21");
+    expect(drawn()).toBe("MA:20/50/200 RSI:21");
+    await type(period(), "0");
+    expect(period()?.getAttribute("aria-invalid")).toBe("true");
+    expect(drawn()).toBe("MA:20/50/200 RSI:21");
+    await act(async () => root.unmount());
+    await mount();
+    await open();
+    expect(drawn()).toBe("MA:20/50/200 RSI:21");
     localStorage.clear();
   });
 

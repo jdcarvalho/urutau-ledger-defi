@@ -1030,25 +1030,3 @@ fn leverage_plan_is_saved_and_validated() {
     let cleared = set_defi_leverage_plan(&s, plan(None, Some(Decimal::ZERO))).unwrap();
     assert_eq!((cleared.target_leverage, cleared.reserve_usd), (None, None));
 }
-
-#[test]
-fn chart_uses_the_closest_interval_the_source_has() {
-    use CandleInterval::*;
-    let cg = portfolio_quotes::CoinGecko::INTERVALS;
-    assert_eq!(closest_interval(M15, cg), M30);
-    assert_eq!(closest_interval(H1, cg), M30);
-    assert_eq!(closest_interval(H4, cg), H4);
-    assert_eq!(closest_interval(D1, cg), D4);
-    assert_eq!(closest_interval(W1, cg), D4);
-    let bn = portfolio_quotes::Binance::INTERVALS;
-    assert_eq!(closest_interval(M30, bn), M15);
-    assert_eq!(closest_interval(D4, bn), W1);
-}
-
-#[test]
-fn a_symbol_with_another_price_is_another_coin() {
-    let (s, _) = setup();
-    assert!(same_coin(&s, "bitcoin", Some(dec!(20500))));
-    assert!(!same_coin(&s, "bitcoin", Some(dec!(0.02))));
-    assert!(same_coin(&s, "unknown", Some(dec!(1))));
-}

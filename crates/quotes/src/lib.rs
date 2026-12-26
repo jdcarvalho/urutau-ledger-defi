@@ -3,6 +3,7 @@
 //! and fallback; persistence of the cache is done by the caller (store crate).
 
 mod binance;
+mod candles;
 mod cmc;
 mod coingecko;
 mod num;
@@ -19,6 +20,7 @@ use portfolio_core::quote::{CatalogCoin, FxTable, Quote};
 use rust_decimal::Decimal;
 
 pub use binance::Binance;
+pub use candles::{same_price, CandleService};
 pub use cmc::CoinMarketCap;
 pub use coingecko::CoinGecko;
 pub use ptax::{Ptax, PtaxQuote};

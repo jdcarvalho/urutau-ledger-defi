@@ -3,10 +3,14 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { CandleSeries } from "../bindings/CandleSeries";
 import { PERIODS, dateTemplate, isDaily, localizeNumber, pricePrecision, toBar } from "../lib/candles";
+import { INDICATORS, INDICATOR_IDS, type ActiveIndicator } from "../lib/indicators";
 import { cssVar } from "./EChart";
 
 /** How often the open candle is updated while the chart is on screen. */
 const LIVE_MS = 60_000;
+const CANDLE_PANE = "candle_pane";
+/** Height of each indicator pane below the candles. */
+const PANE_HEIGHT = 96;
 
 function chartStyles(type: "candles" | "line", hasVolume: boolean): DeepPartial<Styles> {
   const up = cssVar("--up");
@@ -60,6 +64,13 @@ function chartStyles(type: "candles" | "line", hasVolume: boolean): DeepPartial<
         legend: { color: text, family, template: legends.map((k) => ({ title: k, value: `{${k}}` })) },
       },
     },
+    indicator: {
+      ohlc: { upColor: up, downColor: down, noChangeColor: muted },
+      bars: [{ upColor: `${up}b3`, downColor: `${down}b3`, noChangeColor: muted }],
+      circles: [{ upColor: up, downColor: down, noChangeColor: muted }],
+      tooltip: { title: { color: muted, family }, legend: { color: text, family } },
+    },
+    separator: { color: border },
     xAxis: axis,
     yAxis: axis,
     crosshair: { horizontal: crosshair, vertical: crosshair },
@@ -76,6 +87,7 @@ export function CandleChart({
   theme,
   locale,
   height,
+  indicators,
   ariaLabel,
   loadOlder,
   loadLatest,
@@ -85,7 +97,9 @@ export function CandleChart({
   /** Only to redraw with the new colors when it changes. */
   theme: string;
   locale: string;
+  /** Height of the candles; each indicator pane adds to it. */
   height: number;
+  indicators: ActiveIndicator[];
   ariaLabel: string;
   loadOlder: (series: CandleSeries, before: string) => Promise<CandleSeries>;
   loadLatest: (series: CandleSeries) => Promise<CandleSeries>;
@@ -153,16 +167,57 @@ export function CandleChart({
     return () => media.removeEventListener("change", apply);
   }, [type, theme, hasVolume]);
 
+  const precision = pricePrecision(Number(series.candles[series.candles.length - 1]?.close ?? 0));
+  const panes = indicators.filter((x) => !INDICATORS[x.id].overlay).length;
+  const total = height + panes * PANE_HEIGHT;
+  useEffect(() => {
+    const c = chart.current;
+    if (!c) return;
+    // The new panes need the new height.
+    c.resize();
+    for (const id of INDICATOR_IDS) {
+      const wanted = indicators.find((x) => x.id === id);
+      const exists = c.getIndicators({ id }).length > 0;
+      if (!wanted) {
+        if (exists) c.removeIndicator({ id });
+        continue;
+      }
+      const config = {
+        id,
+        name: id,
+        styles: {
+          lines: wanted.colors.map((color) => ({
+            style: "solid" as const,
+            smooth: false,
+            size: 1,
+            dashedValue: [2, 2],
+            color,
+          })),
+        },
+        // SAR keeps the library's own params; volume has none, to leave its averages out.
+        ...(id === "SAR" ? {} : { calcParams: wanted.params }),
+        // MACD follows the price's scale, which the library doesn't know; these two go 0 to 100.
+        ...(id === "MACD" ? { precision } : id === "RSI" || id === "KDJ" ? { precision: 2 } : {}),
+      };
+      if (exists) c.overrideIndicator(config);
+      else if (INDICATORS[id].overlay) c.createIndicator({ ...config, paneId: CANDLE_PANE }, true);
+      else {
+        const paneId = `pane_${id}`;
+        c.createIndicator({ ...config, paneId });
+        c.setPaneOptions({ id: paneId, height: PANE_HEIGHT, order: INDICATOR_IDS.indexOf(id) + 1 });
+      }
+    }
+  }, [indicators, precision, total]);
+
   useEffect(() => {
     const c = chart.current;
     if (!c) return;
     let alive = true;
     let timer: ReturnType<typeof setInterval> | undefined;
-    const last = series.candles[series.candles.length - 1];
     c.setTimezone(isDaily(series.interval) ? "UTC" : Intl.DateTimeFormat().resolvedOptions().timeZone);
     c.setSymbol({
       ticker: series.currency,
-      pricePrecision: pricePrecision(Number(last?.close ?? 0)),
+      pricePrecision: precision,
       volumePrecision: 2,
     });
     c.setPeriod(PERIODS[series.interval]);
@@ -205,7 +260,7 @@ export function CandleChart({
       alive = false;
       clearInterval(timer);
     };
-  }, [series]);
+  }, [series, precision]);
 
-  return <div ref={el} style={{ height, width: "100%" }} role="img" aria-label={ariaLabel} />;
+  return <div ref={el} style={{ height: total, width: "100%" }} role="img" aria-label={ariaLabel} />;
 }

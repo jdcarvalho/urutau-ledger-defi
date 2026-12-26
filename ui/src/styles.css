@@ -1356,6 +1356,45 @@ tr.selected td {
 .chart-bar .seg {
   margin-bottom: 0;
 }
+.chart-bar .chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.indicator-menu {
+  left: 0;
+  right: auto;
+  width: 27rem;
+  max-width: 80vw;
+  padding: 10px 12px;
+  gap: 10px;
+}
+.indicator-menu fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.indicator-menu legend {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 0 0 4px;
+}
+.indicator-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+}
+.indicator-params {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.indicator-params .input {
+  width: 3.4rem;
+  padding: 3px 6px;
+}
 .chart-wrap {
   transition: opacity 0.15s;
 }

@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { CandleInterval } from "../bindings/CandleInterval";
 import type { CandleSeries } from "../bindings/CandleSeries";
 import { errorText } from "../errors";
 import { loadChartPrefs, saveChartPrefs, type ChartPrefs } from "../lib/candles";
+import { activeIndicators, type IndicatorId, type IndicatorSetting } from "../lib/indicators";
 import { useApp } from "../store";
 import { CandleChart } from "./CandleChart";
+import { IndicatorMenu } from "./IndicatorMenu";
 
 const INTERVALS: CandleInterval[] = ["15m", "1h", "4h", "1d", "1w"];
 
@@ -27,6 +29,14 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
     setPrefs(next);
     saveChartPrefs(next);
   };
+
+  const setIndicator = (id: IndicatorId, s: IndicatorSetting) =>
+    change({ indicators: { ...prefs.indicators, [id]: s } });
+  const hasVolume = series === null || series.candles.some((c) => c.volume !== null);
+  const indicators = useMemo(
+    () => activeIndicators(prefs.indicators, hasVolume),
+    [prefs.indicators, hasVolume],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -106,6 +116,19 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
             ))}
           </div>
         )}
+        {(["VOL", "MA"] as const).map((id) => (
+          <button
+            key={id}
+            className={prefs.indicators[id].on ? "chip on" : "chip"}
+            aria-pressed={prefs.indicators[id].on}
+            disabled={id === "VOL" && !hasVolume}
+            title={id === "VOL" && !hasVolume ? t("asset.indicatorNoVolume") : undefined}
+            onClick={() => setIndicator(id, { ...prefs.indicators[id], on: !prefs.indicators[id].on })}
+          >
+            {t(`asset.indicatorQuick.${id}`)}
+          </button>
+        ))}
+        <IndicatorMenu value={prefs.indicators} hasVolume={hasVolume} onChange={setIndicator} />
         <span className="grow" />
         {series && (
           <span className="muted small">
@@ -121,6 +144,7 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
             theme={settings?.theme ?? ""}
             locale={locale}
             height={380}
+            indicators={indicators}
             ariaLabel={`${symbol} ${t(`asset.interval.${series.interval}`)} ${series.currency}`}
             loadOlder={loadOlder}
             loadLatest={loadLatest}
