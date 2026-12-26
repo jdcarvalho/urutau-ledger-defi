@@ -51,7 +51,7 @@ describe("new version check", () => {
     expect(banner()?.textContent).toContain("Urutau 1.14.0 está disponível");
     await act(async () => button(banner()!, "Baixar").click());
     await flush();
-    expect(openedUrls).toEqual(["https://urutau.xyz/pt/"]);
+    expect(openedUrls).toEqual(["https://urutau.xyz/pt/#download"]);
     await act(async () => button(banner()!, "Pular esta versão").click());
     expect(banner()).toBeNull();
     expect(localStorage.getItem("urutau.skipUpdate")).toBe("1.14.0");
@@ -78,7 +78,7 @@ describe("new version check", () => {
     expect(button(banner()!, "Atualizar agora")).toBeUndefined();
     await act(async () => button(banner()!, "Baixar").click());
     await flush();
-    expect(openedUrls).toEqual(["https://urutau.xyz/pt/"]);
+    expect(openedUrls).toEqual(["https://urutau.xyz/pt/#download"]);
   });
 
   it("offers only the download page when the release can't be installed in place", async () => {

@@ -32,16 +32,19 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   levels, text, exact prices and dates of a drawing, or the periods of an indicator. Horizontal
   lines always show their price on the axis, clear of the current price and of each other.
 - The asset chart opens in **full screen**.
-- **Urutau Sync (preview)**: chart drawings and indicators travel between computers too, each
+- **Urutau Sync**: chart drawings and indicators travel between computers too, each
   drawing and each indicator on its own. Large amounts go in several batches, and what a newer
   version sends waits for the update instead of stopping the sync.
+- **Urutau Sync is open for subscriptions**: the button in Preferences creates the account, shows the
+  recovery key and leads to the payment page (US$ 22 a year, in crypto). The Dashboard invites who
+  doesn't use it yet, with a button to its page and another to subscribe; closing it hides it for good.
 
 ### Fixed
 - The asset chart no longer shows another coin that uses the same symbol on Binance: the last price
   must match the coin's quote.
 
 ### Changed
-- **Urutau Sync (preview)**: Preferences and the recovery key step now say plainly that encryption
+- **Urutau Sync**: Preferences and the recovery key step now say plainly that encryption
   is what protects the data, that the key is created on the user's computer and never sent, and
   that Urutau can neither decrypt the data nor recover the key.
 

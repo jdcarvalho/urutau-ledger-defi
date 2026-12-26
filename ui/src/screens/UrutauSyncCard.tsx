@@ -7,9 +7,6 @@ import { onBackendEvent } from "../events";
 import { confirmAction } from "../files";
 import { useFmt } from "../store";
 
-/** New subscriptions open once payments are live; until then only "Já sou assinante" works. */
-export const SUBSCRIPTIONS_OPEN = false;
-
 type Step =
   { kind: "idle" } | { kind: "key"; key: string } | { kind: "check"; key: string } | { kind: "join" };
 
@@ -28,7 +25,7 @@ export const keyBody = (typed: string) =>
 /** "1234 5678 9012 3456" */
 export const formatAccount = (digits: string) => digits.replace(/(\d{4})(?=\d)/g, "$1 ");
 
-export function UrutauSyncCard({ subscriptionsOpen = SUBSCRIPTIONS_OPEN }: { subscriptionsOpen?: boolean }) {
+export function UrutauSyncCard() {
   const { t } = useTranslation();
   const f = useFmt();
   const [status, setStatus] = useState<UrutauSyncStatus | null>(null);
@@ -72,6 +69,9 @@ export function UrutauSyncCard({ subscriptionsOpen = SUBSCRIPTIONS_OPEN }: { sub
               <p>{t("sync.intro")}</p>
               <ul className="sync-how">
                 <li>{t("sync.point1")}</li>
+                <li>
+                  <strong>{t("sync.chartsTitle")}</strong> {t("sync.charts")}
+                </li>
                 <li>{t("sync.point2")}</li>
                 <li>{t("sync.point3")}</li>
                 <li>{t("sync.point4")}</li>
@@ -82,18 +82,17 @@ export function UrutauSyncCard({ subscriptionsOpen = SUBSCRIPTIONS_OPEN }: { sub
               <div className="row-actions">
                 <button
                   className="btn primary"
-                  disabled={busy || !subscriptionsOpen}
+                  disabled={busy}
                   onClick={() =>
                     void run(async () => setStep({ kind: "key", key: await api.urutauSyncNewKey() }))
                   }
                 >
-                  {subscriptionsOpen ? t("sync.subscribe") : t("sync.soon")}
+                  {t("sync.subscribe")}
                 </button>
                 <button className="btn" onClick={() => setStep({ kind: "join" })}>
                   {t("sync.joinExisting")}
                 </button>
               </div>
-              {!subscriptionsOpen && <p className="muted small">{t("sync.soonHint")}</p>}
             </>
           )}
 

@@ -7,16 +7,9 @@ vi.mock("./components/EChart", () => ({
   cssVar: () => "",
 }));
 
-// Subscriptions are not open yet: tests switch them on to cover the whole flow.
-const gate = vi.hoisted(() => ({ open: false }));
-vi.mock("./screens/UrutauSyncCard", async (importOriginal) => {
-  const m = await importOriginal<typeof import("./screens/UrutauSyncCard")>();
-  return { ...m, UrutauSyncCard: () => <m.UrutauSyncCard subscriptionsOpen={gate.open} /> };
-});
-
 import App from "./App";
 import "./i18n";
-import { MOCK_SYNC_ACCOUNT, MOCK_SYNC_KEY, resetMock } from "./mock/backend";
+import { MOCK_SYNC_ACCOUNT, MOCK_SYNC_KEY, openedUrls, resetMock } from "./mock/backend";
 import { formatAccount, keyBody } from "./screens/UrutauSyncCard";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -36,15 +29,19 @@ afterEach(async () => {
   await mockInvoke("urutau_sync_disable", {});
   host?.remove();
   resetMock();
-  gate.open = false;
+  localStorage.clear();
 });
 
-async function openPrefs() {
+async function openApp() {
   host = document.createElement("div");
   document.body.appendChild(host);
   await act(async () => createRoot(host).render(<App />));
   await flush();
   await flush();
+  await flush();
+}
+async function openPrefs() {
+  await openApp();
   await click(byText("Preferências"));
 }
 const card = () => document.querySelector(".urutau-sync") as HTMLElement;
@@ -82,7 +79,7 @@ describe("Urutau Sync helpers", () => {
 });
 
 describe("Urutau Sync in Preferences", () => {
-  it("sells the annual plan, with subscribing still closed and no folder anywhere", async () => {
+  it("sells the annual plan, charts included, and no folder anywhere", async () => {
     await openPrefs();
     const text = card().textContent!;
     expect(text).toContain("US$ 22 por ano");
@@ -90,12 +87,12 @@ describe("Urutau Sync in Preferences", () => {
     expect(text).not.toMatch(/pasta|grátis/i);
     expect(text).toContain("A criptografia é o que protege os seus dados");
     expect(text).toContain("o Urutau não tem como descriptografar nada");
-    expect((byText("Assinar (em breve)") as HTMLButtonElement).disabled).toBe(true);
+    expect(text).toContain("Os gráficos também sincronizam");
+    expect((byText("Assinar") as HTMLButtonElement).disabled).toBe(false);
     expect((byText("Já sou assinante") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("subscribes: key saved, typed back, account created waiting for payment", async () => {
-    gate.open = true;
     await openPrefs();
     await click(byText("Assinar"));
 
@@ -153,5 +150,34 @@ describe("Urutau Sync in Preferences", () => {
     expect(confirm).toHaveBeenCalled();
     expect(card().textContent).toContain("Já sou assinante");
     confirm.mockRestore();
+  });
+});
+
+describe("Urutau Sync on the Dashboard", () => {
+  const promo = () => document.querySelector(".sync-promo");
+
+  it("leads to its page and to where it is subscribed", async () => {
+    openedUrls.length = 0;
+    await openApp();
+    expect(promo()?.textContent).toContain("também os seus gráficos");
+    await click(byText("Conheça"));
+    expect(openedUrls).toEqual(["https://pay.urutau.xyz/"]);
+    await click(byText("Contrate"));
+    expect(byText("Já sou assinante")).toBeTruthy();
+  });
+
+  it("goes away for good when closed, and isn't shown to subscribers", async () => {
+    await openApp();
+    await click(document.querySelector('[aria-label="Não mostrar mais"]'));
+    expect(promo()).toBeNull();
+    host.remove();
+    await openApp();
+    expect(promo()).toBeNull();
+    host.remove();
+    localStorage.clear();
+    const { mockInvoke } = await import("./mock/backend");
+    await mockInvoke("urutau_sync_join", { account: MOCK_SYNC_ACCOUNT, recoveryKey: MOCK_SYNC_KEY });
+    await openApp();
+    expect(promo()).toBeNull();
   });
 });

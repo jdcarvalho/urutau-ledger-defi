@@ -10,6 +10,7 @@ import { MissionCard } from "../components/MissionCard";
 import { PositionsTable } from "../components/PositionsTable";
 import { CashBar, RebalanceCard } from "../components/Rebalance";
 import { SummaryCard } from "../components/SummaryCard";
+import { SyncPromo } from "../components/SyncPromo";
 import { errorText } from "../errors";
 import { useApp } from "../store";
 
@@ -60,6 +61,7 @@ export function PortfolioScreen({ walletId }: { walletId: string | null }) {
         )}
       </div>
       {wallet?.description && <p className="muted">{wallet.description}</p>}
+      {!wallet && <SyncPromo />}
       <SummaryCard summary={view.summary} />
       {!wallet && <AaveOverview />}
       {!wallet && <h3 className="section-title">{t("dashboard.wallets")}</h3>}

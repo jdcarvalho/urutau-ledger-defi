@@ -2330,6 +2330,18 @@ table.cmc-tokens .warn-text {
     var(--surface);
   box-shadow: 0 14px 36px -22px color-mix(in srgb, var(--primary) 70%, transparent);
 }
+.sync-promo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.sync-promo-text {
+  flex: 1 1 320px;
+}
+.card.sync-promo .card-title {
+  margin-bottom: 4px;
+}
 .card.urutau-sync .card-title {
   display: inline-block;
   background: linear-gradient(90deg, var(--primary), #b6509e);
