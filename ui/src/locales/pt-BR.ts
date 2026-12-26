@@ -273,6 +273,8 @@ const ptBR = {
       smoothK: "Suavização de K",
       smoothD: "Suavização de D",
       average: "Período da média",
+      overbought: "Nível de sobrecompra",
+      oversold: "Nível de sobrevenda",
     },
     retryChart: "Tentar de novo",
     noChart: "Gráfico indisponível",

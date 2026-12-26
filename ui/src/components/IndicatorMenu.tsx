@@ -10,6 +10,9 @@ import {
   type IndicatorSettings,
 } from "../lib/indicators";
 
+/** Width of `.indicator-menu` plus a margin, in px. */
+const MENU_WIDTH = 460;
+
 /** "Indicadores ▾": turns each indicator on or off and sets its periods. */
 export function IndicatorMenu({
   value,
@@ -22,6 +25,7 @@ export function IndicatorMenu({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [toLeft, setToLeft] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -73,13 +77,17 @@ export function IndicatorMenu({
         className="btn small"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={(e) => {
+          // Opens to the side where it fits.
+          setToLeft(e.currentTarget.getBoundingClientRect().left + MENU_WIDTH > window.innerWidth);
+          setOpen((o) => !o);
+        }}
       >
         {t("asset.indicators")}
         {count > 0 && ` (${count})`} <span aria-hidden="true">▾</span>
       </button>
       {open && (
-        <div className="menu indicator-menu" role="dialog" aria-label={t("asset.indicators")}>
+        <div className={toLeft ? "menu indicator-menu to-left" : "menu indicator-menu"} role="dialog" aria-label={t("asset.indicators")}>
           {group(true)}
           {group(false)}
         </div>

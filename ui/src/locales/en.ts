@@ -277,6 +277,8 @@ const en: Shape<Messages> = {
       smoothK: "K smoothing",
       smoothD: "D smoothing",
       average: "Average period",
+      overbought: "Overbought level",
+      oversold: "Oversold level",
     },
     retryChart: "Try again",
     noChart: "Chart unavailable",

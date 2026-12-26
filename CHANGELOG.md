@@ -17,7 +17,8 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   minutes on Binance, less often on CoinGecko), and a source that hits its rate limit is left alone
   until it allows requests again.
 - **Chart indicators**: moving averages (MA and EMA), Bollinger Bands and parabolic SAR over the
-  candles; volume, MACD, RSI, KDJ and OBV in panes below. Periods are adjustable and the choices are
+  candles; volume, MACD, RSI, KDJ and OBV in panes below. RSI marks its overbought
+  and oversold levels (70 and 30, adjustable). Periods are adjustable and the choices are
   remembered. Volume and averages are one click away.
 
 ### Fixed

@@ -1363,10 +1363,14 @@ tr.selected td {
 .indicator-menu {
   left: 0;
   right: auto;
-  width: 27rem;
+  width: 432px;
   max-width: 80vw;
   padding: 10px 12px;
   gap: 10px;
+}
+.indicator-menu.to-left {
+  left: auto;
+  right: 0;
 }
 .indicator-menu fieldset {
   border: 0;

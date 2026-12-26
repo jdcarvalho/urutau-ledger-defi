@@ -49,7 +49,15 @@ export const INDICATORS: Record<IndicatorId, IndicatorDef> = {
     params: [period(12, "fast"), period(26, "slow"), period(9, "signal")],
     colors: ["#3d8bfd", "#ff9600"],
   },
-  RSI: { overlay: false, params: [period(14)], colors: ["#a56eea"] },
+  RSI: {
+    overlay: false,
+    params: [
+      period(14),
+      { label: "overbought", default: 70, min: 1, max: 99 },
+      { label: "oversold", default: 30, min: 1, max: 99 },
+    ],
+    colors: ["#a56eea"],
+  },
   KDJ: {
     overlay: false,
     params: [period(9), period(3, "smoothK"), period(3, "smoothD")],
@@ -80,6 +88,7 @@ export function validParams(id: IndicatorId, params: unknown): params is (number
   const ok = params.every((v, i) =>
     v === null ? def.optionalParams === true : typeof v === "number" && validParam(def.params[i], v),
   );
+  if (id === "RSI" && !(Number(params[1]) > Number(params[2]))) return false;
   return ok && (params.length === 0 || params.some((v) => v !== null));
 }
 
@@ -109,6 +118,8 @@ export interface ActiveIndicator {
   params: number[];
   /** A color per line, kept when another line of the same indicator is off. */
   colors: string[];
+  /** Overbought and oversold marks (RSI). */
+  levels?: { upper: number; lower: number };
 }
 
 /** What the chart draws: the ones turned on that the series has data for. */
@@ -116,6 +127,10 @@ export function activeIndicators(s: IndicatorSettings, hasVolume: boolean): Acti
   return INDICATOR_IDS.filter((id) => s[id].on && (hasVolume || !INDICATORS[id].needsVolume)).map((id) => {
     const def = INDICATORS[id];
     const { params } = s[id];
+    if (id === "RSI") {
+      const [length, upper, lower] = params.map(Number);
+      return { id, params: [length], colors: def.colors, levels: { upper, lower } };
+    }
     return {
       id,
       params: params.filter((v) => v !== null),

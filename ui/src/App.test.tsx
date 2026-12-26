@@ -9,22 +9,21 @@ vi.mock("./components/EChart", () => ({
 }));
 
 vi.mock("./components/CandleChart", () => ({
-  CandleChart: ({
-    ariaLabel,
-    indicators,
-  }: {
-    ariaLabel: string;
-    indicators: { id: string; params: number[] }[];
-  }) => (
+  CandleChart: ({ ariaLabel, indicators }: { ariaLabel: string; indicators: ActiveIndicator[] }) => (
     <div
       role="img"
       aria-label={ariaLabel}
-      data-indicators={indicators.map((x) => `${x.id}:${x.params.join("/")}`).join(" ")}
+      data-indicators={indicators
+        .map((x) =>
+          [x.id, x.params.join("/"), ...(x.levels ? [`${x.levels.upper}-${x.levels.lower}`] : [])].join(":"),
+        )
+        .join(" ")}
     />
   ),
 }));
 
 import App from "./App";
+import type { ActiveIndicator } from "./lib/indicators";
 import "./i18n";
 import { resetMock } from "./mock/backend";
 
@@ -140,14 +139,14 @@ describe("App (mock backend)", () => {
     await click(row("RSI").querySelector("input"));
     const period = () => row("RSI").querySelector('input[type="number"]');
     await type(period(), "21");
-    expect(drawn()).toBe("MA:20/50/200 RSI:21");
+    expect(drawn()).toBe("MA:20/50/200 RSI:21:70-30");
     await type(period(), "0");
     expect(period()?.getAttribute("aria-invalid")).toBe("true");
-    expect(drawn()).toBe("MA:20/50/200 RSI:21");
+    expect(drawn()).toBe("MA:20/50/200 RSI:21:70-30");
     await act(async () => root.unmount());
     await mount();
     await open();
-    expect(drawn()).toBe("MA:20/50/200 RSI:21");
+    expect(drawn()).toBe("MA:20/50/200 RSI:21:70-30");
     localStorage.clear();
   });
 

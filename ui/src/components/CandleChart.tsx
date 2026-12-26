@@ -1,4 +1,13 @@
-import { dispose, init, registerLocale, utils, type Chart, type DeepPartial, type Styles } from "klinecharts";
+import {
+  dispose,
+  init,
+  registerLocale,
+  utils,
+  type Chart,
+  type DeepPartial,
+  type IndicatorDrawParams,
+  type Styles,
+} from "klinecharts";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { CandleSeries } from "../bindings/CandleSeries";
@@ -75,6 +84,35 @@ function chartStyles(type: "candles" | "line", hasVolume: boolean): DeepPartial<
     yAxis: axis,
     crosshair: { horizontal: crosshair, vertical: crosshair },
   };
+}
+
+/** Overbought and oversold: a dashed line and its value at each level, with the band shaded. */
+function drawLevels({ ctx, indicator, bounding, yAxis }: IndicatorDrawParams<unknown, unknown, unknown>) {
+  const { upper, lower } = indicator.extendData as { upper: number; lower: number };
+  const [top, bottom] = [yAxis.convertToPixel(upper), yAxis.convertToPixel(lower)];
+  const color = INDICATORS.RSI.colors[0];
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.08;
+  ctx.fillRect(0, top, bounding.width, bottom - top);
+  ctx.globalAlpha = 0.8;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.font = `10px ${cssVar("--font")}`;
+  ctx.textAlign = "right";
+  for (const [y, value, baseline] of [
+    [top, upper, "bottom"],
+    [bottom, lower, "top"],
+  ] as const) {
+    ctx.beginPath();
+    ctx.moveTo(0, Math.round(y) + 0.5);
+    ctx.lineTo(bounding.width, Math.round(y) + 0.5);
+    ctx.stroke();
+    ctx.textBaseline = baseline;
+    ctx.fillText(String(value), bounding.width - 4, y + (baseline === "top" ? 2 : -1));
+  }
+  // The library still draws the line itself, on top.
+  return false;
 }
 
 /**
@@ -198,6 +236,9 @@ export function CandleChart({
         ...(id === "SAR" ? {} : { calcParams: wanted.params }),
         // MACD follows the price's scale, which the library doesn't know; these two go 0 to 100.
         ...(id === "MACD" ? { precision } : id === "RSI" || id === "KDJ" ? { precision: 2 } : {}),
+        ...(wanted.levels
+          ? { extendData: { ...wanted.levels }, draw: drawLevels, minValue: 0, maxValue: 100 }
+          : {}),
       };
       if (exists) c.overrideIndicator(config);
       else if (INDICATORS[id].overlay) c.createIndicator({ ...config, paneId: CANDLE_PANE }, true);
