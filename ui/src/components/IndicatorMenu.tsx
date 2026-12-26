@@ -87,7 +87,11 @@ export function IndicatorMenu({
         {count > 0 && ` (${count})`} <span aria-hidden="true">▾</span>
       </button>
       {open && (
-        <div className={toLeft ? "menu indicator-menu to-left" : "menu indicator-menu"} role="dialog" aria-label={t("asset.indicators")}>
+        <div
+          className={toLeft ? "menu indicator-menu to-left" : "menu indicator-menu"}
+          role="dialog"
+          aria-label={t("asset.indicators")}
+        >
           {group(true)}
           {group(false)}
         </div>
