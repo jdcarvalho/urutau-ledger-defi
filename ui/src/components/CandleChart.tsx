@@ -33,6 +33,7 @@ import {
   type ActiveIndicator,
   type IndicatorId,
 } from "../lib/indicators";
+import { onBackendEvent } from "../events";
 import "../lib/overlays";
 import { cssVar } from "./EChart";
 
@@ -227,7 +228,7 @@ export function CandleChart({
   indicators: ActiveIndicator[];
   ariaLabel: string;
   loadOlder: (series: CandleSeries, before: string) => Promise<CandleSeries>;
-  loadLatest: (series: CandleSeries) => Promise<CandleSeries>;
+  loadLatest: (series: CandleSeries, fresh: boolean) => Promise<CandleSeries>;
   onRemoveIndicator: (id: IndicatorId) => void;
   drawings: ChartDrawing[];
   hideDrawings: boolean;
@@ -369,7 +370,7 @@ export function CandleChart({
     const c = chart.current;
     if (!c) return;
     let alive = true;
-    let timer: ReturnType<typeof setInterval> | undefined;
+    let stop = () => {};
     c.setTimezone(isDaily(series.interval) ? "UTC" : Intl.DateTimeFormat().resolvedOptions().timeZone);
     c.setSymbol({
       ticker: series.currency,
@@ -402,11 +403,10 @@ export function CandleChart({
         }
       },
       subscribeBar: ({ callback }) => {
-        clearInterval(timer);
-        timer = setInterval(() => {
-          if (document.hidden) return;
+        stop();
+        const update = (fresh: boolean) => {
           load.current
-            .loadLatest(series)
+            .loadLatest(series, fresh)
             .then((now) => {
               // A different source or interval can't continue this series.
               if (!alive || now.source !== series.source || now.interval !== series.interval) return;
@@ -417,13 +417,20 @@ export function CandleChart({
                 if (bar.timestamp >= from) callback(bar);
             })
             .catch(() => undefined);
-        }, LIVE_MS);
+        };
+        const timer = setInterval(() => !document.hidden && update(false), LIVE_MS);
+        // "Refresh" and the automatic one: the chart follows the price just received.
+        const off = onBackendEvent("quotes-updated", () => update(true));
+        stop = () => {
+          clearInterval(timer);
+          off();
+        };
       },
-      unsubscribeBar: () => clearInterval(timer),
+      unsubscribeBar: () => stop(),
     });
     return () => {
       alive = false;
-      clearInterval(timer);
+      stop();
     };
   }, [series, precision, shift]);
 

@@ -69,7 +69,8 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
     [coinId, symbol],
   );
   const loadLatest = useCallback(
-    (s: CandleSeries) => api.getCandles(coinId, symbol, s.interval, null, s.currency !== "USD"),
+    (s: CandleSeries, fresh: boolean) =>
+      api.getCandles(coinId, symbol, s.interval, null, s.currency !== "USD", fresh),
     [coinId, symbol],
   );
 

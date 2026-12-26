@@ -1984,13 +1984,16 @@ pub async fn candles(
     interval: CandleInterval,
     before: Option<DateTime<Utc>>,
     in_base: bool,
+    fresh: bool,
 ) -> CmdResult<CandleSeries> {
     let result = match (before, symbol) {
         (Some(t), Some(sym)) => ctx.candles.older(coin_id, sym, interval, t).await,
         (Some(_), None) => Err(QuoteError::NotSupported),
         (None, _) => {
             let quote = quote_usd(&ctx.store(), coin_id);
-            ctx.candles.latest(coin_id, symbol, interval, quote).await
+            ctx.candles
+                .latest(coin_id, symbol, interval, quote, fresh)
+                .await
         }
     };
     let mut series = result.map_err(|e| match e {

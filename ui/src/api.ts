@@ -78,14 +78,18 @@ export const api = {
   refreshQuotes: (force: boolean) => invoke<RefreshResult>("refresh_quotes", { force }),
   searchCatalog: (query: string) => invoke<CatalogCoin[]>("search_catalog", { query }),
   fetchQuote: (coinId: string, symbol: string) => invoke<boolean>("fetch_quote", { coinId, symbol }),
-  /** Candles for the asset chart; `before` (ISO time) asks for the ones that opened earlier. */
+  /**
+   * Candles for the asset chart; `before` (ISO time) asks for the ones that opened earlier and
+   * `fresh` for the current price, after a quote refresh.
+   */
   getCandles: (
     coinId: string,
     symbol: string,
     interval: CandleInterval,
     before: string | null,
     inBase: boolean,
-  ) => invoke<CandleSeries>("get_candles", { coinId, symbol, interval, before, inBase }),
+    fresh = false,
+  ) => invoke<CandleSeries>("get_candles", { coinId, symbol, interval, before, inBase, fresh }),
   getChartIndicators: () => invoke<Record<string, unknown>>("get_chart_indicators"),
   saveChartIndicators: (changes: Record<string, unknown>) =>
     invoke<void>("save_chart_indicators", { changes }),

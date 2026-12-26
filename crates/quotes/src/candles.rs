@@ -59,12 +59,32 @@ impl CandleService {
     /// The latest USD candles: Binance by symbol, or CoinGecko by id (fixed intervals, no older
     /// pages) for a coin that isn't there. `quote_usd` is the coin's current price, to tell it
     /// from another one with the same symbol. When a source fails, the last series is shown.
+    /// `fresh`: the quotes were just refreshed and the chart should follow.
     pub async fn latest(
         &self,
         coin_id: &str,
         symbol: Option<&str>,
         interval: CandleInterval,
         quote_usd: Option<Decimal>,
+        fresh: bool,
+    ) -> QuoteResult<CandleSeries> {
+        let s = self
+            .latest_page(coin_id, symbol, interval, quote_usd, fresh)
+            .await?;
+        Ok(if s.source == "coingecko" {
+            with_quote(s, quote_usd, Utc::now())
+        } else {
+            s
+        })
+    }
+
+    async fn latest_page(
+        &self,
+        coin_id: &str,
+        symbol: Option<&str>,
+        interval: CandleInterval,
+        quote_usd: Option<Decimal>,
+        fresh: bool,
     ) -> QuoteResult<CandleSeries> {
         // An interval chosen on a coin from the other source (30m, 4D) becomes the closest one.
         let on_binance = closest_interval(interval, Binance::INTERVALS);
@@ -74,9 +94,10 @@ impl CandleService {
 
         let _one = self.fetching.lock().await;
         if let Some(sym) = symbol.filter(|s| !s.is_empty() && !self.is_unlisted(coin_id)) {
-            if let Some(s) =
-                self.cached(&binance_key, Some(latest_ttl(Source::Binance, on_binance)))
-            {
+            if let Some(s) = self.cached(
+                &binance_key,
+                Some(latest_ttl(Source::Binance, on_binance, fresh)),
+            ) {
                 return Ok(s);
             }
             let result = match self.pause(Source::Binance) {
@@ -104,7 +125,10 @@ impl CandleService {
             }
         }
 
-        if let Some(s) = self.cached(&gecko_key, Some(latest_ttl(Source::CoinGecko, on_gecko))) {
+        if let Some(s) = self.cached(
+            &gecko_key,
+            Some(latest_ttl(Source::CoinGecko, on_gecko, fresh)),
+        ) {
             return Ok(s);
         }
         let result = match self.pause(Source::CoinGecko) {
@@ -220,15 +244,47 @@ fn binance_series(candles: Vec<Candle>, interval: CandleInterval) -> CandleSerie
     }
 }
 
-/// How long the latest page is reused. Binance includes the open candle: 1 min for 15m, up to
-/// 5 min for the longer ones. CoinGecko only has closed candles and a monthly quota: half the
-/// interval, from 15 min to 6 h.
-fn latest_ttl(source: Source, interval: CandleInterval) -> Duration {
-    let secs = interval.minutes() as u64 * 60;
+/// How long the latest page is reused. Binance includes the open candle and has room for a
+/// request a minute, which only happens with a chart open; right after a quote refresh only a
+/// repeated request is spared. CoinGecko only has closed candles and a monthly quota: half the
+/// interval, from 15 min to 6 h, always (the open candle comes from the quote, [`with_quote`]).
+fn latest_ttl(source: Source, interval: CandleInterval, fresh: bool) -> Duration {
     Duration::from_secs(match source {
-        Source::Binance => (secs / 16).clamp(55, 5 * 60),
-        Source::CoinGecko => (secs / 2).clamp(15 * 60, 6 * 3600),
+        Source::Binance if fresh => 5,
+        Source::Binance => 55,
+        Source::CoinGecko => (interval.minutes() as u64 * 30).clamp(15 * 60, 6 * 3600),
     })
+}
+
+/// CoinGecko's candles are closed: the current one is drawn from the last close to the coin's
+/// quote, without another request.
+fn with_quote(mut s: CandleSeries, quote: Option<Decimal>, now: DateTime<Utc>) -> CandleSeries {
+    let (Some(q), Some(last)) = (quote, s.candles.last_mut()) else {
+        return s;
+    };
+    let step = chrono::Duration::minutes(s.interval.minutes());
+    match (now - last.t).num_seconds() / step.num_seconds() {
+        0 => {
+            last.close = q;
+            last.high = last.high.max(q);
+            last.low = last.low.min(q);
+        }
+        // Older than that, the source has been failing: no candle to continue.
+        n @ 1..=2 => {
+            let open = last.close;
+            let candle = Candle {
+                t: last.t + step * n as i32,
+                open,
+                high: open.max(q),
+                low: open.min(q),
+                close: q,
+                volume: None,
+            };
+            s.candles.push(candle);
+        }
+        _ => {}
+    }
+    s
 }
 
 /// The available interval closest to the requested one, by ratio (1d → 4d, not 4h).
@@ -296,7 +352,10 @@ mod tests {
             .mount(&bn)
             .await;
         let s = service(&bn, &cg);
-        let got = s.latest("new", Some("NEW"), Month, None).await.unwrap();
+        let got = s
+            .latest("new", Some("NEW"), Month, None, false)
+            .await
+            .unwrap();
         assert_eq!((got.source.as_str(), got.interval), ("binance", Month));
         assert_eq!(got.candles.len(), 1);
         assert!(!got.has_more);
@@ -313,8 +372,8 @@ mod tests {
         let s = service(&bn, &cg);
         // Asked at the same time: a single request.
         let (a, b) = tokio::join!(
-            s.latest("btc", Some("BTC"), M15, None),
-            s.latest("btc", Some("BTC"), M15, None)
+            s.latest("btc", Some("BTC"), M15, None, false),
+            s.latest("btc", Some("BTC"), M15, None, false)
         );
         assert_eq!(a.unwrap().candles, b.unwrap().candles);
         assert_eq!(requests(&bn).await, 1);
@@ -324,8 +383,10 @@ mod tests {
         }
         assert_eq!(requests(&bn).await, 2);
         // Another interval is another series; coming back uses the first one.
-        s.latest("btc", Some("BTC"), H1, None).await.unwrap();
-        s.latest("btc", Some("BTC"), M15, None).await.unwrap();
+        s.latest("btc", Some("BTC"), H1, None, false).await.unwrap();
+        s.latest("btc", Some("BTC"), M15, None, false)
+            .await
+            .unwrap();
         assert_eq!(requests(&bn).await, 3);
         assert_eq!(requests(&cg).await, 0);
     }
@@ -344,7 +405,7 @@ mod tests {
         let s = service(&bn, &cg);
         // 15m and 1h are the same 30m series on CoinGecko.
         for i in [M15, H1, M30] {
-            let r = s.latest("x", Some("X"), i, None).await.unwrap();
+            let r = s.latest("x", Some("X"), i, None, false).await.unwrap();
             assert_eq!((r.source.as_str(), r.interval), ("coingecko", M30));
         }
         assert_eq!((requests(&bn).await, requests(&cg).await), (1, 1));
@@ -362,9 +423,15 @@ mod tests {
             .mount(&cg)
             .await;
         let s = service(&bn, &cg);
-        let r = s.latest("x", Some("X"), H1, Some(dec!(1.8))).await.unwrap();
+        let r = s
+            .latest("x", Some("X"), H1, Some(dec!(1.8)), false)
+            .await
+            .unwrap();
         assert_eq!(r.source, "coingecko");
-        let r = s.latest("y", Some("X"), H1, Some(dec!(106))).await.unwrap();
+        let r = s
+            .latest("y", Some("X"), H1, Some(dec!(106)), false)
+            .await
+            .unwrap();
         assert_eq!(r.source, "binance");
     }
 
@@ -388,18 +455,23 @@ mod tests {
             .mount(&cg)
             .await;
         let s = service(&bn, &cg);
-        s.latest("btc", Some("BTC"), M15, None).await.unwrap();
+        s.latest("btc", Some("BTC"), M15, None, false)
+            .await
+            .unwrap();
         let before = DateTime::from_timestamp_millis(1764892800000).unwrap();
         for _ in 0..3 {
             let e = s.older("btc", "BTC", M15, before).await.unwrap_err();
             assert!(matches!(e, QuoteError::RateLimited { .. }));
         }
         for _ in 0..3 {
-            assert!(s.latest("eth", Some("ETH"), M15, None).await.is_err());
+            assert!(s
+                .latest("eth", Some("ETH"), M15, None, false)
+                .await
+                .is_err());
         }
         assert_eq!((requests(&bn).await, requests(&cg).await), (2, 1));
         // What was already downloaded stays available.
-        assert!(s.latest("btc", Some("BTC"), M15, None).await.is_ok());
+        assert!(s.latest("btc", Some("BTC"), M15, None, false).await.is_ok());
     }
 
     #[test]
@@ -417,13 +489,66 @@ mod tests {
     }
 
     #[test]
-    fn longer_candles_are_refreshed_less_often() {
-        let secs = |s, i| latest_ttl(s, i).as_secs();
-        assert_eq!(secs(Source::Binance, M15), 56);
-        assert_eq!(secs(Source::Binance, H1), 225);
-        assert_eq!(secs(Source::Binance, W1), 300);
-        assert_eq!(secs(Source::CoinGecko, M30), 900);
-        assert_eq!(secs(Source::CoinGecko, H4), 7200);
-        assert_eq!(secs(Source::CoinGecko, D4), 21600);
+    fn each_source_is_asked_at_its_own_pace() {
+        let secs = |s, i, fresh| latest_ttl(s, i, fresh).as_secs();
+        assert_eq!(secs(Source::Binance, M15, false), 55);
+        assert_eq!(secs(Source::Binance, W1, false), 55);
+        assert_eq!(secs(Source::Binance, W1, true), 5);
+        assert_eq!(secs(Source::CoinGecko, M30, true), 900);
+        assert_eq!(secs(Source::CoinGecko, H4, false), 7200);
+        assert_eq!(secs(Source::CoinGecko, D4, true), 21600);
+    }
+
+    #[tokio::test]
+    async fn a_quote_refresh_brings_new_candles_from_binance() {
+        let (bn, cg) = (MockServer::start().await, MockServer::start().await);
+        Mock::given(path("/api/v3/klines"))
+            .respond_with(klines(3))
+            .mount(&bn)
+            .await;
+        let s = service(&bn, &cg);
+        s.latest("btc", Some("BTC"), D1, None, false).await.unwrap();
+        // The page is older than a repeated request, and younger than the usual pace.
+        for (at, _) in s.state.lock().unwrap().pages.values_mut() {
+            *at -= Duration::from_secs(20);
+        }
+        s.latest("btc", Some("BTC"), D1, None, false).await.unwrap();
+        assert_eq!(requests(&bn).await, 1);
+        s.latest("btc", Some("BTC"), D1, None, true).await.unwrap();
+        s.latest("btc", Some("BTC"), D1, None, true).await.unwrap();
+        assert_eq!(requests(&bn).await, 2);
+    }
+
+    #[test]
+    fn the_open_candle_follows_the_quote_on_coingecko() {
+        let t = |m: i64| DateTime::from_timestamp(1764892800 + m * 60, 0).unwrap();
+        let candle = Candle {
+            t: t(0),
+            open: dec!(1),
+            high: dec!(3),
+            low: dec!(1),
+            close: dec!(2),
+            volume: None,
+        };
+        let series = || CandleSeries {
+            source: "coingecko".into(),
+            ..binance_series(vec![candle.clone()], M30)
+        };
+        // Closed: a new one starts where it ended.
+        let s = with_quote(series(), Some(dec!(4)), t(40));
+        assert_eq!(s.candles[0], candle);
+        let c = &s.candles[1];
+        assert_eq!((c.t, c.open, c.close), (t(30), dec!(2), dec!(4)));
+        assert_eq!((c.high, c.low), (dec!(4), dec!(2)));
+        // Still open: it is the one that moves.
+        let s = with_quote(series(), Some(dec!(0.5)), t(10));
+        assert_eq!(s.candles.len(), 1);
+        assert_eq!(
+            (s.candles[0].close, s.candles[0].low),
+            (dec!(0.5), dec!(0.5))
+        );
+        // No quote, or candles too old to continue.
+        assert_eq!(with_quote(series(), None, t(40)).candles.len(), 1);
+        assert_eq!(with_quote(series(), Some(dec!(4)), t(300)).candles.len(), 1);
     }
 }
