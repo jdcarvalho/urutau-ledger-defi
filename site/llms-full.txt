@@ -81,6 +81,10 @@ Practical guides published on the site, each in English and Portuguese:
 - [Community](https://urutau.xyz/community/) · [Comunidade](https://urutau.xyz/pt/comunidade/): report a bug or suggest an idea on GitHub
 - [Report a bug](https://github.com/jdcarvalho/urutau-ledger-defi/issues/new?template=bug_report.yml) · [Suggest a feature](https://github.com/jdcarvalho/urutau-ledger-defi/issues/new?template=feature_request.yml)
 
+## Urutau Sync (optional paid service)
+
+- [Urutau Sync](https://pay.urutau.xyz/en/) · [Português](https://pay.urutau.xyz/): end-to-end encrypted sync between the user's computers, US$ 22 a year. New subscriptions are not open yet. Details in its [llms.txt](https://pay.urutau.xyz/llms.txt).
+
 ## Source and documentation
 
 - [Source code](https://github.com/jdcarvalho/urutau-ledger-defi)
