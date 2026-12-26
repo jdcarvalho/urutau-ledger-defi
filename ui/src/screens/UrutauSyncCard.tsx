@@ -384,6 +384,20 @@ function On({
         >
           {t("sync.turnOff")}
         </button>
+        <button
+          className="btn danger"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              if (
+                await confirmAction(t("sync.deleteConfirm", { account: formatAccount(status.account ?? "") }))
+              )
+                setStatus(await api.urutauSyncDeleteAccount());
+            })
+          }
+        >
+          {t("sync.delete")}
+        </button>
       </div>
       <p className="muted small">{t("sync.deviceHint")}</p>
     </>

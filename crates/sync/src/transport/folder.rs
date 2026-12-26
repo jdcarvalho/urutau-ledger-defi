@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 
-use super::{valid_device_id, Cursor, Envelope, Transport};
+use super::{valid_device_id, Cursor, Envelope, Reading, Transport};
 use crate::crypto::KeyFile;
 use crate::{SyncError, SyncResult};
 
@@ -111,7 +111,7 @@ impl Transport for FolderTransport {
         Ok(())
     }
 
-    fn read_since(&self, cursor: &Cursor) -> SyncResult<Vec<Envelope>> {
+    fn read_since(&self, cursor: &Cursor) -> SyncResult<Reading> {
         let mut out = Vec::new();
         for entry in fs::read_dir(self.root.join("devices"))? {
             let name = entry?.file_name().to_string_lossy().into_owned();
@@ -129,7 +129,10 @@ impl Transport for FolderTransport {
             );
         }
         out.sort_by(|a, b| (&a.device, a.seq).cmp(&(&b.device, b.seq)));
-        Ok(out)
+        Ok(Reading {
+            batches: out,
+            generation: 0,
+        })
     }
 }
 
@@ -156,14 +159,14 @@ mod tests {
         assert_eq!(t.next_seq("a").unwrap(), 2);
         assert!(t.append(&env("a", 5, b"x")).is_err());
 
-        let all = t.read_since(&Cursor::new()).unwrap();
+        let all = t.read_since(&Cursor::new()).unwrap().batches;
         assert_eq!(
             all,
             vec![env("a", 0, b"a0"), env("a", 1, b"a1"), env("b", 0, b"b0")]
         );
         let cursor = Cursor::from([("a".to_string(), 1)]);
         assert_eq!(
-            t.read_since(&cursor).unwrap(),
+            t.read_since(&cursor).unwrap().batches,
             vec![env("a", 1, b"a1"), env("b", 0, b"b0")]
         );
     }
@@ -179,7 +182,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            t.read_since(&Cursor::new()).unwrap(),
+            t.read_since(&Cursor::new()).unwrap().batches,
             vec![env("c", 0, b"c0")]
         );
         fs::write(
@@ -188,7 +191,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            t.read_since(&Cursor::new()).unwrap(),
+            t.read_since(&Cursor::new()).unwrap().batches,
             vec![env("c", 0, b"c0")]
         );
     }
@@ -203,7 +206,7 @@ mod tests {
         )
         .unwrap();
         fs::write(dir.path().join("devices/.DS_Store"), "x").unwrap();
-        assert!(t.read_since(&Cursor::new()).unwrap().is_empty());
+        assert!(t.read_since(&Cursor::new()).unwrap().batches.is_empty());
         assert!(t.next_seq("../evil").is_err());
     }
 

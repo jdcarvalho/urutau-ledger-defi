@@ -163,6 +163,8 @@ export const api = {
   urutauSyncPay: (lang: string) => invoke<void>("urutau_sync_pay", { lang }),
   urutauSyncNow: () => invoke<UrutauSyncRun>("urutau_sync_now"),
   urutauSyncDisable: () => invoke<UrutauSyncStatus>("urutau_sync_disable"),
+  /** Erases the account from the service, for every computer; the local data stays. */
+  urutauSyncDeleteAccount: () => invoke<UrutauSyncStatus>("urutau_sync_delete_account"),
 
   // Updates: latest published release newer than this app (null when up to date or turned off).
   checkForUpdate: (force: boolean) => invoke<UpdateInfo | null>("check_for_update", { force }),

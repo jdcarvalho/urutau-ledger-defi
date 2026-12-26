@@ -288,6 +288,7 @@ pub fn run() {
             commands::urutau_sync_pay,
             commands::urutau_sync_now,
             commands::urutau_sync_disable,
+            commands::urutau_sync_delete_account,
             commands::get_defi_position,
             commands::classify_event,
             commands::list_new_deposits,

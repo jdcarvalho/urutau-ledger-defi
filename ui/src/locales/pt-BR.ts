@@ -594,6 +594,9 @@ const ptBR = {
     turnOff: "Desligar",
     offConfirm:
       "Desligar a sincronização neste computador? Os dados daqui ficam como estão, e a conta e os outros computadores não são alterados. Para ligar de novo, você vai precisar do número da conta e da chave de recuperação.",
+    delete: "Excluir conta",
+    deleteConfirm:
+      "Excluir a conta {{account}} do Urutau Sync? Os dados criptografados e o tempo de assinatura que resta são apagados do servidor, para todos os computadores. Isso não pode ser desfeito. O que está neste computador continua aqui.",
     deviceHint:
       "Com o app aberto, suas mudanças saem em até meio minuto e as dos outros computadores chegam a cada 5 minutos.",
   },
@@ -916,7 +919,7 @@ const ptBR = {
       no_account: "Não existe conta com esse número. Confira os dígitos.",
       account_exists: "Não foi possível criar a conta agora. Tente de novo.",
       unauthorized:
-        "O servidor não reconheceu esta conta. Desligue e entre de novo com a chave de recuperação.",
+        "O servidor não reconheceu esta conta. Se ela foi excluída, basta desligar aqui; se não, desligue e entre de novo com a chave de recuperação.",
       inactive: "A assinatura não está ativa. Pague ou renove para voltar a sincronizar.",
       network: "Sem conexão com o Urutau Sync. Tenta de novo sozinho em um minuto.",
       server: "O Urutau Sync não respondeu como esperado. Tenta de novo sozinho em um minuto.",

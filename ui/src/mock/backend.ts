@@ -1534,6 +1534,11 @@ handlers.urutau_sync_disable = () => {
   urutauSync = syncOff();
   return urutauSync;
 };
+handlers.urutau_sync_delete_account = () => {
+  if (!urutauSync.enabled) fail("sync.off");
+  urutauSync = syncOff();
+  return urutauSync;
+};
 
 export async function mockInvoke(cmd: string, args: Args): Promise<unknown> {
   const h = handlers[cmd];

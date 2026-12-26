@@ -22,6 +22,15 @@ pub struct Envelope {
     pub sealed: Vec<u8>,
 }
 
+/// What [`Transport::read_since`] found.
+#[derive(Debug, Default)]
+pub struct Reading {
+    pub batches: Vec<Envelope>,
+    /// Goes up when the service erases the batches of a subscription long expired: whoever knew
+    /// another one must read from the start and send everything again.
+    pub generation: u64,
+}
+
 /// Next sequence number to read from each device. A device missing here is read from 0.
 pub type Cursor = BTreeMap<String, u64>;
 
@@ -34,7 +43,7 @@ pub trait Transport {
     fn next_seq(&self, device: &str) -> SyncResult<u64>;
     fn append(&mut self, env: &Envelope) -> SyncResult<()>;
     /// Every batch after the cursor, of every device, in order per device.
-    fn read_since(&self, cursor: &Cursor) -> SyncResult<Vec<Envelope>>;
+    fn read_since(&self, cursor: &Cursor) -> SyncResult<Reading>;
     /// The auth key derived from the master key, once the session has it. A transport that talks
     /// to a service sends it with every request; a folder ignores it.
     fn authenticate(&mut self, _auth_token: &str) {}

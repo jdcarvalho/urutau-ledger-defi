@@ -14,6 +14,7 @@ struct Account {
     auth_hash: String,
     key_file: Value,
     active: bool,
+    generation: u64,
     batches: BTreeMap<(String, u64), String>,
 }
 
@@ -56,6 +57,14 @@ impl TestServer {
     pub fn set_active(&self, number: &str, active: bool) {
         if let Some(a) = self.state.lock().unwrap().accounts.get_mut(number) {
             a.active = active;
+        }
+    }
+
+    /// What the service does to the data of a subscription long expired.
+    pub fn erase_batches(&self, number: &str) {
+        if let Some(a) = self.state.lock().unwrap().accounts.get_mut(number) {
+            a.batches.clear();
+            a.generation += 1;
         }
     }
 
@@ -139,6 +148,7 @@ fn handle(state: &Mutex<State>, mut req: Request) {
                     auth_hash: body["authHash"].as_str().unwrap_or_default().into(),
                     key_file: body["keyFile"].clone(),
                     active: true,
+                    generation: 0,
                     batches: BTreeMap::new(),
                 },
             );
@@ -177,6 +187,10 @@ fn handle(state: &Mutex<State>, mut req: Request) {
                         json!({ "number": n, "paidUntil": null, "active": active,
                                 "storageBytes": size, "quotaBytes": 100 * 1024 * 1024 }),
                     )
+                }
+                (Method::Delete, []) => {
+                    st.accounts.remove(&n);
+                    reply(req, 200, json!({ "deleted": true }))
                 }
                 (Method::Get, ["devices", d, "next"]) => {
                     let next = acc
@@ -223,7 +237,11 @@ fn handle(state: &Mutex<State>, mut req: Request) {
                         }
                     }
                     let more = out.len() == page;
-                    reply(req, 200, json!({ "batches": out, "more": more }))
+                    reply(
+                        req,
+                        200,
+                        json!({ "batches": out, "more": more, "generation": acc.generation }),
+                    )
                 }
                 _ => err(req, 404, "not_found"),
             }

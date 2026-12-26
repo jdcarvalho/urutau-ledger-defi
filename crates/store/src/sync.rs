@@ -404,10 +404,33 @@ impl Store {
         }
         self.atomic(|s| {
             s.conn.execute("UPDATE sync_control SET enabled = 1", [])?;
-            let ms = now_ms() as i64;
-            for sql in SEED.split(';').map(str::trim).filter(|q| !q.is_empty()) {
-                s.conn.execute(sql, [ms])?;
-            }
+            s.queue_everything()
+        })
+    }
+
+    fn queue_everything(&self) -> StoreResult<()> {
+        let ms = now_ms() as i64;
+        for sql in SEED.split(';').map(str::trim).filter(|q| !q.is_empty()) {
+            self.conn.execute(sql, [ms])?;
+        }
+        Ok(())
+    }
+
+    /// Queues everything again, for a service that no longer has it. A change still waiting to be
+    /// sent stays as it is: it is newer than the version its record had.
+    pub fn resend_everything(&mut self) -> StoreResult<()> {
+        self.atomic(|s| {
+            let last: i64 =
+                s.conn
+                    .query_row("SELECT COALESCE(MAX(seq), 0) FROM sync_outbox", [], |r| {
+                        r.get(0)
+                    })?;
+            s.queue_everything()?;
+            s.conn.execute(
+                "DELETE FROM sync_outbox WHERE seq > ?1 AND EXISTS (SELECT 1 FROM sync_outbox w
+                 WHERE w.seq <= ?1 AND w.entity = sync_outbox.entity AND w.id = sync_outbox.id)",
+                [last],
+            )?;
             Ok(())
         })
     }
