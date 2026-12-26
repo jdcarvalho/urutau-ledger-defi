@@ -105,8 +105,8 @@
       "pt": "Dá para usar em mais de um computador?"
     },
     "a": {
-      "en": "Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync with end-to-end encryption: the server only stores data it cannot read.",
-      "pt": "Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O Urutau Sync, serviço pago opcional, mantém vários dispositivos em sincronia com criptografia de ponta a ponta: o servidor só guarda dados que não consegue ler."
+      "en": "Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.",
+      "pt": "Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O Urutau Sync, serviço pago opcional, mantém vários dispositivos em sincronia com criptografia de ponta a ponta, que é o que protege os seus dados. A chave é criada no seu computador quando você assina, você a guarda, e ela nunca é enviada para nós: o Urutau Sync não consegue descriptografar os seus dados."
     }
   }
 ]

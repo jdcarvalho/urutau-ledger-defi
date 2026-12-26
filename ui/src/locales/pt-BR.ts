@@ -410,8 +410,11 @@ const ptBR = {
     title: "Urutau Sync",
     intro: "Use o Urutau em mais de um computador, com os mesmos dados em todos.",
     point1: "Carteiras, transações, posições Aave e classificações vão e voltam sozinhas.",
-    point2: "Tudo sai do seu computador já criptografado. O servidor do Urutau guarda, mas não consegue ler.",
-    point3: "Sem e-mail e sem cadastro: a conta é um número e uma chave de recuperação que só você tem.",
+    point2:
+      "A criptografia é o que protege os seus dados: tudo sai deste computador já criptografado, e o servidor só guarda o que não consegue ler.",
+    point3:
+      "Ao assinar, você guarda a chave que abre os seus dados. Ela é criada no seu computador e nunca é enviada: o Urutau não tem como descriptografar nada.",
+    point4: "Sem e-mail e sem cadastro: a conta é só um número e essa chave.",
     price: "US$ 22 por ano.",
     priceDonor: "Quem doou ao Urutau paga US$ 18. Pagamento em cripto.",
     subscribe: "Assinar",
@@ -419,15 +422,16 @@ const ptBR = {
     soonHint:
       "As assinaturas abrem em breve. Quem já assina pode entrar com o número da conta e a chave de recuperação.",
     joinExisting: "Já sou assinante",
+    keyPromise: "Só quem tem esta chave consegue abrir os seus dados. O Urutau não tem, e nunca terá.",
     saveKey:
-      "Esta é a chave de recuperação da sua conta. Guarde-a num gerenciador de senhas ou anote em papel, junto do número da conta.",
+      "Esta é a sua chave de recuperação, criada agora neste computador. Guarde-a num gerenciador de senhas ou anote em papel, junto do número da conta.",
     keyLabel: "Chave de recuperação",
     copyKey: "Copiar",
     copiedKey: "Copiada",
     neverSeed: "O Urutau nunca pede a seed das suas carteiras. Esta chave só abre o Urutau Sync.",
     noRecovery:
-      "Sem a chave não dá para entrar em outro computador, e ninguém consegue recuperá-la, nem o Urutau. Este computador continua funcionando sem ela.",
-    savedIt: "Guardei a chave",
+      "Por isso ninguém consegue recuperá-la para você, nem o Urutau. Sem a chave não dá para entrar em outro computador; este continua funcionando sem ela.",
+    savedIt: "Guardei a chave e sei que o Urutau não consegue recuperá-la",
     next: "Continuar",
     checkKey: "Para conferir, digite ou cole a chave que você guardou:",
     keyMismatch: "Ainda não confere com a chave mostrada.",

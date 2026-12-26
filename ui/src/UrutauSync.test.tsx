@@ -88,6 +88,8 @@ describe("Urutau Sync in Preferences", () => {
     expect(text).toContain("US$ 22 por ano");
     expect(text).toContain("US$ 18");
     expect(text).not.toMatch(/pasta|grátis/i);
+    expect(text).toContain("A criptografia é o que protege os seus dados");
+    expect(text).toContain("o Urutau não tem como descriptografar nada");
     expect((byText("Assinar (em breve)") as HTMLButtonElement).disabled).toBe(true);
     expect((byText("Já sou assinante") as HTMLButtonElement).disabled).toBe(false);
   });
@@ -100,6 +102,7 @@ describe("Urutau Sync in Preferences", () => {
     expect(card().querySelector(".sync-key")?.textContent).toBe(MOCK_SYNC_KEY);
     const text = card().textContent!;
     expect(text).toContain("nunca pede a seed");
+    expect(text).toContain("Só quem tem esta chave consegue abrir os seus dados");
     expect(text).not.toMatch(/palavras|frase/i);
     expect((byText("Continuar") as HTMLButtonElement).disabled).toBe(true);
     await click(card().querySelector('input[type="checkbox"]'));

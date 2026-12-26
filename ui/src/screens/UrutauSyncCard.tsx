@@ -74,6 +74,7 @@ export function UrutauSyncCard({ subscriptionsOpen = SUBSCRIPTIONS_OPEN }: { sub
                 <li>{t("sync.point1")}</li>
                 <li>{t("sync.point2")}</li>
                 <li>{t("sync.point3")}</li>
+                <li>{t("sync.point4")}</li>
               </ul>
               <p>
                 <strong>{t("sync.price")}</strong> <span className="muted">{t("sync.priceDonor")}</span>
@@ -165,6 +166,9 @@ function ShowKey({
   const [copied, setCopied] = useState(false);
   return (
     <>
+      <p>
+        <strong>{t("sync.keyPromise")}</strong>
+      </p>
       <p>{t("sync.saveKey")}</p>
       <div className="sync-key-row">
         <code className="sync-key" aria-label={t("sync.keyLabel")}>

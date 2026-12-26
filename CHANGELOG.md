@@ -6,6 +6,11 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Changed
+- **Urutau Sync (preview)**: Preferences and the recovery key step now say plainly that encryption
+  is what protects the data, that the key is created on the user's computer and never sent, and
+  that Urutau can neither decrypt the data nor recover the key.
+
 ## [1.22.0] — 2026-12-22
 
 ### Added
