@@ -43,6 +43,7 @@ import {
   type ActiveIndicator,
   type IndicatorId,
 } from "../lib/indicators";
+import { refreshPriceAxis } from "../lib/priceTags";
 import { onBackendEvent } from "../events";
 import "../lib/overlays";
 import { cssVar } from "./EChart";
@@ -493,6 +494,7 @@ export function CandleChart({
         extendData: overlayExtra(d),
         visible: !hideDrawings,
         mode,
+        ...(d.tool === "horizontal_line" ? { onPressedMoving: () => refreshPriceAxis(c) } : {}),
         onPressedMoveEnd: ({ overlay }: { overlay: Overlay }) => {
           const now = on.current.drawings.find((x) => x.id === d.id);
           const moved = now && readOverlay(overlay, now, rate, shift);
@@ -512,6 +514,7 @@ export function CandleChart({
       if (c.getOverlays({ id: d.id }).length > 0) c.overrideOverlay(config);
       else c.createOverlay({ ...config, name: OVERLAY_OF[d.tool], groupId: DRAWINGS, paneId: CANDLE_PANE });
     }
+    refreshPriceAxis(c);
   }, [drawings, hideDrawings, rate, mode, shift]);
 
   const defaultText = t("asset.drawingDefaultText");

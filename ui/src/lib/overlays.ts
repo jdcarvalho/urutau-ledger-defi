@@ -16,6 +16,7 @@ import {
   type FibLevel,
   type OverlayExtra,
 } from "./drawings";
+import { HORIZONTAL, priceTags } from "./priceTags";
 
 /**
  * What the library doesn't have: both Fibonacci tools, rectangle, plain text, a horizontal line
@@ -158,7 +159,7 @@ registerOverlay({
 });
 
 registerOverlay({
-  name: "urutau_horizontal",
+  name: HORIZONTAL,
   totalStep: 2,
   ...defaults,
   // The library only shows the price of what is selected.
@@ -177,14 +178,16 @@ registerOverlay({
       : [],
   createYAxisFigures: ({ chart, overlay, coordinates: [a], bounding, yAxis }) => {
     const price = overlay.points[0]?.value;
-    if (!a || price === undefined) return [];
-    const left = yAxis?.isFromZero() ?? true;
+    if (!a || price === undefined || !yAxis) return [];
+    const y = priceTags(chart, yAxis, bounding.height).lines.get(overlay.id);
+    if (y === undefined) return [];
+    const left = yAxis.isFromZero();
     const text = chart.getThousandsSeparator().format(price.toFixed(chart.getSymbol()?.pricePrecision ?? 2));
     return {
       type: "text",
       attrs: {
         x: left ? 0 : bounding.width,
-        y: a.y,
+        y,
         text,
         align: left ? "left" : "right",
         baseline: "middle",
