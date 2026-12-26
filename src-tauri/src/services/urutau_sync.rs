@@ -11,9 +11,9 @@
 use chrono::Utc;
 use portfolio_core::api::{UrutauSyncRun, UrutauSyncStatus};
 use portfolio_store::Store;
-use portfolio_sync::crypto::{KdfParams, Key, KEY_LEN};
+use portfolio_sync::crypto::{KdfParams, Key, Keys, KEY_LEN};
 use portfolio_sync::transport::http::{new_account_number, valid_account_number, HttpTransport};
-use portfolio_sync::transport::Cursor;
+use portfolio_sync::transport::{Cursor, Transport};
 use portfolio_sync::{recovery, Clock, Hlc, Op, Pulled, Session, SyncError, UnknownOp};
 
 use crate::state::{CmdError, CmdResult};
@@ -31,6 +31,7 @@ const ACCOUNT: &str = "account";
 const DEVICE: &str = "device";
 const CLOCK: &str = "clock";
 const CURSOR: &str = "cursor";
+const GENERATION: &str = "generation";
 const LAST_SYNC_AT: &str = "lastSyncAt";
 const LAST_ERROR: &str = "lastError";
 
@@ -228,6 +229,23 @@ pub fn disable(store: &mut Store) -> CmdResult<()> {
     Ok(())
 }
 
+/// A connection to this device's account, able to delete it.
+pub fn account_connection(store: &Store, base: &str) -> CmdResult<HttpTransport> {
+    let off = || CmdError::new("sync.off", "sync is off");
+    let account: String = store.sync_state(ACCOUNT)?.ok_or_else(off)?;
+    let device: String = store.sync_state(DEVICE)?.ok_or_else(off)?;
+    let mut transport = HttpTransport::new(base, &account)?;
+    transport.authenticate(&Keys::derive(&kept_key(&device)?).auth_token());
+    Ok(transport)
+}
+
+/// Deletes the account from the service, for every device, then turns sync off here. The data in
+/// this database stays. If the service doesn't confirm, nothing changes here.
+pub fn delete_account(store: &mut Store, base: &str) -> CmdResult<()> {
+    account_connection(store, base)?.delete_account()?;
+    disable(store)
+}
+
 // --- One sync -------------------------------------------------------------------------------
 
 /// What a sync sends, taken from the database.
@@ -248,6 +266,7 @@ pub struct Exchanged {
     ack: Option<i64>,
     incoming: Vec<Op>,
     unknown: Vec<UnknownOp>,
+    generation: u64,
     cursor: Cursor,
     clock: Clock,
     /// An error after the batch was sent (reading failed): reported after acknowledging.
@@ -302,6 +321,7 @@ pub fn exchange(base: &str, out: Outgoing) -> CmdResult<Exchanged> {
         ack: Some(last_seq),
         incoming: pulled.ops,
         unknown: pulled.unknown,
+        generation: pulled.generation,
         cursor,
         clock,
         error,
@@ -316,7 +336,8 @@ pub fn finish(store: &mut Store, ex: Exchanged) -> CmdResult<(UrutauSyncRun, Vec
         ack,
         incoming,
         unknown,
-        cursor,
+        generation,
+        mut cursor,
         mut clock,
         error,
     } = ex;
@@ -333,6 +354,14 @@ pub fn finish(store: &mut Store, ex: Exchanged) -> CmdResult<(UrutauSyncRun, Vec
     }
     store.keep_unknown(&unknown)?;
     let report = store.apply_remote(incoming)?;
+    let known: Option<u64> = store.sync_state(GENERATION)?;
+    if known.is_some_and(|g| g != generation) {
+        // The service erased this account's data after the subscription expired: read from the
+        // start and send everything again, on the next sync.
+        store.resend_everything()?;
+        cursor = Cursor::new();
+    }
+    store.set_sync_state(GENERATION, &generation)?;
     store.set_sync_state(CURSOR, &cursor)?;
     store.set_sync_state(CLOCK, &clock.last())?;
     Ok((
@@ -459,6 +488,98 @@ mod tests {
         disable(&mut a).unwrap();
         assert_eq!(run_with(&mut a, &server.url).unwrap_err().code, "sync.off");
         assert!(status(&a).unwrap().account.is_none());
+    }
+
+    #[test]
+    fn after_the_service_erases_expired_data_every_device_sends_it_again() {
+        let server = TestServer::start();
+        let words = new_recovery_key().unwrap();
+        let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
+        let mut cold = Wallet::new("Cold", "#000");
+        a.upsert_wallet(&cold).unwrap();
+        let account = subscribe_with(&mut a, &server.url, &words, fast()).unwrap();
+        run_with(&mut a, &server.url).unwrap();
+        join_with(&mut b, &server.url, &account, &words).unwrap();
+        run_with(&mut b, &server.url).unwrap();
+        run_with(&mut a, &server.url).unwrap();
+
+        // Expired: each computer keeps working on its own, then the subscription is renewed.
+        server.set_active(&account, false);
+        server.erase_batches(&account);
+        b.upsert_wallet(&Wallet::new("Só no B", "#222")).unwrap();
+        server.set_active(&account, true);
+
+        run_with(&mut a, &server.url).unwrap();
+        assert!(status(&a).unwrap().pending > 0);
+        // Edited before the resend goes out: the edit wins over the version being resent.
+        cold.name = "Cold (novo)".into();
+        a.upsert_wallet(&cold).unwrap();
+        for _ in 0..2 {
+            run_with(&mut a, &server.url).unwrap();
+            run_with(&mut b, &server.url).unwrap();
+        }
+        run_with(&mut a, &server.url).unwrap();
+        let names = |s: &Store| {
+            let mut n: Vec<_> = s.wallets().unwrap().into_iter().map(|w| w.name).collect();
+            n.sort();
+            n
+        };
+        assert_eq!(names(&a), ["Cold (novo)", "Só no B"]);
+        assert_eq!(names(&b), names(&a));
+
+        // The service is whole again: a third computer gets everything, and nobody resends.
+        let mut c = Store::in_memory().unwrap();
+        join_with(&mut c, &server.url, &account, &words).unwrap();
+        run_with(&mut c, &server.url).unwrap();
+        assert_eq!(names(&c), names(&a));
+        run_with(&mut a, &server.url).unwrap();
+        assert_eq!(status(&a).unwrap().pending, 0);
+    }
+
+    #[test]
+    fn a_waiting_change_is_not_replaced_by_what_is_resent() {
+        let server = TestServer::start();
+        let words = new_recovery_key().unwrap();
+        let mut a = Store::in_memory().unwrap();
+        let mut w = Wallet::new("Antes", "#000");
+        a.upsert_wallet(&w).unwrap();
+        subscribe_with(&mut a, &server.url, &words, fast()).unwrap();
+        run_with(&mut a, &server.url).unwrap();
+        w.name = "Depois".into();
+        a.upsert_wallet(&w).unwrap();
+        a.resend_everything().unwrap();
+        // One entry for the wallet: the edit, stamped as new.
+        assert_eq!(status(&a).unwrap().pending, 1);
+    }
+
+    #[test]
+    fn deleting_the_account_erases_the_service_and_keeps_this_database() {
+        let server = TestServer::start();
+        let words = new_recovery_key().unwrap();
+        let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
+        a.upsert_wallet(&Wallet::new("Cold", "#000")).unwrap();
+        let account = subscribe_with(&mut a, &server.url, &words, fast()).unwrap();
+        run_with(&mut a, &server.url).unwrap();
+        join_with(&mut b, &server.url, &account, &words).unwrap();
+
+        // Offline: still on, nothing lost.
+        assert_eq!(
+            delete_account(&mut a, "http://127.0.0.1:9")
+                .unwrap_err()
+                .code,
+            "sync.network"
+        );
+        assert!(status(&a).unwrap().enabled);
+
+        delete_account(&mut a, &server.url).unwrap();
+        assert!(!status(&a).unwrap().enabled);
+        assert_eq!(a.wallets().unwrap().len(), 1);
+        assert!(server.dump().is_empty());
+        // The other computer finds out on its next sync.
+        assert_eq!(
+            run_with(&mut b, &server.url).unwrap_err().code,
+            "sync.unauthorized"
+        );
     }
 
     #[test]

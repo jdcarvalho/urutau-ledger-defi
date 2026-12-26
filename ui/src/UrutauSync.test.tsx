@@ -153,6 +153,22 @@ describe("Urutau Sync in Preferences", () => {
   });
 });
 
+describe("deleting the Urutau Sync account", () => {
+  it("asks first, and then goes back to the offer", async () => {
+    const { mockInvoke } = await import("./mock/backend");
+    await mockInvoke("urutau_sync_join", { account: MOCK_SYNC_ACCOUNT, recoveryKey: MOCK_SYNC_KEY });
+    await openPrefs();
+    const ask = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    await click(byText("Excluir conta"));
+    expect(ask.mock.calls[0][0]).toContain("4821 7305 9614 2087");
+    expect(byText("Excluir conta")).toBeTruthy();
+    await click(byText("Excluir conta"));
+    expect(byText("Excluir conta")).toBeFalsy();
+    expect(byText("Já sou assinante")).toBeTruthy();
+    ask.mockRestore();
+  });
+});
+
 describe("Urutau Sync on the Dashboard", () => {
   const promo = () => document.querySelector(".sync-promo");
 

@@ -113,7 +113,9 @@ impl<T: Transport> Session<T> {
     pub fn pull(&self, cursor: &mut Cursor) -> SyncResult<Pulled> {
         let scope = self.transport.scope();
         let mut pulled = Pulled::default();
-        for env in self.transport.read_since(cursor)? {
+        let reading = self.transport.read_since(cursor)?;
+        pulled.generation = reading.generation;
+        for env in reading.batches {
             if env.device != self.device {
                 let b = open_batch(&self.keys, &scope, &env.device, env.seq, &env.sealed)?;
                 pulled.ops.extend(b.ops);
@@ -131,6 +133,8 @@ pub struct Pulled {
     pub ops: Vec<Op>,
     /// Kinds a newer app sends and this one doesn't know.
     pub unknown: Vec<UnknownOp>,
+    /// See [`crate::transport::Reading::generation`].
+    pub generation: u64,
 }
 
 /// Ops per batch, in bytes before encryption: well below the 1 MiB the service takes.
@@ -288,7 +292,7 @@ mod tests {
             .collect();
         assert_eq!(mac.push(ops.clone()).unwrap(), Some(3));
         let pc = Session::join(t(), "pc", PHRASE).unwrap();
-        for env in pc.transport.read_since(&Cursor::new()).unwrap() {
+        for env in pc.transport.read_since(&Cursor::new()).unwrap().batches {
             assert!(env.sealed.len() < 1024 * 1024);
         }
         assert_eq!(pc.pull(&mut Cursor::new()).unwrap().ops, ops);

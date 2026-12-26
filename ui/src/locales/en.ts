@@ -595,6 +595,9 @@ const en: Shape<Messages> = {
     turnOff: "Turn off",
     offConfirm:
       "Turn sync off on this computer? The data here stays as it is, and the account and the other computers are not changed. To turn it on again you will need the account number and the recovery key.",
+    delete: "Delete account",
+    deleteConfirm:
+      "Delete the Urutau Sync account {{account}}? The encrypted data and the remaining subscription time are erased from the server, for every computer. This can't be undone. What is on this computer stays here.",
     deviceHint:
       "While the app is open, your changes go out within half a minute and the other computers' arrive every 5 minutes.",
   },
@@ -915,7 +918,7 @@ const en: Shape<Messages> = {
       no_account: "There is no account with this number. Check the digits.",
       account_exists: "Could not create the account now. Try again.",
       unauthorized:
-        "The server did not recognize this account. Turn sync off and join again with the recovery key.",
+        "The server did not recognize this account. If it was deleted, just turn sync off here; otherwise turn it off and join again with the recovery key.",
       inactive: "The subscription is not active. Pay or renew to sync again.",
       network: "No connection to Urutau Sync. It tries again by itself in a minute.",
       server: "Urutau Sync did not answer as expected. It tries again by itself in a minute.",

@@ -40,12 +40,17 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 - **Urutau Sync is open for subscriptions**: the button in Preferences creates the account, shows the
   recovery key and leads to the payment page (US$ 22 a year, in crypto). The Dashboard invites who
   doesn't use it yet, with a button to its page and another to subscribe; closing it hides it for good.
+- **Urutau Sync: delete the account** from Preferences, for every computer; what is on this one stays.
+  If a subscription is renewed after its data was erased from the server (90 days after it ended),
+  the computers send everything again by themselves.
 
 ### Fixed
 - The asset chart no longer shows another coin that uses the same symbol on Binance: the last price
   must match the coin's quote.
 
 ### Changed
+- **Transactions by year**: with transactions in more than one year, the asset screen now opens on
+  the latest one; the other years and **All** are one click away.
 - **Urutau Sync**: Preferences and the recovery key step now say plainly that encryption
   is what protects the data, that the key is created on the user's computer and never sent, and
   that Urutau can neither decrypt the data nor recover the key.

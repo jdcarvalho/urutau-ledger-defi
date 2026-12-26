@@ -20,7 +20,9 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
   const [row, setRow] = useState<PositionRow | null>(null);
   const [positions, setPositions] = useState<Record<string, PositionStats>>({});
   const [txs, setTxs] = useState<Transaction[]>([]);
-  const [txYear, setTxYear] = useState<number | null>(null);
+  // Year picked in the transactions list; null until someone picks one.
+  const [txYear, setTxYear] = useState<number | "all" | null>(null);
+  useEffect(() => setTxYear(null), [route.key, route.walletId]);
 
   useEffect(() => {
     let alive = true;
@@ -70,7 +72,8 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
     () => [...new Set(txs.map((tx) => txLocalDate(tx.date).getFullYear()))].sort((a, b) => b - a),
     [txs],
   );
-  const year = txYear !== null && txYears.includes(txYear) ? txYear : null;
+  // Only the latest year at first; null shows them all.
+  const year = txYear === "all" ? null : txYear && txYears.includes(txYear) ? txYear : (txYears[0] ?? null);
   const txMonths = useMemo(() => {
     const groups: { key: string; label: string; txs: Transaction[] }[] = [];
     for (const tx of txs) {
@@ -217,7 +220,7 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
                 role="radio"
                 aria-checked={year === null}
                 className={year === null ? "on" : ""}
-                onClick={() => setTxYear(null)}
+                onClick={() => setTxYear("all")}
               >
                 {t("asset.allYears")}
               </button>

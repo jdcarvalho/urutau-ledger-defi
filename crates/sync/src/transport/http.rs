@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use super::{Cursor, Envelope, Transport};
+use super::{Cursor, Envelope, Reading, Transport};
 use crate::crypto::KeyFile;
 use crate::{SyncError, SyncResult};
 
@@ -71,6 +71,8 @@ pub struct HttpTransport {
 struct Page {
     batches: Vec<Wire>,
     more: bool,
+    #[serde(default)]
+    generation: u64,
 }
 
 #[derive(Deserialize)]
@@ -133,6 +135,12 @@ impl HttpTransport {
     pub fn status(&self) -> SyncResult<AccountStatus> {
         let rb = self.authed(self.client.get(self.url(&format!("/{}", self.account))))?;
         Self::json(Self::send(rb)?)
+    }
+
+    /// Erases the account and everything in it from the service, for every device.
+    pub fn delete_account(&self) -> SyncResult<()> {
+        let rb = self.authed(self.client.delete(self.url(&format!("/{}", self.account))))?;
+        Self::send(rb).map(|_| ())
     }
 }
 
@@ -203,7 +211,7 @@ impl Transport for HttpTransport {
         Self::send(rb).map(|_| ())
     }
 
-    fn read_since(&self, cursor: &Cursor) -> SyncResult<Vec<Envelope>> {
+    fn read_since(&self, cursor: &Cursor) -> SyncResult<Reading> {
         let mut at = cursor.clone();
         let mut out = Vec::new();
         loop {
@@ -226,7 +234,10 @@ impl Transport for HttpTransport {
                 });
             }
             if !page.more || got == 0 {
-                return Ok(out);
+                return Ok(Reading {
+                    batches: out,
+                    generation: page.generation,
+                });
             }
         }
     }

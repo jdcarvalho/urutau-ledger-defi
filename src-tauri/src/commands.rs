@@ -827,6 +827,20 @@ pub async fn urutau_sync_disable(ctx: State<'_, Ctx>) -> CmdResult<UrutauSyncSta
     svc::urutau_sync::status(&store)
 }
 
+/// Deletes the Urutau Sync account from the service, for every device; the data here stays.
+#[tauri::command]
+pub async fn urutau_sync_delete_account(
+    app: AppHandle,
+    ctx: State<'_, Ctx>,
+) -> CmdResult<UrutauSyncStatus> {
+    let _one = ctx.urutau_sync_lock.lock().await;
+    blocking_with_store(&app, |s| {
+        svc::urutau_sync::delete_account(s, &svc::urutau_sync::api_base())
+    })
+    .await?;
+    svc::urutau_sync::status(&ctx.store())
+}
+
 #[tauri::command]
 pub fn get_defi_position(ctx: State<'_, Ctx>, account_id: String) -> CmdResult<DefiPositionView> {
     svc::defi_position(&ctx.store(), &account_id)
