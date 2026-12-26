@@ -7,7 +7,8 @@ export const DOWNLOAD_PAGE = "https://urutau.xyz/";
 const SKIP_KEY = "urutau.skipUpdate";
 
 export function downloadPageUrl(language: string | undefined): string {
-  return language?.startsWith("pt") ? `${DOWNLOAD_PAGE}pt/` : DOWNLOAD_PAGE;
+  // The installers are only in this section of the page.
+  return `${DOWNLOAD_PAGE}${language?.startsWith("pt") ? "pt/" : ""}#download`;
 }
 
 export function skippedVersion(): string | null {

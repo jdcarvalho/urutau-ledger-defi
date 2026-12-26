@@ -541,9 +541,15 @@ const ptBR = {
     price: "US$ 22 por ano.",
     priceDonor: "Quem doou ao Urutau paga US$ 18. Pagamento em cripto.",
     subscribe: "Assinar",
-    soon: "Assinar (em breve)",
-    soonHint:
-      "As assinaturas abrem em breve. Quem já assina pode entrar com o número da conta e a chave de recuperação.",
+    chartsTitle: "Os gráficos também sincronizam:",
+    charts:
+      "indicadores, linhas, Fibonacci e textos de cada moeda, com as cores e os períodos que você escolheu.",
+    promo: "Use o Urutau em mais de um computador",
+    promoText:
+      "Carteiras, transações, Aave e também os seus gráficos, iguais em todos, com criptografia de ponta a ponta.",
+    promoLearn: "Conheça",
+    promoSubscribe: "Contrate",
+    promoHide: "Não mostrar mais",
     joinExisting: "Já sou assinante",
     keyPromise: "Só quem tem esta chave consegue abrir os seus dados. O Urutau não tem, e nunca terá.",
     saveKey:

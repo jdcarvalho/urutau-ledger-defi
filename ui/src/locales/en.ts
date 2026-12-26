@@ -545,8 +545,14 @@ const en: Shape<Messages> = {
     price: "US$ 22 a year.",
     priceDonor: "Urutau donors pay US$ 18. Paid in crypto.",
     subscribe: "Subscribe",
-    soon: "Subscribe (soon)",
-    soonHint: "Subscriptions open soon. Subscribers can join with the account number and the recovery key.",
+    chartsTitle: "Charts sync too:",
+    charts: "each coin's indicators, lines, Fibonacci and texts, with the colors and periods you chose.",
+    promo: "Use Urutau on more than one computer",
+    promoText:
+      "Wallets, transactions, Aave and your charts too, the same on all of them, with end-to-end encryption.",
+    promoLearn: "Learn more",
+    promoSubscribe: "Subscribe",
+    promoHide: "Don't show again",
     joinExisting: "I'm a subscriber",
     keyPromise: "Only someone with this key can open your data. Urutau doesn't have it, and never will.",
     saveKey:
