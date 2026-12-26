@@ -146,10 +146,8 @@ function versionOf(r) {
   return (r.tag_name || r.name || "").replace(/^v/, "");
 }
 
-const PRIMARY = ["primary", "primary-end"];
-
-function renderPrimary(releases, id) {
-  const box = document.getElementById(id);
+function renderPrimary(releases) {
+  const box = document.getElementById("primary");
   box.replaceChildren();
   const latest = releases.find((r) => !r.prerelease) || releases[0];
   const files = filesByOs(latest);
@@ -190,20 +188,17 @@ let data = [];
 let view = "loading";
 
 function showMessage(text) {
-  for (const id of PRIMARY) {
-    document
-      .getElementById(id)
-      .replaceChildren(
-        el("p", { class: "muted msg" }, text),
-        el("div", { class: "cta-row" }, el("a", { class: "btn main", href: RELEASES_URL }, T.onGithub)),
-      );
-  }
+  document
+    .getElementById("primary")
+    .replaceChildren(
+      el("p", { class: "muted msg" }, text),
+      el("div", { class: "cta-row" }, el("a", { class: "btn main", href: RELEASES_URL }, T.onGithub)),
+    );
 }
 
 function render() {
-  if (view === "data") {
-    for (const id of PRIMARY) renderPrimary(data, id);
-  } else if (view === "none") showMessage(T.none);
+  if (view === "data") renderPrimary(data);
+  else if (view === "none") showMessage(T.none);
   else if (view === "error") showMessage(T.error);
 }
 
