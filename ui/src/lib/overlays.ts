@@ -62,7 +62,8 @@ function levelFigures(
     figures.push({
       type: "text",
       attrs: {
-        x: x + 4,
+        // Still readable when the drawing starts before the first candle shown.
+        x: Math.max(x, 0) + 4,
         y: l.y,
         text: `${format(String(l.ratio))} (${format(l.price.toFixed(precision))})`,
         baseline: "bottom",
