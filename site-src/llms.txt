@@ -22,7 +22,9 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 ## Features
 
 - Wallets (exchange, cold wallet, anything) with buys, sells and transfers between wallets; average cost recalculated on every edit; BTC in BTC or sats; manual assets for anything without a public quote.
-- Quotes from CoinGecko or CoinMarketCap, Binance as a fallback, local cache; 1h, 24h and 7d change; asset charts for 7 days, 30 days and 1 year.
+- Quotes from CoinGecko or CoinMarketCap, Binance as a fallback, local cache; 1h, 24h and 7d change.
+- Candlestick or line chart for every coin: 15m, 1h, 4h, 12h, 1D, 1W and 1M candles from Binance (30m, 4h and 4D from CoinGecko, without volume, for coins that are not there), in USD or the base currency; 23 indicators (MA, EMA, Bollinger Bands, parabolic SAR, volume, RSI, MACD, ATR, KDJ, OBV, DMI/ADX, CCI and others) with adjustable periods; full screen.
+- Chart drawings: trend line, ray, horizontal line, parallel channel, rectangle, Fibonacci retracement, Fibonacci projection, brush and text; magnet, undo and redo; saved per coin on the computer.
 - Dashboard with every wallet and every Aave account: health factor, leverage, how far the collateral can fall before liquidation, liquidation price and net worth per Aave market.
 - Summary with total balance, 24h change, P&L and balance in other units (USD, BTC, ETH, BRL…); positions table; allocation chart; transactions grouped by year and month.
 - Stablecoins valued at their market quote (and on Aave at the Chainlink oracle price), so a depeg shows; parity with the dollar only when there is no quote.

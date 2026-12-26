@@ -101,12 +101,22 @@
   },
   {
     "q": {
+      "en": "Does it have charts with indicators and drawings?",
+      "pt": "Tem gráfico com indicadores e desenhos?"
+    },
+    "a": {
+      "en": "Yes. Every coin has a candlestick chart from 15 minutes to 1 month, with 23 indicators (moving averages, Bollinger, MACD, RSI and others) and drawing tools, including Fibonacci retracement and projection. Drawings are saved per coin on your computer, at no cost and without an account.",
+      "pt": "Sim. Cada moeda tem um gráfico de velas de 15 minutos a 1 mês, com 23 indicadores (médias móveis, Bollinger, MACD, IFR e outros) e ferramentas de desenho, inclusive retração e projeção de Fibonacci. Os desenhos ficam salvos por moeda no seu computador, sem custo e sem conta."
+    }
+  },
+  {
+    "q": {
       "en": "Can I use it on more than one computer?",
       "pt": "Dá para usar em mais de um computador?"
     },
     "a": {
-      "en": "Yes. Install it on each computer and move your data with the JSON export and import. <a href=\"https://pay.urutau.xyz/en/\">Urutau Sync</a>, the optional paid service, keeps several devices in sync with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.",
-      "pt": "Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O <a href=\"https://pay.urutau.xyz/\">Urutau Sync</a>, serviço pago opcional, mantém vários dispositivos em sincronia com criptografia de ponta a ponta, que é o que protege os seus dados. A chave é criada no seu computador quando você assina, você a guarda, e ela nunca é enviada para nós: o Urutau Sync não consegue descriptografar os seus dados."
+      "en": "Yes. Install it on each computer and move your data with the JSON export and import. <a href=\"https://pay.urutau.xyz/en/\">Urutau Sync</a>, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.",
+      "pt": "Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O <a href=\"https://pay.urutau.xyz/\">Urutau Sync</a>, serviço pago opcional, mantém vários dispositivos em sincronia, inclusive os gráficos e desenhos, com criptografia de ponta a ponta, que é o que protege os seus dados. A chave é criada no seu computador quando você assina, você a guarda, e ela nunca é enviada para nós: o Urutau Sync não consegue descriptografar os seus dados."
     }
   }
 ]
