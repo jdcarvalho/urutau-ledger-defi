@@ -17,6 +17,7 @@ vi.mock("./components/CandleChart", () => ({
     onDrawn: (d: ChartDrawing) => void;
     onSelect: (id: string, selected: boolean) => void;
     onRemoveIndicator: (id: string) => void;
+    onEdit: (item: ChartItem) => void;
   }) => (
     <div
       role="img"
@@ -31,10 +32,22 @@ vi.mock("./components/CandleChart", () => ({
       onClick={() => {
         const { tool } = p;
         const points = [{ t: "2026-12-01T00:00:00.000Z", price: 80000 }];
-        if (tool) p.onDrawn({ id: `d-${tool}`, coinId: "", tool, points, color: "#3d8bfd", text: null });
+        if (tool)
+          p.onDrawn({
+            id: `d-${tool}`,
+            coinId: "",
+            tool,
+            points,
+            color: "#3d8bfd",
+            text: null,
+            style: DEFAULT_STYLE,
+          });
         else p.onSelect(p.drawings[0].id, true);
       }}
       onDoubleClick={() => p.onRemoveIndicator(p.indicators[0].id)}
+      onContextMenu={() =>
+        p.onEdit(p.drawings.length > 0 ? { drawing: p.drawings[0].id } : { indicator: p.indicators[0].id })
+      }
     />
   ),
 }));
@@ -44,6 +57,8 @@ import { emitLocal } from "./events";
 import { api } from "./api";
 import type { ChartDrawing } from "./bindings/ChartDrawing";
 import type { DrawingTool } from "./bindings/DrawingTool";
+import type { ChartItem } from "./components/CandleChart";
+import { DEFAULT_STYLE } from "./lib/drawings";
 import { INDICATOR_IDS, type ActiveIndicator } from "./lib/indicators";
 import "./i18n";
 import { resetMock } from "./mock/backend";
@@ -222,6 +237,7 @@ describe("App (mock backend)", () => {
       points,
       color: "#3d8bfd",
       text: null,
+      style: DEFAULT_STYLE,
     });
     await api.saveChartIndicators({ SAR: { on: true, params: [] } });
     await act(async () => {
@@ -230,6 +246,54 @@ describe("App (mock backend)", () => {
     });
     expect(chart().getAttribute("data-drawings")).toBe("ray@bitcoin");
     expect(chart().getAttribute("data-indicators")).toContain("SAR");
+    localStorage.clear();
+  });
+
+  it("edits the properties of a drawing and of an indicator", async () => {
+    localStorage.clear();
+    await mount();
+    await click(document.querySelector("table.positions tbody tr.clickable"));
+    const chart = () => document.querySelector(".chart-wrap [data-drawings]")!;
+    const edit = () =>
+      act(async () => void chart().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true })));
+    const dialog = () => document.querySelector('[role="dialog"]')!;
+    const save = async () => {
+      await click(Array.from(dialog().querySelectorAll("button")).find((b) => b.textContent === "Salvar"));
+      await flush();
+    };
+    const pick = (el: Element, value: string) =>
+      act(async () => {
+        (el as HTMLSelectElement).value = value;
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+
+    await click(byText("Médias"));
+    await edit();
+    expect(dialog().textContent).toContain("Médias móveis");
+    await click(dialog().querySelector('[aria-label="Cor 1 #16c784"]'));
+    await pick(dialog().querySelectorAll("select")[0], "3");
+    await save();
+    expect((await api.getChartIndicators()).MA).toEqual({
+      on: true,
+      params: [20, 50, 200],
+      colors: ["#16c784", "#3d8bfd", "#e11d74"],
+      width: 3,
+    });
+
+    await click(document.querySelector('[aria-label="Linha horizontal"]'));
+    await click(chart());
+    await edit();
+    expect(dialog().querySelectorAll('input[type="number"]')).toHaveLength(1);
+    await type(dialog().querySelector('input[type="number"]'), "");
+    expect(dialog().querySelector<HTMLButtonElement>(".btn.primary")!.disabled).toBe(true);
+    await type(dialog().querySelector('input[type="number"]'), "90000.5");
+    await pick(dialog().querySelectorAll("select")[1], "dashed");
+    await save();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect((await api.listDrawings("bitcoin"))[0]).toMatchObject({
+      points: [{ t: "2026-12-01T00:00:00.000Z", price: 90000.5 }],
+      style: { ...DEFAULT_STYLE, dash: "dashed" },
+    });
     localStorage.clear();
   });
 

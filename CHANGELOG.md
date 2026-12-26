@@ -13,9 +13,9 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   older candles, scrolling zooms, and it can be switched to a line. Prices are in USD by default, with
   the base currency as an option (converted at today's rate). Coins without a USDT pair on Binance
   use CoinGecko, which has 30m, 4h and 4D candles for up to a year and no volume.
-  Downloaded candles are kept for the session, only the latest ones are refreshed (every 1 to 5
-  minutes on Binance, less often on CoinGecko), and a source that hits its rate limit is left alone
-  until it allows requests again.
+  Downloaded candles are kept for the session and only the latest ones are refreshed: every minute
+  on Binance, and at once when the quotes are refreshed. On CoinGecko the current candle follows
+  the coin's quote. A source that hits its rate limit is left alone until it allows requests again.
 - **Chart indicators**: moving averages (MA and EMA), Bollinger Bands and parabolic SAR over the
   candles; volume, MACD, RSI, KDJ and OBV in panes below. RSI marks its overbought
   and oversold levels (70 and 30, adjustable). Periods are adjustable and the choices are
@@ -27,6 +27,10 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   with undo and redo (⌘Z and ⇧⌘Z, or Ctrl+Z and Ctrl+Y),
   stick to the candle's prices with the magnet, and follow the coin across intervals and
   currencies. They are saved in the local database, not in the JSON export.
+- **Properties of what is on the chart**: a double click on a drawing, on an indicator's line or in
+  its pane opens a window with its colors, line width and style, and also the filling, Fibonacci
+  levels, text, exact prices and dates of a drawing, or the periods of an indicator. Horizontal
+  lines always show their price on the axis, clear of the current price and of each other.
 - The asset chart opens in **full screen**.
 - **Urutau Sync (preview)**: chart drawings and indicators travel between computers too, each
   drawing and each indicator on its own. Large amounts go in several batches, and what a newer

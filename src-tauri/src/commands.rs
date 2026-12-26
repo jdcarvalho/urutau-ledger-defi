@@ -335,8 +335,18 @@ pub async fn get_candles(
     interval: CandleInterval,
     before: Option<DateTime<Utc>>,
     in_base: bool,
+    fresh: bool,
 ) -> CmdResult<CandleSeries> {
-    svc::candles(&ctx, &coin_id, symbol.as_deref(), interval, before, in_base).await
+    svc::candles(
+        &ctx,
+        &coin_id,
+        symbol.as_deref(),
+        interval,
+        before,
+        in_base,
+        fresh,
+    )
+    .await
 }
 
 #[tauri::command]

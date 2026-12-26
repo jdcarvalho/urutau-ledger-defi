@@ -6,7 +6,10 @@ import { DRAWING_COLORS, DRAWING_TOOLS } from "../lib/drawings";
 
 const dot = (x: number, y: number) => <circle cx={x} cy={y} r="1.6" fill="currentColor" stroke="none" />;
 
-const ICONS: Record<DrawingTool | "undo" | "redo" | "magnet" | "hide" | "trash" | "full", ReactNode> = {
+const ICONS: Record<
+  DrawingTool | "undo" | "redo" | "magnet" | "hide" | "trash" | "full" | "properties",
+  ReactNode
+> = {
   trend_line: (
     <>
       <path d="M4 14 14 4" />
@@ -53,6 +56,13 @@ const ICONS: Record<DrawingTool | "undo" | "redo" | "magnet" | "hide" | "trash" 
     </>
   ),
   trash: <path d="M3 5h12M7 5V3h4v2M5 5l1 10h6l1-10" />,
+  properties: (
+    <>
+      <path d="M2 5h7M13 5h3M2 13h3M9 13h7" />
+      <circle cx="11" cy="5" r="2" />
+      <circle cx="7" cy="13" r="2" />
+    </>
+  ),
   full: <path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4" />,
 };
 
@@ -157,14 +167,16 @@ export function DrawingBar({
   );
 }
 
-/** Color, text and delete for the selected drawing. */
+/** Color, text, properties and delete for the selected drawing. */
 export function DrawingEditor({
   drawing,
   onChange,
+  onProperties,
   onDelete,
 }: {
   drawing: ChartDrawing;
   onChange: (d: ChartDrawing) => void;
+  onProperties: () => void;
   onDelete: () => void;
 }) {
   const { t } = useTranslation();
@@ -194,6 +206,7 @@ export function DrawingEditor({
           />
         ))}
       {fib && <span className="small">{t(`asset.drawingTools.${drawing.tool}`)}</span>}
+      <Tool icon="properties" label={t("asset.properties")} onClick={onProperties} />
       <Tool icon="trash" label={t("asset.drawingDelete")} onClick={onDelete} />
     </div>
   );

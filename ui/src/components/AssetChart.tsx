@@ -7,11 +7,12 @@ import type { ChartDrawing } from "../bindings/ChartDrawing";
 import type { DrawingTool } from "../bindings/DrawingTool";
 import { errorText } from "../errors";
 import { confirmAction } from "../files";
-import { loadChartPrefs, saveChartPrefs, type ChartPrefs } from "../lib/candles";
+import { isDaily, loadChartPrefs, saveChartPrefs, type ChartPrefs } from "../lib/candles";
 import { INDICATORS, PANE_HEIGHT, activeIndicators } from "../lib/indicators";
 import { useApp } from "../store";
-import { CandleChart } from "./CandleChart";
+import { CandleChart, type ChartItem } from "./CandleChart";
 import { DrawingBar, DrawingEditor } from "./DrawingBar";
+import { DrawingProperties, IndicatorProperties } from "./ChartProperties";
 import { IndicatorMenu } from "./IndicatorMenu";
 import { useDrawings } from "./useDrawings";
 import { useIndicators } from "./useIndicators";
@@ -69,7 +70,8 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
     [coinId, symbol],
   );
   const loadLatest = useCallback(
-    (s: CandleSeries) => api.getCandles(coinId, symbol, s.interval, null, s.currency !== "USD"),
+    (s: CandleSeries, fresh: boolean) =>
+      api.getCandles(coinId, symbol, s.interval, null, s.currency !== "USD", fresh),
     [coinId, symbol],
   );
 
@@ -93,6 +95,10 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
     save(d);
     if (d.color !== prefs.drawColor) change({ drawColor: d.color });
   };
+  const [editing, setEditing] = useState<ChartItem | null>(null);
+  const closeEditing = useCallback(() => setEditing(null), []);
+  const edited = editing && "drawing" in editing ? drawings.find((d) => d.id === editing.drawing) : undefined;
+  const editedIndicator = editing && "indicator" in editing ? editing.indicator : null;
   const clear = async () => {
     if (await confirmAction(t("asset.drawingClearConfirm", { count: drawings.length, symbol })))
       remove(drawings.map((d) => d.id));
@@ -202,7 +208,12 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
             {t(`asset.indicatorQuick.${id}`)}
           </button>
         ))}
-        <IndicatorMenu value={chosen} hasVolume={hasVolume} onChange={setIndicators} />
+        <IndicatorMenu
+          value={chosen}
+          hasVolume={hasVolume}
+          onChange={setIndicators}
+          onProperties={(indicator) => setEditing({ indicator })}
+        />
         <span className="grow" />
         {series && (
           <span className="muted small">
@@ -235,6 +246,7 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
                   key={selected.id}
                   drawing={selected}
                   onChange={edit}
+                  onProperties={() => setEditing({ drawing: selected.id })}
                   onDelete={() => remove([selected.id])}
                 />
               )
@@ -258,6 +270,7 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
               onDrawn={drawn}
               onMoved={save}
               onSelect={(id, on) => setSelectedId((now) => (on ? id : now === id ? null : now))}
+              onEdit={setEditing}
             />
           </div>
         </div>
@@ -270,6 +283,27 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
             {t("asset.retryChart")}
           </button>
         </p>
+      )}
+      {edited && series && (
+        <DrawingProperties
+          key={edited.id}
+          drawing={edited}
+          currency={series.currency}
+          rate={Number(series.rate) || 1}
+          daily={isDaily(series.interval)}
+          onSave={edit}
+          onDelete={() => remove([edited.id])}
+          onClose={closeEditing}
+        />
+      )}
+      {editedIndicator && (
+        <IndicatorProperties
+          key={editedIndicator}
+          id={editedIndicator}
+          value={chosen[editedIndicator]}
+          onSave={(s) => setIndicators({ [editedIndicator]: s })}
+          onClose={closeEditing}
+        />
       )}
     </section>
   );

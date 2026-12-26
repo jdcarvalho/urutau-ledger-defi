@@ -75,4 +75,18 @@ describe("chart indicators", () => {
     expect(rest.map((x) => x.id)).toEqual(["VOL", "OBV"]);
     expect(activeIndicators(s, false).map((x) => x.id)).toEqual(["MA"]);
   });
+
+  it("keeps the valid part of a saved look", () => {
+    const look = { colors: ["#111111", "#222222", "#333333"], width: 2, dash: "dotted" };
+    const s = readIndicators({
+      MA: { on: true, params: [null, 50, 200], ...look },
+      EMA: { on: true, params: [9, 21, 100], colors: ["red"], upDown: ["#111111", "#222222"], width: 99 },
+      SAR: { on: true, params: [], upDown: ["#111111", "#222222"] },
+    });
+    const [ma, ema, sar] = activeIndicators(s, true);
+    expect(ma).toMatchObject({ colors: ["#222222", "#333333"], width: 2, dash: "dotted" });
+    expect(s.EMA).toEqual({ on: true, params: [9, 21, 100] });
+    expect(ema).toMatchObject({ width: 1, dash: "solid", upDown: undefined });
+    expect(sar.upDown).toEqual(["#111111", "#222222"]);
+  });
 });

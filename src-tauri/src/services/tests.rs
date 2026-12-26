@@ -1044,6 +1044,7 @@ fn only_valid_drawings_are_saved() {
         }],
         color: "#3861fb".into(),
         text: Some("suporte".into()),
+        style: Default::default(),
     };
     save_drawing(&s, &ok).unwrap();
     let bad = |f: fn(&mut ChartDrawing)| {
@@ -1055,5 +1056,9 @@ fn only_valid_drawings_are_saved() {
     bad(|d| d.points[0].price = f64::NAN);
     bad(|d| d.color = "red".into());
     bad(|d| d.text = Some("x".repeat(201)));
+    bad(|d| d.style.width = f64::NAN);
+    bad(|d| d.style.fill = Some(101));
+    bad(|d| d.style.text_size = 0);
+    bad(|d| d.style.hidden_levels = vec![f64::INFINITY]);
     assert_eq!(s.drawings("bitcoin").unwrap(), vec![ok]);
 }

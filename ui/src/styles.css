@@ -1512,6 +1512,20 @@ p.draw-editor {
   outline: 2px solid var(--text);
   outline-offset: 1px;
 }
+.color-input {
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.level-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
 .chart-wrap {
   display: flex;
   gap: 8px;

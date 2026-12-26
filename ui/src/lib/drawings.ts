@@ -1,4 +1,7 @@
+import type { ChartDrawing } from "../bindings/ChartDrawing";
+import type { DrawingStyle } from "../bindings/DrawingStyle";
 import type { DrawingTool } from "../bindings/DrawingTool";
+import type { LineDash } from "../bindings/LineDash";
 
 /** Toolbar order. */
 export const DRAWING_TOOLS: DrawingTool[] = [
@@ -17,7 +20,7 @@ export const DRAWING_TOOLS: DrawingTool[] = [
 export const OVERLAY_OF: Record<DrawingTool, string> = {
   trend_line: "segment",
   ray: "rayLine",
-  horizontal_line: "horizontalStraightLine",
+  horizontal_line: "urutau_horizontal",
   channel: "parallelStraightLine",
   rectangle: "urutau_rectangle",
   fib_retracement: "urutau_fib_retracement",
@@ -27,6 +30,79 @@ export const OVERLAY_OF: Record<DrawingTool, string> = {
 };
 
 export const DRAWING_COLORS = ["#3d8bfd", "#16c784", "#ea3943", "#ff9600", "#a56eea", "#8a94a8"];
+
+/** Same as the default in `crates/core/src/api.rs`. */
+export const DEFAULT_STYLE: DrawingStyle = {
+  width: 1.5,
+  dash: "solid",
+  fill: null,
+  textSize: 13,
+  hiddenLevels: [],
+};
+export const LINE_WIDTHS = [1, 1.5, 2, 3, 4, 5];
+export const LINE_DASHES: LineDash[] = ["solid", "dashed", "dotted"];
+
+/** Opacity of the filling, in %, of the tools that have one. */
+export const DEFAULT_FILL: Partial<Record<DrawingTool, number>> = {
+  rectangle: 15,
+  fib_retracement: 8,
+  fib_projection: 8,
+};
+
+export function isColor(v: unknown): v is string {
+  return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+}
+
+/** `#rrggbb` with an opacity in %. */
+export function withOpacity(color: string, percent: number): string {
+  return (
+    color +
+    Math.round((percent * 255) / 100)
+      .toString(16)
+      .padStart(2, "0")
+  );
+}
+
+/** A line's style in the chart library. */
+export function lineStyle(width: number, dash: LineDash) {
+  return {
+    size: width,
+    style: dash === "solid" ? ("solid" as const) : ("dashed" as const),
+    dashedValue: dash === "dotted" ? [width, width * 2] : [width * 4, width * 3],
+  };
+}
+
+/** What the shapes in `overlays.ts` need to know about a drawing besides its points. */
+export interface OverlayExtra {
+  text: string;
+  textSize: number;
+  fill: number;
+  hiddenLevels: number[];
+}
+
+/** As text: the library merges lists item by item, and a shorter one would keep the old end. */
+export function overlayExtra({ tool, text, style }: Pick<ChartDrawing, "tool" | "text" | "style">): string {
+  const extra: OverlayExtra = {
+    text: text ?? "",
+    textSize: style.textSize,
+    fill: style.fill ?? DEFAULT_FILL[tool] ?? 0,
+    hiddenLevels: style.hiddenLevels,
+  };
+  return JSON.stringify(extra);
+}
+
+/** The value of a date field for a point: the day in UTC for daily candles, else the local time. */
+export function toDateField(t: string, daily: boolean): string {
+  const d = new Date(t);
+  if (daily) return d.toISOString().slice(0, 10);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+/** Null when it isn't a date. */
+export function fromDateField(value: string, daily: boolean): string | null {
+  const d = new Date(daily ? `${value}T00:00:00Z` : value);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
 
 export interface FibLevel {
   ratio: number;

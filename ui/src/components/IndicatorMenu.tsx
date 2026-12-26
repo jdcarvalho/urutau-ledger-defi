@@ -17,10 +17,12 @@ export function IndicatorMenu({
   value,
   hasVolume,
   onChange,
+  onProperties,
 }: {
   value: IndicatorSettings;
   hasVolume: boolean;
   onChange: (changes: Partial<Record<IndicatorId, IndicatorSetting>>) => void;
+  onProperties: (id: IndicatorId) => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -102,6 +104,17 @@ export function IndicatorMenu({
                       onChange={(params) => set(id, { params })}
                     />
                   )}
+                  <button
+                    className="icon-btn"
+                    aria-label={`${t("asset.properties")}: ${name(id)}`}
+                    title={t("asset.properties")}
+                    onClick={() => {
+                      close();
+                      onProperties(id);
+                    }}
+                  >
+                    ⚙
+                  </button>
                   <button
                     className="icon-btn"
                     aria-label={t("asset.indicatorRemove", { name: name(id) })}
