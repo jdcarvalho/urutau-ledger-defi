@@ -1371,6 +1371,40 @@ summary {
   font-weight: 600;
   font-size: 14px;
 }
+.sync-promo {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 36px;
+  text-align: left;
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid rgb(138 162 255 / 45%);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgb(56 97 251 / 24%), rgb(182 80 158 / 16%) 60%, transparent);
+}
+.sync-promo .kicker {
+  color: #8aa2ff;
+  margin: 0 0 6px;
+}
+.sync-promo h3 {
+  color: #fff;
+  font-size: 21px;
+}
+.sync-promo p:not(.kicker) {
+  margin: 8px 0 0;
+  color: #b9c2d3;
+  max-width: 46em;
+}
+.sync-promo .btn {
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .sync-promo {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
 .previous-versions {
   margin: 18px 0 0;
   text-align: center;

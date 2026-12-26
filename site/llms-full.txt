@@ -65,7 +65,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 - **Why does Windows or my antivirus warn about the installer?** The installers are not signed with a paid certificate yet, and new unsigned apps have no download reputation, so SmartScreen and some antivirus programs warn by default. Click “More info” and “Run anyway”, or allow the file in the antivirus. The installers are built in public on GitHub Actions from the open source code.
 - **Does the app send anything to the internet?** Only what it needs to fetch public data: coin IDs to the quote service (CoinGecko or CoinMarketCap, with Binance as a fallback), the public address to the Aave API and RPC nodes, and the app version to GitHub to check for updates (you can turn that off). Balances, transactions and notes never leave your computer. There is no telemetry.
 - **Does it have charts with indicators and drawings?** Yes. Every coin has a candlestick chart from 15 minutes to 1 month, with 23 indicators (moving averages, Bollinger, MACD, RSI and others) and drawing tools, including Fibonacci retracement and projection. Drawings are saved per coin on your computer, at no cost and without an account.
-- **Can I use it on more than one computer?** Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
+- **Can I use it on more than one computer?** Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
 
 ## Guides
 
@@ -153,7 +153,7 @@ Yes. Every coin has a candlestick chart from 15 minutes to 1 month, with 23 indi
 
 ### Can I use it on more than one computer?
 
-Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
+Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
 
 ---
 
@@ -205,7 +205,7 @@ Sim. Cada moeda tem um gráfico de velas de 15 minutos a 1 mês, com 23 indicado
 
 ### Dá para usar em mais de um computador?
 
-Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O Urutau Sync, serviço pago opcional, mantém vários dispositivos em sincronia com criptografia de ponta a ponta, que é o que protege os seus dados. A chave é criada no seu computador quando você assina, você a guarda, e ela nunca é enviada para nós: o Urutau Sync não consegue descriptografar os seus dados.
+Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O Urutau Sync, serviço pago opcional, mantém vários dispositivos em sincronia, inclusive os gráficos e desenhos, com criptografia de ponta a ponta, que é o que protege os seus dados. A chave é criada no seu computador quando você assina, você a guarda, e ela nunca é enviada para nós: o Urutau Sync não consegue descriptografar os seus dados.
 
 ---
 
