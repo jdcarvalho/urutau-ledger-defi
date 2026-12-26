@@ -21,7 +21,7 @@ import { DrawingBar, DrawingEditor } from "./DrawingBar";
 import { IndicatorMenu } from "./IndicatorMenu";
 import { useDrawings } from "./useDrawings";
 
-const INTERVALS: CandleInterval[] = ["15m", "1h", "4h", "1d", "1w"];
+const INTERVALS: CandleInterval[] = ["15m", "1h", "4h", "12h", "1d", "1w", "1M"];
 const HEIGHT = 420;
 /** Full screen: what the bar and margins take from the window's height, and each pane. */
 const FULL_CHROME = 90;
@@ -81,7 +81,7 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
     [coinId, symbol],
   );
 
-  const { drawings, save, remove } = useDrawings(coinId);
+  const { drawings, save, remove, undo, redo, canUndo, canRedo } = useDrawings(coinId);
   const [tool, setTool] = useState<DrawingTool | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
@@ -106,6 +106,12 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
       remove(drawings.map((d) => d.id));
   };
 
+  const travel = useCallback((step: () => void) => {
+    setSelectedId(null);
+    setHidden(false);
+    step();
+  }, []);
+
   const [full, setFull] = useState(false);
   const [windowHeight, setWindowHeight] = useState(window.innerHeight);
   useEffect(() => {
@@ -127,11 +133,21 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
       } else if ((e.key === "Delete" || e.key === "Backspace") && selected && !typing) {
         e.preventDefault();
         remove([selected.id]);
+      } else if ((e.metaKey || e.ctrlKey) && !e.altKey && !typing) {
+        // In a text field the shortcuts keep undoing what was typed.
+        const key = e.key.toLowerCase();
+        const back = key === "z" && !e.shiftKey;
+        if (!back && key !== "z" && !(key === "y" && e.ctrlKey)) return;
+        e.preventDefault();
+        // Halfway through a drawing, undoing gives it up.
+        if (tool) {
+          if (back) setTool(null);
+        } else travel(back ? undo : redo);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [tool, selectedId, selected, remove]);
+  }, [tool, selectedId, selected, remove, travel, undo, redo]);
 
   const intervals = series?.intervals ?? INTERVALS;
   // While loading, the button clicked; then the interval the source really had.
@@ -202,7 +218,7 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
           </span>
         )}
       </div>
-      {series && series.candles.length > 1 ? (
+      {series && series.candles.length > 0 ? (
         <div className={loading ? "chart-wrap loading" : "chart-wrap"} aria-busy={loading}>
           <DrawingBar
             tool={tool}
@@ -214,6 +230,8 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
             onMagnet={() => change({ magnet: !prefs.magnet })}
             onHidden={() => setHidden((h) => !h)}
             onClear={() => void clear()}
+            onUndo={canUndo ? () => travel(undo) : undefined}
+            onRedo={canRedo ? () => travel(redo) : undefined}
             onFull={() => setFull((x) => !x)}
           />
           <div className="chart-area">

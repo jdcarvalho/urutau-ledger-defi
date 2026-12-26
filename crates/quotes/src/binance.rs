@@ -40,8 +40,10 @@ impl Binance {
         CandleInterval::M15,
         CandleInterval::H1,
         CandleInterval::H4,
+        CandleInterval::H12,
         CandleInterval::D1,
         CandleInterval::W1,
+        CandleInterval::Month,
     ];
     /// Candles per request of [`Self::candles_usd`].
     pub const CANDLES_PAGE: usize = 500;
@@ -101,8 +103,10 @@ impl Binance {
             CandleInterval::M30 => "30m",
             CandleInterval::H1 => "1h",
             CandleInterval::H4 => "4h",
+            CandleInterval::H12 => "12h",
             CandleInterval::D1 => "1d",
             CandleInterval::W1 => "1w",
+            CandleInterval::Month => "1M",
             CandleInterval::D4 => return Err(QuoteError::NotSupported),
         };
         self.klines(symbol, name, Self::CANDLES_PAGE as u32, before)

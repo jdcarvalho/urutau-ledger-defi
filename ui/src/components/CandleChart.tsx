@@ -15,7 +15,16 @@ import { useTranslation } from "react-i18next";
 import type { CandleSeries } from "../bindings/CandleSeries";
 import type { ChartDrawing } from "../bindings/ChartDrawing";
 import type { DrawingTool } from "../bindings/DrawingTool";
-import { PERIODS, dateTemplate, isDaily, localizeNumber, pricePrecision, toBar } from "../lib/candles";
+import {
+  PERIODS,
+  dateTemplate,
+  intervalTemplate,
+  isDaily,
+  localizeNumber,
+  pricePrecision,
+  timeShift,
+  toBar,
+} from "../lib/candles";
 import { OVERLAY_OF, newDrawingId } from "../lib/drawings";
 import {
   INDICATORS,
@@ -141,11 +150,16 @@ function drawingStyles(color: string): DeepPartial<OverlayStyle> {
 }
 
 /** The drawing as it is on the chart, with prices back in USD. Null while it has no usable point. */
-function readOverlay(o: Overlay, from: Omit<ChartDrawing, "points">, rate: number): ChartDrawing | null {
+function readOverlay(
+  o: Overlay,
+  from: Omit<ChartDrawing, "points">,
+  rate: number,
+  shift: number,
+): ChartDrawing | null {
   const points = o.points.flatMap(({ timestamp, value }) =>
     timestamp === undefined || value === undefined
       ? []
-      : [{ t: new Date(timestamp).toISOString(), price: value / rate }],
+      : [{ t: new Date(timestamp - shift).toISOString(), price: value / rate }],
   );
   return points.length > 0 && points.length === o.points.length ? { ...from, points } : null;
 }
@@ -229,6 +243,7 @@ export function CandleChart({
   const { t } = useTranslation();
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<Chart | null>(null);
+  const shownInterval = useRef(series.interval);
   const load = useRef({ loadOlder, loadLatest });
   useEffect(() => {
     load.current = { loadOlder, loadLatest };
@@ -283,7 +298,11 @@ export function CandleChart({
     const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 2 });
     c.setFormatter({
       formatDate: ({ dateTimeFormat, timestamp, template }) =>
-        utils.formatDate(dateTimeFormat, timestamp, dateTemplate(template, locale)),
+        utils.formatDate(
+          dateTimeFormat,
+          timestamp,
+          dateTemplate(intervalTemplate(template, shownInterval.current), locale),
+        ),
       formatBigNumber: (v) => (Number.isFinite(Number(v)) ? compact.format(Number(v)) : String(v)),
     });
   }, [locale, t]);
@@ -298,6 +317,7 @@ export function CandleChart({
     return () => media.removeEventListener("change", apply);
   }, [type, theme, hasVolume]);
 
+  const shift = timeShift(series.interval);
   const precision = pricePrecision(Number(series.candles[series.candles.length - 1]?.close ?? 0));
   const panes = indicators.filter((x) => !INDICATORS[x.id].overlay).length;
   const total = height + panes * PANE_HEIGHT;
@@ -356,16 +376,24 @@ export function CandleChart({
       pricePrecision: precision,
       volumePrecision: 2,
     });
+    shownInterval.current = series.interval;
     c.setPeriod(PERIODS[series.interval]);
     c.setDataLoader({
       getBars: ({ type: kind, timestamp, callback }) => {
         if (kind === "init") {
-          callback(series.candles.map(toBar), { forward: series.hasMore, backward: false });
+          callback(
+            series.candles.map((x) => toBar(x, shift)),
+            { forward: series.hasMore, backward: false },
+          );
         } else if (kind === "forward" && timestamp !== null) {
           load.current
-            .loadOlder(series, new Date(timestamp).toISOString())
+            .loadOlder(series, new Date(timestamp - shift).toISOString())
             .then((older) => {
-              if (alive) callback(older.candles.map(toBar), { forward: older.hasMore, backward: false });
+              if (alive)
+                callback(
+                  older.candles.map((x) => toBar(x, shift)),
+                  { forward: older.hasMore, backward: false },
+                );
             })
             // Offline or rate limited: dragging again retries.
             .catch(() => alive && callback([], { forward: true, backward: false }));
@@ -385,7 +413,8 @@ export function CandleChart({
               if (now.currency !== series.currency) return;
               const shown = c.getDataList();
               const from = shown[shown.length - 1]?.timestamp ?? 0;
-              for (const bar of now.candles.map(toBar)) if (bar.timestamp >= from) callback(bar);
+              for (const bar of now.candles.map((x) => toBar(x, shift)))
+                if (bar.timestamp >= from) callback(bar);
             })
             .catch(() => undefined);
         }, LIVE_MS);
@@ -396,7 +425,7 @@ export function CandleChart({
       alive = false;
       clearInterval(timer);
     };
-  }, [series, precision]);
+  }, [series, precision, shift]);
 
   const rate = Number(series.rate) || 1;
   const mode = magnet ? "weak_magnet" : "normal";
@@ -408,17 +437,19 @@ export function CandleChart({
     for (const d of drawings) {
       const config = {
         id: d.id,
-        points: d.points.map((p) => ({ timestamp: new Date(p.t).getTime(), value: p.price * rate })),
+        points: d.points.map((p) => ({ timestamp: new Date(p.t).getTime() + shift, value: p.price * rate })),
         styles: drawingStyles(d.color),
         extendData: d.text,
         visible: !hideDrawings,
         mode,
         onPressedMoveEnd: ({ overlay }: { overlay: Overlay }) => {
           const now = on.current.drawings.find((x) => x.id === d.id);
-          const moved = now && readOverlay(overlay, now, rate);
+          const moved = now && readOverlay(overlay, now, rate, shift);
           if (moved && JSON.stringify(moved.points) !== JSON.stringify(now.points)) on.current.onMoved(moved);
         },
         onSelected: () => on.current.onSelect(d.id, true),
+        // Still selected for the library after Esc or an undo: it wouldn't say so again.
+        onClick: () => on.current.onSelect(d.id, true),
         onDeselected: () => on.current.onSelect(d.id, false),
         // The library deletes on right click; here only the button and the Delete key do.
         onRightClick: (e: { preventDefault?: () => void }) => e.preventDefault?.(),
@@ -426,7 +457,7 @@ export function CandleChart({
       if (c.getOverlays({ id: d.id }).length > 0) c.overrideOverlay(config);
       else c.createOverlay({ ...config, name: OVERLAY_OF[d.tool], groupId: DRAWINGS, paneId: CANDLE_PANE });
     }
-  }, [drawings, hideDrawings, rate, mode]);
+  }, [drawings, hideDrawings, rate, mode, shift]);
 
   const defaultText = t("asset.drawingDefaultText");
   useEffect(() => {
@@ -445,7 +476,7 @@ export function CandleChart({
       onDrawEnd: ({ overlay }) => {
         done = true;
         const text = tool === "text" ? defaultText : null;
-        const drawn = readOverlay(overlay, { id, coinId: "", tool, color: drawColor, text }, rate);
+        const drawn = readOverlay(overlay, { id, coinId: "", tool, color: drawColor, text }, rate, shift);
         // Out of the library's own event: the saved drawing takes this one's place.
         setTimeout(() => {
           c.removeOverlay({ id });
@@ -457,7 +488,7 @@ export function CandleChart({
     return () => {
       if (!done) c.removeOverlay({ id });
     };
-  }, [tool, drawColor, mode, rate, defaultText]);
+  }, [tool, drawColor, mode, rate, shift, defaultText]);
 
   return <div ref={el} style={{ height: total, width: "100%" }} role="img" aria-label={ariaLabel} />;
 }

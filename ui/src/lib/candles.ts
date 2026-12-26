@@ -13,9 +13,17 @@ export type Bar = {
   volume?: number;
 };
 
-export function toBar(c: Candle): Bar {
+/**
+ * The library counts months in local time, where a candle that opens at 00:00 UTC on the 1st may
+ * still be in the month before. On the monthly chart every time is shown 12 hours later.
+ */
+export function timeShift(interval: CandleInterval): number {
+  return interval === "1M" ? 12 * 3_600_000 : 0;
+}
+
+export function toBar(c: Candle, shift = 0): Bar {
   return {
-    timestamp: new Date(c.t).getTime(),
+    timestamp: new Date(c.t).getTime() + shift,
     open: Number(c.open),
     high: Number(c.high),
     low: Number(c.low),
@@ -24,20 +32,25 @@ export function toBar(c: Candle): Bar {
   };
 }
 
-export const PERIODS: Record<CandleInterval, { type: "minute" | "hour" | "day" | "week"; span: number }> = {
+export const PERIODS: Record<
+  CandleInterval,
+  { type: "minute" | "hour" | "day" | "week" | "month"; span: number }
+> = {
   "15m": { type: "minute", span: 15 },
   "30m": { type: "minute", span: 30 },
   "1h": { type: "hour", span: 1 },
   "4h": { type: "hour", span: 4 },
+  "12h": { type: "hour", span: 12 },
   "1d": { type: "day", span: 1 },
   "4d": { type: "day", span: 4 },
   "1w": { type: "week", span: 1 },
+  "1M": { type: "month", span: 1 },
 };
 
 /** Candles of a day or longer open at 00:00 UTC: in local time they would show the day before. */
 export function isDaily(interval: CandleInterval): boolean {
   const { type } = PERIODS[interval];
-  return type === "day" || type === "week";
+  return type === "day" || type === "week" || type === "month";
 }
 
 /** Decimal places for a price: 2 from 1 up, five significant digits below it. */
@@ -55,6 +68,12 @@ export function localizeNumber(value: string | number, locale: string): string {
   if (!/^-?\d+(\.\d+)?$/.test(s)) return s;
   const digits = s.split(".")[1]?.length ?? 0;
   return Number(s).toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+/** Points of drawings are labeled with the time, which says nothing in candles of a day or longer. */
+export function intervalTemplate(template: string, interval: CandleInterval): string {
+  if (!isDaily(interval) || template !== "YYYY-MM-DD HH:mm") return template;
+  return interval === "1M" ? "YYYY-MM" : "YYYY-MM-DD";
 }
 
 /** The library's date templates are year first; Portuguese reads day first. */

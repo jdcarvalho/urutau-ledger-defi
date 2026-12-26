@@ -202,6 +202,14 @@ describe("App (mock backend)", () => {
     await click(chart());
     await act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete" })));
     expect(chart().getAttribute("data-drawings")).toBe("");
+    const press = (key: string, shiftKey = false) =>
+      act(
+        async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key, metaKey: true, shiftKey })),
+      );
+    await press("z");
+    expect(chart().getAttribute("data-drawings")).toBe("fib_retracement@bitcoin");
+    await press("Z", true);
+    expect(chart().getAttribute("data-drawings")).toBe("");
     localStorage.clear();
   });
 

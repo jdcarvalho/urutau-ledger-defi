@@ -3,4 +3,4 @@
 /**
  * Time covered by each candle of a price chart.
  */
-export type CandleInterval = "15m" | "30m" | "1h" | "4h" | "1d" | "4d" | "1w";
+export type CandleInterval = "15m" | "30m" | "1h" | "4h" | "12h" | "1d" | "4d" | "1w" | "1M";

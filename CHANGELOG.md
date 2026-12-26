@@ -8,9 +8,9 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ### Added
 - **Candlestick chart** in the asset detail, drawn with
-  [KLineChart](https://github.com/klinecharts/KLineChart) (Apache 2.0): 15m, 1h, 4h, 1D and 1W
-  candles with open, high, low, close, volume and change under the cursor. Dragging loads older
-  candles, scrolling zooms, and it can be switched to a line. Prices are in USD by default, with
+  [KLineChart](https://github.com/klinecharts/KLineChart) (Apache 2.0): 15m, 1h, 4h, 12h, 1D, 1W
+  and 1M candles with open, high, low, close, volume and change under the cursor. Dragging loads
+  older candles, scrolling zooms, and it can be switched to a line. Prices are in USD by default, with
   the base currency as an option (converted at today's rate). Coins without a USDT pair on Binance
   use CoinGecko, which has 30m, 4h and 4D candles for up to a year and no volume.
   Downloaded candles are kept for the session, only the latest ones are refreshed (every 1 to 5
@@ -24,6 +24,7 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
   adjust or remove; the ✕ beside each name on the chart also removes it.
 - **Chart drawings**: trend line, ray, horizontal line, channel, rectangle, **Fibonacci
   retracement and projection**, brush and text. They can be moved, recolored, hidden and deleted,
+  with undo and redo (⌘Z and ⇧⌘Z, or Ctrl+Z and Ctrl+Y),
   stick to the candle's prices with the magnet, and follow the coin across intervals and
   currencies. They are saved in the local database only: not in the JSON export nor in Urutau Sync.
 - The asset chart opens in **full screen**.

@@ -187,24 +187,31 @@ pub enum CandleInterval {
     H1,
     #[serde(rename = "4h")]
     H4,
+    #[serde(rename = "12h")]
+    H12,
     #[serde(rename = "1d")]
     D1,
     #[serde(rename = "4d")]
     D4,
     #[serde(rename = "1w")]
     W1,
+    #[serde(rename = "1M")]
+    Month,
 }
 
 impl CandleInterval {
+    /// Length of the candle; a month counts as 30 days.
     pub fn minutes(self) -> i64 {
         match self {
             CandleInterval::M15 => 15,
             CandleInterval::M30 => 30,
             CandleInterval::H1 => 60,
             CandleInterval::H4 => 4 * 60,
+            CandleInterval::H12 => 12 * 60,
             CandleInterval::D1 => 24 * 60,
             CandleInterval::D4 => 4 * 24 * 60,
             CandleInterval::W1 => 7 * 24 * 60,
+            CandleInterval::Month => 30 * 24 * 60,
         }
     }
 }

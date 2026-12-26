@@ -590,8 +590,10 @@ const CANDLE_MS: Partial<Record<CandleInterval, number>> = {
   "15m": 900_000,
   "1h": 3_600_000,
   "4h": 14_400_000,
+  "12h": 43_200_000,
   "1d": 86_400_000,
   "1w": 604_800_000,
+  "1M": 2_592_000_000,
 };
 
 function candlesFor(
@@ -603,8 +605,14 @@ function candlesFor(
   const currency = inBase ? db.settings.baseCurrency : "USD";
   const price = Number(db.quotes[coinId]?.prices[currency.toLowerCase()] ?? "100");
   const step = CANDLE_MS[interval] ?? 86_400_000;
-  const end = Math.floor((before ? new Date(before).getTime() - 1 : Date.now()) / step);
-  const now = Math.floor(Date.now() / step);
+  // Months since 1970, or steps of the interval.
+  const monthly = interval === "1M";
+  const index = (ms: number) => {
+    const d = new Date(ms);
+    return monthly ? (d.getUTCFullYear() - 1970) * 12 + d.getUTCMonth() : Math.floor(ms / step);
+  };
+  const end = index(before ? new Date(before).getTime() - 1 : Date.now());
+  const now = index(Date.now());
   // A function of time, so the pages line up; it ends at the current price.
   const wave = (i: number) =>
     Math.sin(i * 0.21) * 0.05 + Math.sin(i * 0.037) * 0.12 + Math.sin(i * 1.7) * 0.01;
@@ -615,7 +623,7 @@ function candlesFor(
     const [o, c] = [at(i - 1), at(i)];
     const wick = price * 0.008 * (1 + Math.abs(Math.sin(i * 2.3)));
     candles.push({
-      t: new Date(i * step).toISOString(),
+      t: new Date(monthly ? Date.UTC(1970, i) : i * step).toISOString(),
       open: o.toPrecision(8),
       high: (Math.max(o, c) + wick).toPrecision(8),
       low: (Math.min(o, c) - wick).toPrecision(8),

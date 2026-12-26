@@ -6,6 +6,8 @@ import {
   localizeNumber,
   pricePrecision,
   saveChartPrefs,
+  intervalTemplate,
+  timeShift,
   toBar,
 } from "./candles";
 
@@ -36,10 +38,24 @@ describe("candles", () => {
     expect(dateTemplate("YYYY-MM-DD", "en-US")).toBe("YYYY-MM-DD");
   });
 
+  it("labels drawing points without the time in long candles", () => {
+    expect(intervalTemplate("YYYY-MM-DD HH:mm", "4h")).toBe("YYYY-MM-DD HH:mm");
+    expect(intervalTemplate("YYYY-MM-DD HH:mm", "1d")).toBe("YYYY-MM-DD");
+    expect(intervalTemplate("YYYY-MM-DD HH:mm", "1M")).toBe("YYYY-MM");
+  });
+
   it("shows daily candles in UTC", () => {
     expect(isDaily("1d")).toBe(true);
     expect(isDaily("1w")).toBe(true);
+    expect(isDaily("1M")).toBe(true);
+    expect(isDaily("12h")).toBe(false);
     expect(isDaily("4h")).toBe(false);
+  });
+
+  it("keeps a monthly candle in its month in local time", () => {
+    const c = { t: "2026-12-01T00:00:00Z", open: "1", high: "4", low: "0.5", close: "2", volume: null };
+    expect(new Date(toBar(c, timeShift("1M")).timestamp).getMonth()).toBe(11);
+    expect(timeShift("1w")).toBe(0);
   });
 
   it("starts in USD candles and remembers the choice", () => {

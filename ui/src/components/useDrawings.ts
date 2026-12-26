@@ -1,47 +1,101 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { ChartDrawing } from "../bindings/ChartDrawing";
 import { errorText } from "../errors";
+import {
+  NO_HISTORY,
+  applyChanges,
+  record,
+  redo as redoStep,
+  undo as undoStep,
+  type DrawingChange,
+  type History,
+} from "../lib/history";
 import { useApp } from "../store";
 
-/** The drawings of a coin's chart: shown at once, then saved in the local database. */
+interface State {
+  drawings: ChartDrawing[];
+  history: History;
+}
+
+/**
+ * The drawings of a coin's chart: shown at once, then saved in the local database. What was done
+ * can be undone while the chart is open.
+ */
 export function useDrawings(coinId: string) {
   const { toast } = useApp();
-  const [drawings, setDrawings] = useState<ChartDrawing[]>([]);
+  const [state, setState] = useState<State>({ drawings: [], history: NO_HISTORY });
+  // The latest state, for changes that come before the next render.
+  const now = useRef(state);
+  // One write at a time: a quick undo can't reach the database before what it undoes.
+  const writes = useRef(Promise.resolve());
+
+  const show = useCallback((s: State) => {
+    now.current = s;
+    setState(s);
+  }, []);
 
   const load = useCallback(
     () =>
       api
         .listDrawings(coinId)
-        .then(setDrawings)
+        .then((drawings) => show({ drawings, history: NO_HISTORY }))
         .catch((e) => toast(errorText(e), "error")),
-    [coinId, toast],
+    [coinId, toast, show],
   );
   useEffect(() => void load(), [load]);
 
-  // Whatever could not be saved goes back to what the database has.
-  const failed = useCallback(
-    (e: unknown) => {
-      toast(errorText(e), "error");
-      void load();
+  const commit = useCallback(
+    (changes: DrawingChange[], history: History) => {
+      show({ drawings: applyChanges(now.current.drawings, changes), history });
+      writes.current = writes.current
+        .then(async () => {
+          for (const { before, after } of changes) {
+            if (after) await api.saveDrawing(after);
+            else if (before) await api.deleteDrawing(before.id);
+          }
+        })
+        // Whatever could not be saved goes back to what the database has.
+        .catch((e: unknown) => {
+          toast(errorText(e), "error");
+          return load();
+        });
     },
-    [load, toast],
+    [show, load, toast],
   );
+
   const save = useCallback(
     (d: ChartDrawing) => {
-      setDrawings((ds) =>
-        ds.some((x) => x.id === d.id) ? ds.map((x) => (x.id === d.id ? d : x)) : [...ds, d],
-      );
-      api.saveDrawing(d).catch(failed);
+      const { drawings, history } = now.current;
+      const step = [{ before: drawings.find((x) => x.id === d.id) ?? null, after: d }];
+      commit(step, record(history, step));
     },
-    [failed],
+    [commit],
   );
   const remove = useCallback(
     (ids: string[]) => {
-      setDrawings((ds) => ds.filter((x) => !ids.includes(x.id)));
-      Promise.all(ids.map((id) => api.deleteDrawing(id))).catch(failed);
+      const { drawings, history } = now.current;
+      const step = drawings.filter((d) => ids.includes(d.id)).map((d) => ({ before: d, after: null }));
+      if (step.length > 0) commit(step, record(history, step));
     },
-    [failed],
+    [commit],
   );
-  return { drawings, save, remove };
+  const undo = useCallback(() => {
+    const r = undoStep(now.current.history);
+    if (r) commit(r.apply, r.history);
+  }, [commit]);
+  const redo = useCallback(() => {
+    const r = redoStep(now.current.history);
+    if (r) commit(r.apply, r.history);
+  }, [commit]);
+
+  return {
+    drawings: state.drawings,
+    save,
+    remove,
+    undo,
+    redo,
+    canUndo: state.history.done.length > 0,
+    canRedo: state.history.undone.length > 0,
+  };
 }

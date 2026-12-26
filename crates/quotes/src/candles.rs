@@ -87,7 +87,8 @@ impl CandleService {
                 }
             };
             match result {
-                Ok(c) if c.len() > 1 && same_price(quote_usd, c.last().map(|c| c.close)) => {
+                // A coin listed recently has a single monthly candle.
+                Ok(c) if !c.is_empty() && same_price(quote_usd, c.last().map(|c| c.close)) => {
                     return Ok(self.save(binance_key, binance_series(c, on_binance)));
                 }
                 // Not a pair there, or the symbol of another coin.
@@ -287,6 +288,22 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_single_monthly_candle_stays_on_binance() {
+        let (bn, cg) = (MockServer::start().await, MockServer::start().await);
+        Mock::given(path("/api/v3/klines"))
+            .and(query_param("interval", "1M"))
+            .respond_with(klines(1))
+            .mount(&bn)
+            .await;
+        let s = service(&bn, &cg);
+        let got = s.latest("new", Some("NEW"), Month, None).await.unwrap();
+        assert_eq!((got.source.as_str(), got.interval), ("binance", Month));
+        assert_eq!(got.candles.len(), 1);
+        assert!(!got.has_more);
+        assert_eq!(requests(&cg).await, 0);
+    }
+
+    #[tokio::test]
     async fn each_page_is_downloaded_once() {
         let (bn, cg) = (MockServer::start().await, MockServer::start().await);
         Mock::given(path("/api/v3/klines"))
@@ -392,6 +409,8 @@ mod tests {
         assert_eq!(closest_interval(H1, cg), M30);
         assert_eq!(closest_interval(D1, cg), D4);
         assert_eq!(closest_interval(W1, cg), D4);
+        assert_eq!(closest_interval(H12, cg), H4);
+        assert_eq!(closest_interval(Month, cg), D4);
         let bn = Binance::INTERVALS;
         assert_eq!(closest_interval(M30, bn), M15);
         assert_eq!(closest_interval(D4, bn), W1);

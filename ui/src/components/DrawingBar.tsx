@@ -6,7 +6,7 @@ import { DRAWING_COLORS, DRAWING_TOOLS } from "../lib/drawings";
 
 const dot = (x: number, y: number) => <circle cx={x} cy={y} r="1.6" fill="currentColor" stroke="none" />;
 
-const ICONS: Record<DrawingTool | "magnet" | "hide" | "trash" | "full", ReactNode> = {
+const ICONS: Record<DrawingTool | "undo" | "redo" | "magnet" | "hide" | "trash" | "full", ReactNode> = {
   trend_line: (
     <>
       <path d="M4 14 14 4" />
@@ -43,6 +43,8 @@ const ICONS: Record<DrawingTool | "magnet" | "hide" | "trash" | "full", ReactNod
   ),
   brush: <path d="M3 14c3 1 3-4 6-5s2 3 6-6" />,
   text: <path d="M4 5V3h10v2M9 3v12M7 15h4" />,
+  undo: <path d="M7 3 3 7l4 4M3 7h8a4 4 0 0 1 0 8H7" />,
+  redo: <path d="m11 3 4 4-4 4M15 7H7a4 4 0 0 0 0 8h4" />,
   magnet: <path d="M4 3v6a5 5 0 0 0 10 0V3h-3v6a2 2 0 0 1-4 0V3zM4 6h3M11 6h3" />,
   hide: (
     <>
@@ -102,6 +104,8 @@ export function DrawingBar({
   onMagnet,
   onHidden,
   onClear,
+  onUndo,
+  onRedo,
   onFull,
 }: {
   tool: DrawingTool | null;
@@ -113,6 +117,9 @@ export function DrawingBar({
   onMagnet: () => void;
   onHidden: () => void;
   onClear: () => void;
+  /** Undefined with nothing to undo or redo. */
+  onUndo?: () => void;
+  onRedo?: () => void;
   onFull: () => void;
 }) {
   const { t } = useTranslation();
@@ -128,6 +135,8 @@ export function DrawingBar({
         />
       ))}
       <hr />
+      <Tool icon="undo" label={t("asset.drawingUndo")} disabled={!onUndo} onClick={() => onUndo?.()} />
+      <Tool icon="redo" label={t("asset.drawingRedo")} disabled={!onRedo} onClick={() => onRedo?.()} />
       <Tool icon="magnet" label={t("asset.drawingMagnet")} on={magnet} onClick={onMagnet} />
       <Tool
         icon="hide"
