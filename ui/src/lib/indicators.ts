@@ -1,3 +1,6 @@
+import type { LineDash } from "../bindings/LineDash";
+import { LINE_DASHES, isColor } from "./drawings";
+
 /** Indicators offered in the asset chart: the usual ones first, also the order of the panes. */
 export const INDICATOR_IDS = [
   "MA",
@@ -49,7 +52,12 @@ export interface IndicatorDef {
   precision?: number | "price";
   /** Other names people search for. */
   aliases?: string;
+  /** One per line. */
   colors: string[];
+  /** Names of the lines, where the indicator's own name isn't enough. */
+  lines?: string[];
+  /** Bars or dots in a color for up and another for down: the theme's, unless changed. */
+  upDown?: "bars" | "circles";
 }
 
 const period = (n: number, label = "period"): IndicatorParam => ({ label, default: n, min: 1, max: 500 });
@@ -73,15 +81,25 @@ export const INDICATORS: Record<IndicatorId, IndicatorDef> = {
     overlay: true,
     params: [period(20), { label: "deviations", default: 2, min: 0.1, max: 10, decimal: true }],
     colors: ["#8a94a8", "#8a94a8", "#8a94a8"],
+    lines: ["UP", "MID", "DN"],
   },
-  SAR: { overlay: true, params: [], fixed: true, colors: [], aliases: "parabolic parabolico stop" },
-  VOL: { overlay: false, params: [], needsVolume: true, colors: [] },
+  SAR: {
+    overlay: true,
+    params: [],
+    fixed: true,
+    colors: [],
+    upDown: "circles",
+    aliases: "parabolic parabolico stop",
+  },
+  VOL: { overlay: false, params: [], needsVolume: true, colors: [], upDown: "bars" },
   MACD: {
     overlay: false,
     params: [period(12, "fast"), period(26, "slow"), period(9, "signal")],
     precision: "price",
     aliases: "moving average convergence divergence convergencia divergencia",
-    colors: ["#3d8bfd", "#ff9600"],
+    colors: LINE_PAIR,
+    lines: ["DIF", "DEA"],
+    upDown: "bars",
   },
   RSI: {
     overlay: false,
@@ -100,6 +118,7 @@ export const INDICATORS: Record<IndicatorId, IndicatorDef> = {
     precision: 2,
     aliases: "stochastic estocastico",
     colors: ["#3d8bfd", "#ff9600", "#e11d74"],
+    lines: ["K", "D", "J"],
   },
   OBV: {
     overlay: false,
@@ -121,6 +140,7 @@ export const INDICATORS: Record<IndicatorId, IndicatorDef> = {
     precision: 2,
     aliases: "adx directional movement index movimento direcional",
     colors: ["#16c784", "#ea3943", "#3d8bfd", "#ff9600"],
+    lines: ["+DI", "−DI", "ADX", "ADXR"],
   },
   CCI: {
     overlay: false,
@@ -142,6 +162,7 @@ export const INDICATORS: Record<IndicatorId, IndicatorDef> = {
     precision: "price",
     aliases: "awesome oscillator oscilador incrivel",
     colors: [],
+    upDown: "bars",
   },
   MTM: {
     overlay: false,
@@ -214,6 +235,11 @@ export interface IndicatorSetting {
   on: boolean;
   /** One per param; `null` turns that line off (only where `optionalParams`). */
   params: (number | null)[];
+  /** Only what differs from the default look. */
+  colors?: string[];
+  upDown?: [up: string, down: string];
+  width?: number;
+  dash?: LineDash;
 }
 export type IndicatorSettings = Record<IndicatorId, IndicatorSetting>;
 
@@ -235,6 +261,23 @@ export function defaultParams(id: IndicatorId): number[] {
   return INDICATORS[id].params.map((p) => p.default);
 }
 
+/** The valid part of a saved look. */
+function readLook(id: IndicatorId, s: Partial<IndicatorSetting> | undefined): Partial<IndicatorSetting> {
+  const def = INDICATORS[id];
+  const colors = (v: unknown, n: number) => Array.isArray(v) && v.length === n && v.every(isColor);
+  return {
+    ...(colors(s?.colors, def.colors.length) && def.colors.length > 0 ? { colors: s!.colors } : {}),
+    ...(def.upDown && colors(s?.upDown, 2) ? { upDown: s!.upDown } : {}),
+    ...(typeof s?.width === "number" && s.width >= 0.5 && s.width <= 10 ? { width: s.width } : {}),
+    ...(s?.dash && LINE_DASHES.includes(s.dash) ? { dash: s.dash } : {}),
+  };
+}
+
+/** Name of an indicator's line, by its place in `colors`. */
+export function lineName(id: IndicatorId, i: number): string {
+  return INDICATORS[id].lines?.[i] ?? (i === 0 ? id : `MA${id}`);
+}
+
 /** Saved choices, with the default wherever they are missing or invalid. */
 export function readIndicators(saved: unknown): IndicatorSettings {
   const from = (typeof saved === "object" && saved !== null ? saved : {}) as Record<
@@ -246,7 +289,11 @@ export function readIndicators(saved: unknown): IndicatorSettings {
       const s = from[id];
       return [
         id,
-        { on: s?.on === true, params: validParams(id, s?.params) ? s!.params! : defaultParams(id) },
+        {
+          on: s?.on === true,
+          params: validParams(id, s?.params) ? s!.params! : defaultParams(id),
+          ...readLook(id, s),
+        },
       ];
     }),
   ) as IndicatorSettings;
@@ -286,6 +333,9 @@ export interface ActiveIndicator {
   params: number[];
   /** A color per line, kept when another line of the same indicator is off. */
   colors: string[];
+  upDown?: [up: string, down: string];
+  width: number;
+  dash: LineDash;
   /** Overbought and oversold marks (RSI). */
   levels?: { upper: number; lower: number };
 }
@@ -294,15 +344,18 @@ export interface ActiveIndicator {
 export function activeIndicators(s: IndicatorSettings, hasVolume: boolean): ActiveIndicator[] {
   return INDICATOR_IDS.filter((id) => s[id].on && (hasVolume || !INDICATORS[id].needsVolume)).map((id) => {
     const def = INDICATORS[id];
-    const { params } = s[id];
+    const { params, upDown, width = 1, dash = "solid" } = s[id];
+    const colors = s[id].colors ?? def.colors;
+    const look = { upDown, width, dash };
     if (id === "RSI") {
       const [length, upper, lower] = params.map(Number);
-      return { id, params: [length], colors: def.colors, levels: { upper, lower } };
+      return { id, params: [length], colors, ...look, levels: { upper, lower } };
     }
     return {
       id,
       params: params.filter((v) => v !== null),
-      colors: def.optionalParams ? def.colors.filter((_, i) => params[i] !== null) : def.colors,
+      colors: def.optionalParams ? colors.filter((_, i) => params[i] !== null) : colors,
+      ...look,
     };
   });
 }

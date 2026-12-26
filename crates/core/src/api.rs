@@ -290,6 +290,45 @@ pub struct ChartDrawing {
     /// `#rrggbb`; Fibonacci levels have their own colors.
     pub color: String,
     pub text: Option<String>,
+    #[serde(default)]
+    pub style: DrawingStyle,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum LineDash {
+    #[default]
+    Solid,
+    Dashed,
+    Dotted,
+}
+
+/// How a drawing looks besides its color; each tool uses what applies to it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct DrawingStyle {
+    /// Line width, in px.
+    pub width: f64,
+    pub dash: LineDash,
+    /// Opacity of the filling, in %; the tool's own when empty.
+    pub fill: Option<u8>,
+    pub text_size: u8,
+    /// Fibonacci levels left out.
+    pub hidden_levels: Vec<f64>,
+}
+
+impl Default for DrawingStyle {
+    fn default() -> Self {
+        DrawingStyle {
+            width: 1.5,
+            dash: LineDash::Solid,
+            fill: None,
+            text_size: 13,
+            hidden_levels: vec![],
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

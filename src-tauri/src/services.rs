@@ -2049,7 +2049,12 @@ pub fn save_drawing(store: &Store, d: &ChartDrawing) -> CmdResult<()> {
         && d.points.iter().all(|p| p.price.is_finite())
         && color.len() == 6
         && color.chars().all(|c| c.is_ascii_hexdigit())
-        && d.text.as_ref().is_none_or(|t| t.chars().count() <= 200);
+        && d.text.as_ref().is_none_or(|t| t.chars().count() <= 200)
+        && (0.5..=10.0).contains(&d.style.width)
+        && d.style.fill.is_none_or(|f| f <= 100)
+        && (8..=72).contains(&d.style.text_size)
+        && d.style.hidden_levels.len() <= 16
+        && d.style.hidden_levels.iter().all(|l| l.is_finite());
     if !valid {
         return Err(CmdError::new("chart.invalid_drawing", "invalid drawing"));
     }

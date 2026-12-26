@@ -25,7 +25,17 @@ import {
   timeShift,
   toBar,
 } from "../lib/candles";
-import { OVERLAY_OF, newDrawingId, thinStroke } from "../lib/drawings";
+import {
+  DEFAULT_FILL,
+  DEFAULT_STYLE,
+  OVERLAY_OF,
+  lineStyle,
+  newDrawingId,
+  overlayExtra,
+  thinStroke,
+  withOpacity,
+} from "../lib/drawings";
+import { indicatorAt } from "../lib/hit";
 import {
   INDICATORS,
   INDICATOR_IDS,
@@ -133,7 +143,15 @@ function chartStyles(type: "candles" | "line", hasVolume: boolean): DeepPartial<
 
 const DRAWINGS = "drawings";
 
-function drawingStyles(color: string): DeepPartial<OverlayStyle> {
+/** What a double click asks to edit. */
+export type ChartItem = { drawing: string } | { indicator: IndicatorId };
+
+function drawingStyles({
+  tool,
+  color,
+  style,
+}: Pick<ChartDrawing, "tool" | "color" | "style">): DeepPartial<OverlayStyle> {
+  const line = lineStyle(style.width, style.dash);
   return {
     point: {
       color,
@@ -143,8 +161,14 @@ function drawingStyles(color: string): DeepPartial<OverlayStyle> {
       radius: 4,
       activeRadius: 4,
     },
-    line: { color, size: 1.5 },
-    polygon: { color: `${color}26`, borderColor: color },
+    line: { color, ...line },
+    polygon: {
+      color: withOpacity(color, style.fill ?? DEFAULT_FILL[tool] ?? 0),
+      borderColor: color,
+      borderSize: line.size,
+      borderStyle: line.style,
+      borderDashedValue: line.dashedValue,
+    },
     // Labels of its points on the axes.
     text: { color: "#fff", family: cssVar("--font"), backgroundColor: color, borderColor: color },
   };
@@ -167,9 +191,8 @@ function readOverlay(
 
 /** Overbought and oversold: a dashed line and its value at each level, with the band shaded. */
 function drawLevels({ ctx, indicator, bounding, yAxis }: IndicatorDrawParams<unknown, unknown, unknown>) {
-  const { upper, lower } = indicator.extendData as { upper: number; lower: number };
+  const { upper, lower, color } = indicator.extendData as { upper: number; lower: number; color: string };
   const [top, bottom] = [yAxis.convertToPixel(upper), yAxis.convertToPixel(lower)];
-  const color = INDICATORS.RSI.colors[0];
   ctx.fillStyle = color;
   ctx.globalAlpha = 0.08;
   ctx.fillRect(0, top, bounding.width, bottom - top);
@@ -217,6 +240,7 @@ export function CandleChart({
   onDrawn,
   onMoved,
   onSelect,
+  onEdit,
 }: {
   series: CandleSeries;
   type: "candles" | "line";
@@ -240,6 +264,8 @@ export function CandleChart({
   onDrawn: (d: ChartDrawing | null) => void;
   onMoved: (d: ChartDrawing) => void;
   onSelect: (id: string, selected: boolean) => void;
+  /** Double click on a drawing, or on an indicator (its line, or anywhere in its pane). */
+  onEdit: (item: ChartItem) => void;
 }) {
   const { t } = useTranslation();
   const el = useRef<HTMLDivElement>(null);
@@ -249,10 +275,12 @@ export function CandleChart({
   useEffect(() => {
     load.current = { loadOlder, loadLatest };
   }, [loadOlder, loadLatest]);
-  const on = useRef({ onRemoveIndicator, onDrawn, onMoved, onSelect, drawings });
+  const on = useRef({ onRemoveIndicator, onDrawn, onMoved, onSelect, onEdit, drawings, tool });
   useEffect(() => {
-    on.current = { onRemoveIndicator, onDrawn, onMoved, onSelect, drawings };
+    on.current = { onRemoveIndicator, onDrawn, onMoved, onSelect, onEdit, drawings, tool };
   });
+  /** When a drawing took a double click, which then isn't for what is under it. */
+  const drawingHit = useRef(-Infinity);
 
   useEffect(() => {
     const dom = el.current;
@@ -265,9 +293,16 @@ export function CandleChart({
       const id = INDICATOR_IDS.find((x) => x === name);
       if (id) on.current.onRemoveIndicator(id);
     });
+    const onDouble = (e: MouseEvent) => {
+      if (!c || on.current.tool || performance.now() - drawingHit.current < 500) return;
+      const indicator = indicatorAt(c, e.clientX, e.clientY);
+      if (indicator) on.current.onEdit({ indicator });
+    };
+    dom.addEventListener("dblclick", onDouble);
     const ro = new ResizeObserver(() => c?.resize());
     ro.observe(dom);
     return () => {
+      dom.removeEventListener("dblclick", onDouble);
       ro.disconnect();
       dispose(dom);
       chart.current = null;
@@ -329,32 +364,41 @@ export function CandleChart({
     c.resize();
     for (const id of INDICATOR_IDS) {
       const wanted = indicators.find((x) => x.id === id);
-      const exists = c.getIndicators({ id }).length > 0;
+      const [shown] = c.getIndicators({ id });
+      let exists = shown !== undefined;
       if (!wanted) {
         if (exists) c.removeIndicator({ id });
         continue;
       }
       const def = INDICATORS[id];
+      if (exists && !wanted.upDown && (shown.styles?.bars ?? shown.styles?.circles)) {
+        // Back to the theme's colors: the library can change its own, not give them up.
+        c.removeIndicator({ id });
+        exists = false;
+      }
+      const upDown = wanted.upDown && {
+        upColor: withOpacity(wanted.upDown[0], def.upDown === "bars" ? 70 : 100),
+        downColor: withOpacity(wanted.upDown[1], def.upDown === "bars" ? 70 : 100),
+      };
       const config = {
         id,
         name: id,
         styles: {
           lines: wanted.colors.map((color) => ({
-            style: "solid" as const,
+            ...lineStyle(wanted.width, wanted.dash),
             smooth: false,
-            size: 1,
-            dashedValue: [2, 2],
             color,
           })),
+          ...(upDown && def.upDown ? { [def.upDown]: [upDown] } : {}),
         },
         // Fixed ones keep the library's params; volume has none, to leave its averages out.
         ...(def.fixed ? {} : { calcParams: wanted.params }),
         ...(def.precision === undefined
           ? {}
           : { precision: def.precision === "price" ? precision : def.precision }),
-        ...(wanted.levels
-          ? { extendData: { ...wanted.levels }, draw: drawLevels, minValue: 0, maxValue: 100 }
-          : {}),
+        // Always a new object: with only the styles changed, the library wouldn't draw again.
+        extendData: { ...wanted.levels, color: wanted.colors[0] },
+        ...(wanted.levels ? { draw: drawLevels, minValue: 0, maxValue: 100 } : {}),
       };
       if (exists) c.overrideIndicator(config);
       else if (def.overlay) c.createIndicator({ ...config, paneId: CANDLE_PANE }, true);
@@ -445,8 +489,8 @@ export function CandleChart({
       const config = {
         id: d.id,
         points: d.points.map((p) => ({ timestamp: new Date(p.t).getTime() + shift, value: p.price * rate })),
-        styles: drawingStyles(d.color),
-        extendData: d.text,
+        styles: drawingStyles(d),
+        extendData: overlayExtra(d),
         visible: !hideDrawings,
         mode,
         onPressedMoveEnd: ({ overlay }: { overlay: Overlay }) => {
@@ -458,6 +502,10 @@ export function CandleChart({
         // Still selected for the library after Esc or an undo: it wouldn't say so again.
         onClick: () => on.current.onSelect(d.id, true),
         onDeselected: () => on.current.onSelect(d.id, false),
+        onDoubleClick: () => {
+          drawingHit.current = performance.now();
+          on.current.onEdit({ drawing: d.id });
+        },
         // The library deletes on right click; here only the button and the Delete key do.
         onRightClick: (e: { preventDefault?: () => void }) => e.preventDefault?.(),
       } as const;
@@ -472,18 +520,18 @@ export function CandleChart({
     if (!c || !tool) return;
     const id = newDrawingId();
     let done = false;
+    const look = { tool, color: drawColor, style: DEFAULT_STYLE, text: tool === "text" ? defaultText : null };
     c.createOverlay({
       id,
       name: OVERLAY_OF[tool],
       paneId: CANDLE_PANE,
       groupId: "drawing",
       mode,
-      styles: drawingStyles(drawColor),
-      extendData: tool === "text" ? defaultText : null,
+      styles: drawingStyles(look),
+      extendData: overlayExtra(look),
       onDrawEnd: ({ overlay }) => {
         done = true;
-        const text = tool === "text" ? defaultText : null;
-        const drawn = readOverlay(overlay, { id, coinId: "", tool, color: drawColor, text }, rate, shift);
+        const drawn = readOverlay(overlay, { id, coinId: "", ...look }, rate, shift);
         // Out of the library's own event: the saved drawing takes this one's place.
         setTimeout(() => {
           c.removeOverlay({ id });

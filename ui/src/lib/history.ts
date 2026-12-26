@@ -83,5 +83,5 @@ export function differences(a: ChartDrawing[], b: ChartDrawing[]): Set<string> {
 /** Dates come back from the database without the zero milliseconds. */
 function canonical(d: ChartDrawing): string {
   const points = d.points.map((p) => [new Date(p.t).getTime(), p.price]);
-  return JSON.stringify([d.coinId, d.tool, d.color, d.text, points]);
+  return JSON.stringify([d.coinId, d.tool, d.color, d.text, d.style, points]);
 }
