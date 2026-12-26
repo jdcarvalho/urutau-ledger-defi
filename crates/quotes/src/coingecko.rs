@@ -1,6 +1,6 @@
 use async_trait::async_trait;
-use chrono::{NaiveDate, TimeZone, Utc};
-use portfolio_core::api::ChartPoint;
+use chrono::{Duration, NaiveDate, TimeZone, Utc};
+use portfolio_core::api::{Candle, CandleInterval, ChartPoint};
 use portfolio_core::quote::{CatalogCoin, FxTable, Quote};
 use rust_decimal::Decimal;
 use serde_json::Value;
@@ -19,6 +19,10 @@ pub struct CoinGecko {
 }
 
 impl CoinGecko {
+    /// The free plan fixes the interval by the period asked: 1 day, 30 days and 365 days.
+    pub const INTERVALS: &'static [CandleInterval] =
+        &[CandleInterval::M30, CandleInterval::H4, CandleInterval::D4];
+
     pub fn new(key: Option<String>) -> Self {
         Self::with_base(BASE_URL.into(), key)
     }
@@ -215,6 +219,43 @@ impl QuoteProvider for CoinGecko {
                 Some(ChartPoint {
                     t: Utc.timestamp_millis_opt(ms).single()?,
                     p: dec(p.get(1)?)?,
+                })
+            })
+            .collect())
+    }
+
+    /// No volume here. CoinGecko stamps each candle with its closing time; ours is the opening.
+    async fn candles_usd(
+        &self,
+        coin_id: &str,
+        interval: CandleInterval,
+    ) -> QuoteResult<Vec<Candle>> {
+        let days = match interval {
+            CandleInterval::M30 => "1",
+            CandleInterval::H4 => "30",
+            CandleInterval::D4 => "365",
+            _ => return Err(QuoteError::NotSupported),
+        };
+        let v = self
+            .get(
+                &format!("/coins/{coin_id}/ohlc"),
+                &[("vs_currency", "usd".into()), ("days", days.into())],
+            )
+            .await?;
+        Ok(v.as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|k| {
+                let closes = Utc
+                    .timestamp_millis_opt(k.get(0)?.as_f64()? as i64)
+                    .single()?;
+                Some(Candle {
+                    t: closes - Duration::minutes(interval.minutes()),
+                    open: dec(k.get(1)?)?,
+                    high: dec(k.get(2)?)?,
+                    low: dec(k.get(3)?)?,
+                    close: dec(k.get(4)?)?,
+                    volume: None,
                 })
             })
             .collect())

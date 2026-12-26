@@ -8,7 +8,43 @@ vi.mock("./components/EChart", () => ({
   cssVar: () => "",
 }));
 
+vi.mock("./components/CandleChart", () => ({
+  CandleChart: (p: {
+    ariaLabel: string;
+    indicators: ActiveIndicator[];
+    drawings: ChartDrawing[];
+    tool: DrawingTool | null;
+    onDrawn: (d: ChartDrawing) => void;
+    onSelect: (id: string, selected: boolean) => void;
+    onRemoveIndicator: (id: string) => void;
+  }) => (
+    <div
+      role="img"
+      aria-label={p.ariaLabel}
+      data-indicators={p.indicators
+        .map((x) =>
+          [x.id, x.params.join("/"), ...(x.levels ? [`${x.levels.upper}-${x.levels.lower}`] : [])].join(":"),
+        )
+        .join(" ")}
+      data-drawings={p.drawings.map((d) => `${d.tool}@${d.coinId}`).join(" ")}
+      data-tool={p.tool ?? ""}
+      onClick={() => {
+        const { tool } = p;
+        const points = [{ t: "2026-12-01T00:00:00.000Z", price: 80000 }];
+        if (tool) p.onDrawn({ id: `d-${tool}`, coinId: "", tool, points, color: "#3d8bfd", text: null });
+        else p.onSelect(p.drawings[0].id, true);
+      }}
+      onDoubleClick={() => p.onRemoveIndicator(p.indicators[0].id)}
+    />
+  ),
+}));
+
 import App from "./App";
+import { emitLocal } from "./events";
+import { api } from "./api";
+import type { ChartDrawing } from "./bindings/ChartDrawing";
+import type { DrawingTool } from "./bindings/DrawingTool";
+import { INDICATOR_IDS, type ActiveIndicator } from "./lib/indicators";
 import "./i18n";
 import { resetMock } from "./mock/backend";
 
@@ -90,6 +126,111 @@ describe("App (mock backend)", () => {
     expect(aave?.querySelector(".aave-hf")?.textContent).toMatch(/\d,\d\d/);
     await click(document.querySelector("table.positions tbody tr.clickable"));
     expect(document.body.textContent).toContain("Transações");
+  });
+
+  it("charts an asset in USD candles, by interval, with the base currency as an option", async () => {
+    localStorage.clear();
+    await mount();
+    await click(document.querySelector("table.positions tbody tr.clickable"));
+    const label = () => document.querySelector('.chart-wrap [role="img"]')?.getAttribute("aria-label");
+    const option = (text: string) =>
+      Array.from(document.querySelectorAll(".chart-bar button")).find((b) => b.textContent === text);
+    expect(label()).toMatch(/ 1D USD$/);
+    expect(option("Velas")?.getAttribute("aria-checked")).toBe("true");
+    await click(option("4h"));
+    expect(label()).toMatch(/ 4h USD$/);
+    await click(option("BRL"));
+    expect(label()).toMatch(/ 4h BRL$/);
+    localStorage.clear();
+  });
+
+  it("turns chart indicators on, ignores invalid periods and remembers the choice", async () => {
+    localStorage.clear();
+    const root = await mount();
+    const open = () => click(document.querySelector("table.positions tbody tr.clickable"));
+    const drawn = () =>
+      document.querySelector(".chart-wrap [data-indicators]")?.getAttribute("data-indicators");
+    await open();
+    expect(drawn()).toBe("");
+    await click(byText("Médias"));
+    expect(drawn()).toBe("MA:20/50/200");
+    await click(byText("Indicadores"));
+    const list = () => Array.from(document.querySelectorAll(".indicator-list button"));
+    expect(list()).toHaveLength(INDICATOR_IDS.length);
+    await type(document.querySelector('[role="dialog"] input[type="search"]'), "força");
+    expect(list()).toHaveLength(1);
+    await click(list()[0]);
+    const row = (text: string) =>
+      Array.from(document.querySelectorAll(".indicator-row")).find((r) => r.textContent?.includes(text))!;
+    const period = () => row("RSI").querySelector('input[type="number"]');
+    await type(period(), "21");
+    expect(drawn()).toBe("MA:20/50/200 RSI:21:70-30");
+    await type(period(), "0");
+    expect(period()?.getAttribute("aria-invalid")).toBe("true");
+    expect(drawn()).toBe("MA:20/50/200 RSI:21:70-30");
+    await act(async () => root.unmount());
+    await mount();
+    await open();
+    expect(drawn()).toBe("MA:20/50/200 RSI:21:70-30");
+    // Removed from the legend on the chart and from the window.
+    await act(async () => {
+      document
+        .querySelector(".chart-wrap [data-indicators]")
+        ?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    });
+    expect(drawn()).toBe("RSI:21:70-30");
+    await click(byText("Indicadores"));
+    await click(document.querySelector('[aria-label="Remover IFR (RSI)"]'));
+    expect(drawn()).toBe("");
+    localStorage.clear();
+  });
+
+  it("draws on the chart, keeps the drawing for the coin and deletes it", async () => {
+    localStorage.clear();
+    const root = await mount();
+    const open = () => click(document.querySelector("table.positions tbody tr.clickable"));
+    const chart = () => document.querySelector(".chart-wrap [data-drawings]")!;
+    await open();
+    await click(document.querySelector('[aria-label="Retração de Fibonacci"]'));
+    expect(chart().getAttribute("data-tool")).toBe("fib_retracement");
+    expect(document.body.textContent).toContain("Clique onde o movimento começou e onde terminou.");
+    await click(chart());
+    expect(chart().getAttribute("data-tool")).toBe("");
+    expect(chart().getAttribute("data-drawings")).toBe("fib_retracement@bitcoin");
+    await act(async () => root.unmount());
+    await mount();
+    await open();
+    expect(chart().getAttribute("data-drawings")).toBe("fib_retracement@bitcoin");
+    await click(chart());
+    await act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete" })));
+    expect(chart().getAttribute("data-drawings")).toBe("");
+    const press = (key: string, shiftKey = false) =>
+      act(
+        async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key, metaKey: true, shiftKey })),
+      );
+    await press("z");
+    expect(chart().getAttribute("data-drawings")).toBe("fib_retracement@bitcoin");
+    await press("Z", true);
+    expect(chart().getAttribute("data-drawings")).toBe("");
+
+    // Another device draws and turns an indicator on: Urutau Sync brings both to the open chart.
+    const points = [{ t: "2026-12-01T00:00:00Z", price: 1 }];
+    await api.saveDrawing({
+      id: "far",
+      coinId: "bitcoin",
+      tool: "ray",
+      points,
+      color: "#3d8bfd",
+      text: null,
+    });
+    await api.saveChartIndicators({ SAR: { on: true, params: [] } });
+    await act(async () => {
+      emitLocal("urutau-synced", { status: null, run: { applied: 2 } });
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(chart().getAttribute("data-drawings")).toBe("ray@bitcoin");
+    expect(chart().getAttribute("data-indicators")).toContain("SAR");
+    localStorage.clear();
   });
 
   it("shows the leverage plan of the Aave position and saves a new target", async () => {

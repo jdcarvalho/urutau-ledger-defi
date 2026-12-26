@@ -491,3 +491,58 @@ async fn refresh_without_fiat_list_skips_the_fx_request() {
     // Fiat prices still come from the cached FX table.
     assert_eq!(out.quotes[0].prices["brl"], dec!(12.5));
 }
+
+#[tokio::test]
+async fn binance_candles_have_ohlcv_and_page_back() {
+    use portfolio_core::api::CandleInterval;
+    let bn = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v3/klines"))
+        .and(query_param("symbol", "BTCUSDT"))
+        .and(query_param("interval", "1w"))
+        .and(query_param("endTime", "1764892799999"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([[
+            1764288000000_i64,
+            "90000.0",
+            "91000.0",
+            "89000.0",
+            "90500.5",
+            "10.5"
+        ]])))
+        .mount(&bn)
+        .await;
+    let before = chrono::DateTime::from_timestamp_millis(1764892800000);
+    let c = Binance::with_base(bn.uri())
+        .candles_usd("btc", CandleInterval::W1, before)
+        .await
+        .unwrap();
+    assert_eq!(c.len(), 1);
+    assert_eq!((c[0].open, c[0].high), (dec!(90000), dec!(91000)));
+    assert_eq!((c[0].low, c[0].close), (dec!(89000), dec!(90500.5)));
+    assert_eq!(c[0].volume, Some(dec!(10.5)));
+}
+
+#[tokio::test]
+async fn coingecko_candles_are_stamped_with_the_opening_time() {
+    use portfolio_core::api::CandleInterval;
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/coins/bitcoin/ohlc"))
+        .and(query_param("days", "30"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([[
+            1764907200000i64,
+            1.0,
+            4.0,
+            0.5,
+            2.0
+        ]])))
+        .mount(&server)
+        .await;
+    let cg = CoinGecko::with_base(server.uri(), None);
+    let c = cg.candles_usd("bitcoin", CandleInterval::H4).await.unwrap();
+    assert_eq!(c[0].t.timestamp_millis(), 1764892800000);
+    assert_eq!((c[0].high, c[0].low), (dec!(4), dec!(0.5)));
+    assert_eq!(c[0].volume, None);
+    // The free plan has no daily candles.
+    assert!(cg.candles_usd("bitcoin", CandleInterval::D1).await.is_err());
+}

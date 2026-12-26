@@ -175,6 +175,123 @@ pub struct ChartPoint {
     pub p: Decimal,
 }
 
+/// Time covered by each candle of a price chart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub enum CandleInterval {
+    #[serde(rename = "15m")]
+    M15,
+    #[serde(rename = "30m")]
+    M30,
+    #[serde(rename = "1h")]
+    H1,
+    #[serde(rename = "4h")]
+    H4,
+    #[serde(rename = "12h")]
+    H12,
+    #[serde(rename = "1d")]
+    D1,
+    #[serde(rename = "4d")]
+    D4,
+    #[serde(rename = "1w")]
+    W1,
+    #[serde(rename = "1M")]
+    Month,
+}
+
+impl CandleInterval {
+    /// Length of the candle; a month counts as 30 days.
+    pub fn minutes(self) -> i64 {
+        match self {
+            CandleInterval::M15 => 15,
+            CandleInterval::M30 => 30,
+            CandleInterval::H1 => 60,
+            CandleInterval::H4 => 4 * 60,
+            CandleInterval::H12 => 12 * 60,
+            CandleInterval::D1 => 24 * 60,
+            CandleInterval::D4 => 4 * 24 * 60,
+            CandleInterval::W1 => 7 * 24 * 60,
+            CandleInterval::Month => 30 * 24 * 60,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Candle {
+    /// When the candle opens.
+    pub t: DateTime<Utc>,
+    #[ts(type = "string")]
+    pub open: Decimal,
+    #[ts(type = "string")]
+    pub high: Decimal,
+    #[ts(type = "string")]
+    pub low: Decimal,
+    #[ts(type = "string")]
+    pub close: Decimal,
+    /// Traded volume in units of the coin, when the source has it.
+    #[ts(type = "string | null")]
+    pub volume: Option<Decimal>,
+}
+
+/// Candles of a coin, oldest first, with what the source can offer.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CandleSeries {
+    pub candles: Vec<Candle>,
+    /// Interval of the candles: the closest one to the request that the source has.
+    pub interval: CandleInterval,
+    pub intervals: Vec<CandleInterval>,
+    pub currency: String,
+    /// Units of `currency` per USD used in the conversion (1 for USD).
+    #[ts(type = "string")]
+    pub rate: Decimal,
+    /// `binance` or `coingecko`.
+    pub source: String,
+    /// Older candles can be requested.
+    pub has_more: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum DrawingTool {
+    TrendLine,
+    Ray,
+    HorizontalLine,
+    Channel,
+    Rectangle,
+    FibRetracement,
+    FibProjection,
+    Brush,
+    Text,
+}
+
+/// A point of a drawing: a place on the chart, not an amount, hence the float.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DrawingPoint {
+    pub t: DateTime<Utc>,
+    /// In USD, whatever the currency the chart was showing.
+    pub price: f64,
+}
+
+/// Something drawn on a coin's chart. Synced by Urutau Sync; not in the JSON export.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ChartDrawing {
+    pub id: Id,
+    pub coin_id: String,
+    pub tool: DrawingTool,
+    pub points: Vec<DrawingPoint>,
+    /// `#rrggbb`; Fibonacci levels have their own colors.
+    pub color: String,
+    pub text: Option<String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]

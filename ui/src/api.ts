@@ -9,7 +9,9 @@ import type { DatabaseInfo } from "./bindings/DatabaseInfo";
 import type { BackupInfo } from "./bindings/BackupInfo";
 import type { BuySimulation } from "./bindings/BuySimulation";
 import type { CatalogCoin } from "./bindings/CatalogCoin";
-import type { ChartPoint } from "./bindings/ChartPoint";
+import type { CandleInterval } from "./bindings/CandleInterval";
+import type { CandleSeries } from "./bindings/CandleSeries";
+import type { ChartDrawing } from "./bindings/ChartDrawing";
 import type { ClassifyInput } from "./bindings/ClassifyInput";
 import type { CmcChoice } from "./bindings/CmcChoice";
 import type { CmcImportResult } from "./bindings/CmcImportResult";
@@ -76,8 +78,20 @@ export const api = {
   refreshQuotes: (force: boolean) => invoke<RefreshResult>("refresh_quotes", { force }),
   searchCatalog: (query: string) => invoke<CatalogCoin[]>("search_catalog", { query }),
   fetchQuote: (coinId: string, symbol: string) => invoke<boolean>("fetch_quote", { coinId, symbol }),
-  getChart: (coinId: string, symbol: string, days: number) =>
-    invoke<ChartPoint[]>("get_chart", { coinId, symbol, days }),
+  /** Candles for the asset chart; `before` (ISO time) asks for the ones that opened earlier. */
+  getCandles: (
+    coinId: string,
+    symbol: string,
+    interval: CandleInterval,
+    before: string | null,
+    inBase: boolean,
+  ) => invoke<CandleSeries>("get_candles", { coinId, symbol, interval, before, inBase }),
+  getChartIndicators: () => invoke<Record<string, unknown>>("get_chart_indicators"),
+  saveChartIndicators: (changes: Record<string, unknown>) =>
+    invoke<void>("save_chart_indicators", { changes }),
+  listDrawings: (coinId: string) => invoke<ChartDrawing[]>("list_drawings", { coinId }),
+  saveDrawing: (drawing: ChartDrawing) => invoke<void>("save_drawing", { drawing }),
+  deleteDrawing: (id: string) => invoke<void>("delete_drawing", { id }),
 
   // Rebalancing (RF8)
   getRebalance: (walletId: string) => invoke<RebalanceView>("get_rebalance", { walletId }),

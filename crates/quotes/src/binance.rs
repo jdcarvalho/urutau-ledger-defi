@@ -1,8 +1,8 @@
 //! Binance public API (no key): fallback prices for coins with a USDT pair.
 
 use async_trait::async_trait;
-use chrono::{TimeZone, Utc};
-use portfolio_core::api::ChartPoint;
+use chrono::{DateTime, TimeZone, Utc};
+use portfolio_core::api::{Candle, CandleInterval, ChartPoint};
 use portfolio_core::quote::{FxTable, Quote};
 use serde_json::Value;
 
@@ -35,22 +35,38 @@ impl Binance {
 }
 
 impl Binance {
-    /// USD price series from `{SYMBOL}USDT` candles (close prices). Used when CoinGecko is
-    /// rate limited: 7d → hourly, 30d → 4h, longer → daily.
-    pub async fn chart_usd(&self, symbol: &str, days: u32) -> QuoteResult<Vec<ChartPoint>> {
-        let (interval, limit) = match days {
-            0..=7 => ("1h", days.max(1) * 24),
-            8..=90 => ("4h", days * 6),
-            _ => ("1d", days.min(1000)),
-        };
+    /// Intervals offered in the asset chart.
+    pub const INTERVALS: &'static [CandleInterval] = &[
+        CandleInterval::M15,
+        CandleInterval::H1,
+        CandleInterval::H4,
+        CandleInterval::H12,
+        CandleInterval::D1,
+        CandleInterval::W1,
+        CandleInterval::Month,
+    ];
+    /// Candles per request of [`Self::candles_usd`].
+    pub const CANDLES_PAGE: usize = 500;
+
+    async fn klines(
+        &self,
+        symbol: &str,
+        interval: &str,
+        limit: u32,
+        before: Option<DateTime<Utc>>,
+    ) -> QuoteResult<Vec<Candle>> {
+        let mut query = vec![
+            ("symbol", format!("{}USDT", symbol.to_uppercase())),
+            ("interval", interval.to_string()),
+            ("limit", limit.to_string()),
+        ];
+        if let Some(t) = before {
+            query.push(("endTime", (t.timestamp_millis() - 1).to_string()));
+        }
         let resp = check(
             self.client
                 .get(format!("{}/api/v3/klines", self.base))
-                .query(&[
-                    ("symbol", format!("{}USDT", symbol.to_uppercase())),
-                    ("interval", interval.to_string()),
-                    ("limit", limit.to_string()),
-                ])
+                .query(&query)
                 .send()
                 .await,
         )
@@ -63,12 +79,53 @@ impl Binance {
             .into_iter()
             .flatten()
             .filter_map(|k| {
-                let ms = k.get(0)?.as_i64()?;
-                Some(ChartPoint {
-                    t: Utc.timestamp_millis_opt(ms).single()?,
-                    p: dec(k.get(4)?)?,
+                Some(Candle {
+                    t: Utc.timestamp_millis_opt(k.get(0)?.as_i64()?).single()?,
+                    open: dec(k.get(1)?)?,
+                    high: dec(k.get(2)?)?,
+                    low: dec(k.get(3)?)?,
+                    close: dec(k.get(4)?)?,
+                    volume: k.get(5).and_then(dec),
                 })
             })
+            .collect())
+    }
+
+    /// The latest `{SYMBOL}USDT` candles, or the ones that opened before `before`.
+    pub async fn candles_usd(
+        &self,
+        symbol: &str,
+        interval: CandleInterval,
+        before: Option<DateTime<Utc>>,
+    ) -> QuoteResult<Vec<Candle>> {
+        let name = match interval {
+            CandleInterval::M15 => "15m",
+            CandleInterval::M30 => "30m",
+            CandleInterval::H1 => "1h",
+            CandleInterval::H4 => "4h",
+            CandleInterval::H12 => "12h",
+            CandleInterval::D1 => "1d",
+            CandleInterval::W1 => "1w",
+            CandleInterval::Month => "1M",
+            CandleInterval::D4 => return Err(QuoteError::NotSupported),
+        };
+        self.klines(symbol, name, Self::CANDLES_PAGE as u32, before)
+            .await
+    }
+
+    /// USD price series from `{SYMBOL}USDT` candles (close prices):
+    /// 7d → hourly, 90d → 4h, longer → daily.
+    pub async fn chart_usd(&self, symbol: &str, days: u32) -> QuoteResult<Vec<ChartPoint>> {
+        let (interval, limit) = match days {
+            0..=7 => ("1h", days.max(1) * 24),
+            8..=90 => ("4h", days * 6),
+            _ => ("1d", days.min(1000)),
+        };
+        Ok(self
+            .klines(symbol, interval, limit, None)
+            .await?
+            .into_iter()
+            .map(|c| ChartPoint { t: c.t, p: c.close })
             .collect())
     }
 }

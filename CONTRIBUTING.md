@@ -35,7 +35,7 @@ crates/quotes  quotes: CoinGecko, CoinMarketCap, Binance fallback, cache and bac
 crates/defi    Aave V3: GraphQL API (AaveKit), on-chain RPC fallback and ENS
 crates/io      JSON export and import, JSON Schema and backups
 src-tauri      desktop app: commands, tray, menu, scheduler, lock and key vault
-ui             interface: React, TypeScript, Vite, TanStack Table, ECharts and i18next
+ui             interface: React, TypeScript, Vite, TanStack Table, ECharts, KLineChart and i18next
 schema         JSON Schema of the backup file (portfolio.schema.json)
 site           website published on GitHub Pages (generated: see below)
 site-src       website sources: landing template, FAQ, guides, English and Portuguese side by side

@@ -19,7 +19,7 @@ use portfolio_core::quote::{well_known_coin_id, FxTable, Quote};
 use portfolio_core::rebalance::{cash_status, suggest, Holding, RebalanceAction};
 use portfolio_core::settings::Settings;
 use portfolio_core::CoreError;
-use portfolio_quotes::CoinRef;
+use portfolio_quotes::{same_price, CoinRef, QuoteError};
 use portfolio_store::Store;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
@@ -750,24 +750,18 @@ pub async fn history_usd(
     Some(p)
 }
 
+/// The coin's current quote in USD.
+fn quote_usd(store: &Store, coin_id: &str) -> Option<Decimal> {
+    let quotes = store.quotes().ok()?;
+    quotes.get(coin_id)?.prices.get("usd").copied()
+}
+
 /// Downloads a daily USD series for a coin and stores one price per past day.
 async fn prefetch_history(ctx: &Ctx, coin_id: &str, symbol: Option<&str>) {
     let mut points = vec![];
     if let Some(sym) = symbol.filter(|s| !s.is_empty()) {
         if let Ok(p) = portfolio_quotes::Binance::new().chart_usd(sym, 1000).await {
-            // A symbol can belong to another coin on Binance: compare with the current quote.
-            let current = ctx
-                .store()
-                .quotes()
-                .ok()
-                .and_then(|q| q.get(coin_id).and_then(|q| q.prices.get("usd").copied()));
-            let plausible = match (current, p.last()) {
-                (Some(c), Some(last)) if !c.is_zero() => {
-                    ((last.p - c) / c).abs() < Decimal::new(15, 2)
-                }
-                _ => true,
-            };
-            if plausible {
+            if same_price(quote_usd(&ctx.store(), coin_id), p.last().map(|p| p.p)) {
                 points = p;
             }
         }
@@ -1981,79 +1975,80 @@ pub fn compact_money(v: Decimal, currency: &str, lang: &str) -> String {
 #[cfg(test)]
 mod tests;
 
-/// How long a chart is reused before asking the provider again.
-fn chart_ttl(days: u32) -> std::time::Duration {
-    std::time::Duration::from_secs(match days {
-        0..=7 => 5 * 60,
-        8..=90 => 30 * 60,
-        _ => 2 * 60 * 60,
-    })
-}
-
-/// Price chart in the base currency. Order: fresh cache → CoinGecko (main provider, then the
-/// history client) → Binance candles converted with the cached FX → last cached series.
-pub async fn chart(
+/// Candles for the asset chart, in USD or converted to the base currency with today's FX.
+/// `before` asks for older ones and only applies to a series that `has_more`.
+pub async fn candles(
     ctx: &Ctx,
     coin_id: &str,
     symbol: Option<&str>,
-    days: u32,
-) -> CmdResult<Vec<ChartPoint>> {
-    let base = ctx.store().settings()?.base_currency;
-    let key = (coin_id.to_string(), base.clone(), days);
-    let cached = ctx.charts.lock().unwrap().get(&key).cloned();
-    if let Some((at, pts)) = &cached {
-        if at.elapsed() < chart_ttl(days) && pts.len() > 1 {
-            return Ok(pts.clone());
+    interval: CandleInterval,
+    before: Option<DateTime<Utc>>,
+    in_base: bool,
+) -> CmdResult<CandleSeries> {
+    let result = match (before, symbol) {
+        (Some(t), Some(sym)) => ctx.candles.older(coin_id, sym, interval, t).await,
+        (Some(_), None) => Err(QuoteError::NotSupported),
+        (None, _) => {
+            let quote = quote_usd(&ctx.store(), coin_id);
+            ctx.candles.latest(coin_id, symbol, interval, quote).await
         }
-    }
-    let save = |pts: &Vec<ChartPoint>| {
-        ctx.charts
-            .lock()
-            .unwrap()
-            .insert(key.clone(), (std::time::Instant::now(), pts.clone()));
     };
-
-    // Binance first (public, no monthly quota), converted with the cached FX.
-    if let Some(sym) = symbol.filter(|s| !s.is_empty()) {
+    let mut series = result.map_err(|e| match e {
+        QuoteError::RateLimited { .. } | QuoteError::NoPrice => {
+            CmdError::new("chart.unavailable", e.to_string())
+        }
+        e => e.into(),
+    })?;
+    if in_base {
+        let base = ctx.store().settings()?.base_currency;
         let fx = ctx.store().fx().unwrap_or_default();
+        // Without FX the series stays in USD, and says so.
         if let Some(rate) = fx.rate("USD", &base) {
-            if let Ok(pts) = portfolio_quotes::Binance::new().chart_usd(sym, days).await {
-                if pts.len() > 1 {
-                    let pts: Vec<ChartPoint> = pts
-                        .into_iter()
-                        .map(|c| ChartPoint {
-                            t: c.t,
-                            p: c.p * rate,
-                        })
-                        .collect();
-                    save(&pts);
-                    return Ok(pts);
-                }
+            for c in &mut series.candles {
+                c.open *= rate;
+                c.high *= rate;
+                c.low *= rate;
+                c.close *= rate;
             }
+            series.currency = base;
+            series.rate = rate;
         }
     }
-    let mut first_err: Option<CmdError> = None;
-    let quotes = ctx.quotes();
-    let mut providers: Vec<&dyn portfolio_quotes::QuoteProvider> = vec![quotes.provider()];
-    if quotes.provider().id() != ctx.history.provider().id() {
-        providers.push(ctx.history.provider());
+    Ok(series)
+}
+
+/// Saves a drawing of an asset chart (new or changed).
+/// The indicators changed in the chart's window, by name; the UI knows what each one takes.
+pub fn save_chart_indicators(
+    store: &Store,
+    changes: &std::collections::BTreeMap<String, serde_json::Value>,
+) -> CmdResult<()> {
+    let valid = changes.iter().all(|(id, v)| {
+        (1..=16).contains(&id.len())
+            && id.chars().all(|c| c.is_ascii_alphanumeric())
+            && v.is_object()
+            && v.to_string().len() <= 500
+    });
+    if !valid {
+        return Err(CmdError::new(
+            "chart.invalid_indicator",
+            "invalid indicator",
+        ));
     }
-    for p in providers {
-        match p.chart(coin_id, &base, days).await {
-            Ok(pts) if pts.len() > 1 => {
-                save(&pts);
-                return Ok(pts);
-            }
-            Ok(_) => {}
-            Err(e) => {
-                if first_err.is_none() && !matches!(e, portfolio_quotes::QuoteError::NotSupported) {
-                    first_err = Some(e.into());
-                }
-            }
-        }
+    Ok(store.save_chart_indicators(changes)?)
+}
+
+pub fn save_drawing(store: &Store, d: &ChartDrawing) -> CmdResult<()> {
+    let color = d.color.strip_prefix('#').unwrap_or_default();
+    let valid = !d.id.is_empty()
+        && !d.coin_id.is_empty()
+        && (1..=5000).contains(&d.points.len())
+        && d.points.iter().all(|p| p.price.is_finite())
+        && color.len() == 6
+        && color.chars().all(|c| c.is_ascii_hexdigit())
+        && d.text.as_ref().is_none_or(|t| t.chars().count() <= 200);
+    if !valid {
+        return Err(CmdError::new("chart.invalid_drawing", "invalid drawing"));
     }
-    if let Some((_, pts)) = cached.filter(|(_, p)| p.len() > 1) {
-        return Ok(pts);
-    }
-    Err(first_err.unwrap_or_else(|| CmdError::new("chart.unavailable", "chart unavailable")))
+    Ok(store.upsert_drawing(d)?)
 }

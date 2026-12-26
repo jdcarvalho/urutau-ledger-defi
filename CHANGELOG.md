@@ -6,6 +6,36 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Added
+- **Candlestick chart** in the asset detail, drawn with
+  [KLineChart](https://github.com/klinecharts/KLineChart) (Apache 2.0): 15m, 1h, 4h, 12h, 1D, 1W
+  and 1M candles with open, high, low, close, volume and change under the cursor. Dragging loads
+  older candles, scrolling zooms, and it can be switched to a line. Prices are in USD by default, with
+  the base currency as an option (converted at today's rate). Coins without a USDT pair on Binance
+  use CoinGecko, which has 30m, 4h and 4D candles for up to a year and no volume.
+  Downloaded candles are kept for the session, only the latest ones are refreshed (every 1 to 5
+  minutes on Binance, less often on CoinGecko), and a source that hits its rate limit is left alone
+  until it allows requests again.
+- **Chart indicators**: moving averages (MA and EMA), Bollinger Bands and parabolic SAR over the
+  candles; volume, MACD, RSI, KDJ and OBV in panes below. RSI marks its overbought
+  and oversold levels (70 and 30, adjustable). Periods are adjustable and the choices are
+  remembered. Volume and averages are one click away. A window with search has them all,
+  among them ATR, DMI/ADX, CCI, Williams %R, ROC and TRIX, and shows the ones on the chart, to
+  adjust or remove; the ✕ beside each name on the chart also removes it.
+- **Chart drawings**: trend line, ray, horizontal line, channel, rectangle, **Fibonacci
+  retracement and projection**, brush and text. They can be moved, recolored, hidden and deleted,
+  with undo and redo (⌘Z and ⇧⌘Z, or Ctrl+Z and Ctrl+Y),
+  stick to the candle's prices with the magnet, and follow the coin across intervals and
+  currencies. They are saved in the local database, not in the JSON export.
+- The asset chart opens in **full screen**.
+- **Urutau Sync (preview)**: chart drawings and indicators travel between computers too, each
+  drawing and each indicator on its own. Large amounts go in several batches, and what a newer
+  version sends waits for the update instead of stopping the sync.
+
+### Fixed
+- The asset chart no longer shows another coin that uses the same symbol on Binance: the last price
+  must match the coin's quote.
+
 ### Changed
 - **Urutau Sync (preview)**: Preferences and the recovery key step now say plainly that encryption
   is what protects the data, that the key is created on the user's computer and never sent, and

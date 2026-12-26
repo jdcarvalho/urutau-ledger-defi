@@ -1,24 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
-import type { ChartPoint } from "../bindings/ChartPoint";
 import type { PositionRow } from "../bindings/PositionRow";
 import type { PositionStats } from "../bindings/PositionStats";
 import type { Transaction } from "../bindings/Transaction";
 import type { TxType } from "../bindings/TxType";
+import { AssetChart } from "../components/AssetChart";
 import { AssetLogo } from "../components/AssetLogo";
 import { Change, Signed } from "../components/Change";
-import { EChart, cssVar, type EChartsOption } from "../components/EChart";
 import { errorText } from "../errors";
 import { confirmAction } from "../files";
 import * as D from "../lib/decimal";
 import { useApp, useFmt, type Route } from "../store";
-
-const RANGES = [
-  { days: 7, key: "asset.range7d" },
-  { days: 30, key: "asset.range30d" },
-  { days: 365, key: "asset.range1y" },
-];
 
 export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }> }) {
   const { t } = useTranslation();
@@ -27,13 +20,7 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
   const [row, setRow] = useState<PositionRow | null>(null);
   const [positions, setPositions] = useState<Record<string, PositionStats>>({});
   const [txs, setTxs] = useState<Transaction[]>([]);
-  const [days, setDays] = useState(30);
   const [txYear, setTxYear] = useState<number | null>(null);
-  const [chart, setChart] = useState<ChartPoint[] | null>(null);
-  const [chartDays, setChartDays] = useState(30);
-  const [chartLoading, setChartLoading] = useState(true);
-  const [chartError, setChartError] = useState<string | null>(null);
-  const [chartRetry, setChartRetry] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -50,60 +37,11 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
     };
   }, [route, version, toast]);
 
-  useEffect(() => {
-    if (!route.coinId) return;
-    let alive = true;
-    // Keeps the previous series on screen while the new period loads.
-    setChartLoading(true);
-    setChartError(null);
-    api
-      .getChart(route.coinId, route.symbol, days)
-      .then((c) => {
-        if (!alive) return;
-        setChart(c);
-        setChartDays(days);
-      })
-      .catch((e) => {
-        if (!alive) return;
-        setChartError(errorText(e));
-        setChart(null);
-      })
-      .finally(() => alive && setChartLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, [route.coinId, route.symbol, days, chartRetry]);
-
   const assets = state?.assets ?? [];
   const walletOf = (assetId: string) => {
     const a = assets.find((x) => x.id === assetId);
     return state?.wallets.find((w) => w.id === a?.walletId);
   };
-
-  const option: EChartsOption = useMemo(() => {
-    const up = chart && chart.length > 1 && Number(chart[chart.length - 1].p) >= Number(chart[0].p);
-    const color = up ? cssVar("--up") || "#16c784" : cssVar("--down") || "#ea3943";
-    return {
-      grid: { left: 8, right: 8, top: 8, bottom: 24, containLabel: true },
-      tooltip: { trigger: "axis", valueFormatter: (v: number) => f.price(String(v)) },
-      xAxis: { type: "time", axisLine: { show: false }, splitLine: { show: false } },
-      yAxis: {
-        type: "value",
-        scale: true,
-        splitLine: { lineStyle: { color: cssVar("--border") || "#ddd" } },
-        axisLabel: { show: !f.privacy },
-      },
-      series: [
-        {
-          type: "line",
-          showSymbol: false,
-          data: (chart ?? []).map((p) => [p.t, Number(p.p)]),
-          lineStyle: { color, width: 1.5 },
-          areaStyle: { color, opacity: 0.08 },
-        },
-      ],
-    };
-  }, [chart, f]);
 
   // P&L of each transaction in the base currency: buys against the current price (open),
   // sells against the average cost at the time of the sale (realized).
@@ -190,37 +128,7 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
         </button>
       </header>
 
-      {route.coinId && (
-        <section className="card">
-          <div className="seg" role="radiogroup" aria-label="range">
-            {RANGES.map((r) => (
-              <button
-                key={r.days}
-                role="radio"
-                aria-checked={days === r.days}
-                className={days === r.days ? "on" : ""}
-                onClick={() => setDays(r.days)}
-              >
-                {t(r.key)}
-              </button>
-            ))}
-          </div>
-          {chart && chart.length > 1 ? (
-            <div className={chartLoading ? "chart-wrap loading" : "chart-wrap"} aria-busy={chartLoading}>
-              <EChart option={option} height={240} ariaLabel={`${route.symbol} ${chartDays}d`} />
-            </div>
-          ) : chartLoading ? (
-            <p className="muted pad">{t("common.loading")}</p>
-          ) : (
-            <p className="muted pad">
-              {chartError ?? t("asset.noChart")}{" "}
-              <button className="link" onClick={() => setChartRetry((n) => n + 1)}>
-                {t("asset.retryChart")}
-              </button>
-            </p>
-          )}
-        </section>
-      )}
+      {route.coinId && <AssetChart key={route.coinId} coinId={route.coinId} symbol={route.symbol} />}
 
       {row && (
         <section className="card summary">

@@ -9,21 +9,23 @@
 //!   it has (last writer wins, deletions included) and writes it through the normal upserts.
 //!
 //! Synced: wallets, assets, transactions, rebalance state, Aave accounts, borrow rounds, manual
-//! adjustments and what the user decided about each Aave event (classification, notes, wallets).
+//! adjustments, what the user decided about each Aave event (classification, notes, wallets),
+//! chart drawings and chart indicators (the only settings that travel).
 //! Events read from Aave don't travel: each device reads them and, since their ids are the same
 //! everywhere, the classification finds its event. Transactions derived from an event
 //! (`defiEventId`) stay out too: each device derives them again ([`ApplyReport::defi_accounts`]).
 
 use std::collections::BTreeSet;
 
+use portfolio_core::api::ChartDrawing;
 use portfolio_core::defi::{BorrowRound, DefiAccount, DefiEvent};
 use portfolio_core::model::{Asset, Transaction, Wallet};
 use portfolio_sync::merge::{winners, VersionIndex};
-use portfolio_sync::{Clock, Entity, Hlc, Op};
+use portfolio_sync::{Clock, Entity, Hlc, Op, UnknownOp};
 use rusqlite::{params, OptionalExtension};
 use serde::{de::DeserializeOwned, Serialize};
 
-use crate::{Store, StoreError, StoreResult};
+use crate::{Store, StoreError, StoreResult, CHART_INDICATOR};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE sync_control (
@@ -214,6 +216,43 @@ WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND NOT NEW.tx_hash
 BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'defi_classification' AND id = NEW.id; END;
 "#;
 
+/// v9: the charts. Drawings travel one by one; of the settings, only the chart indicators, one
+/// record each. Drawings made before this version are queued where sync is already on.
+pub(crate) const MIGRATION_CHARTS: &str = r#"
+CREATE TRIGGER sync_chart_drawings_ins AFTER INSERT ON chart_drawings
+WHEN (SELECT enabled AND NOT applying FROM sync_control)
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('chart_drawing', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+CREATE TRIGGER sync_chart_drawings_upd AFTER UPDATE ON chart_drawings
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND OLD.data IS NOT NEW.data
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('chart_drawing', NEW.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.data); END;
+CREATE TRIGGER sync_chart_drawings_del AFTER DELETE ON chart_drawings
+WHEN (SELECT enabled AND NOT applying FROM sync_control)
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('chart_drawing', OLD.id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NULL); END;
+CREATE TRIGGER sync_off_chart_drawings_ins AFTER INSERT ON chart_drawings
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'chart_drawing' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_chart_drawings_upd AFTER UPDATE ON chart_drawings
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND OLD.data IS NOT NEW.data
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'chart_drawing' AND id = NEW.id; END;
+CREATE TRIGGER sync_off_chart_drawings_del AFTER DELETE ON chart_drawings
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control)
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'chart_drawing' AND id = OLD.id; END;
+CREATE TRIGGER sync_chart_settings_ins AFTER INSERT ON settings
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND NEW.key GLOB 'chart.indicator.*'
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('setting', NEW.key, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.value); END;
+CREATE TRIGGER sync_chart_settings_upd AFTER UPDATE ON settings
+WHEN (SELECT enabled AND NOT applying FROM sync_control) AND NEW.key GLOB 'chart.indicator.*' AND OLD.value IS NOT NEW.value
+BEGIN INSERT INTO sync_outbox (entity, id, ms, data) VALUES ('setting', NEW.key, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), NEW.value); END;
+CREATE TRIGGER sync_off_chart_settings_ins AFTER INSERT ON settings
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND NEW.key GLOB 'chart.indicator.*'
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'setting' AND id = NEW.key; END;
+CREATE TRIGGER sync_off_chart_settings_upd AFTER UPDATE ON settings
+WHEN (SELECT NOT enabled AND NOT applying FROM sync_control) AND NEW.key GLOB 'chart.indicator.*' AND OLD.value IS NOT NEW.value
+BEGIN UPDATE sync_versions SET hlc = '0000000000000000-000000-~' WHERE entity = 'setting' AND id = NEW.key; END;
+INSERT INTO sync_outbox (entity, id, ms, data) SELECT 'chart_drawing', id, CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER), data FROM chart_drawings
+    WHERE (SELECT enabled FROM sync_control) ORDER BY rowid;
+"#;
+
 /// Seeds the outbox with every synced row that exists when sync is turned on.
 const SEED: &str = r#"
 INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'wallet', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'wallet' AND v.id = wallets.id) FROM wallets ORDER BY ord, rowid;
@@ -241,6 +280,10 @@ INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, N
     WHERE v.entity = 'borrow_round' AND NOT EXISTS (SELECT 1 FROM borrow_rounds r WHERE r.id = v.id);
 INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, NULL, NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v
     WHERE v.entity = 'defi_event' AND NOT EXISTS (SELECT 1 FROM defi_events r WHERE r.id = v.id AND r.tx_hash LIKE 'adjustment:%');
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'chart_drawing', id, ?1, data, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'chart_drawing' AND v.id = chart_drawings.id) FROM chart_drawings ORDER BY rowid;
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT 'setting', key, ?1, value, (SELECT NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v WHERE v.entity = 'setting' AND v.id = settings.key) FROM settings WHERE key GLOB 'chart.indicator.*';
+INSERT INTO sync_outbox (entity, id, ms, data, hlc) SELECT v.entity, v.id, ?1, NULL, NULLIF(v.hlc, '0000000000000000-000000-~') FROM sync_versions v
+    WHERE v.entity = 'chart_drawing' AND NOT EXISTS (SELECT 1 FROM chart_drawings r WHERE r.id = v.id);
 "#;
 
 /// What travels of an event read from Aave: the user's decisions, plus the account to tell a
@@ -313,7 +356,8 @@ fn entity_name(e: Entity) -> StoreResult<&'static str> {
         Entity::BorrowRound => "borrow_round",
         Entity::DefiEvent => "defi_event",
         Entity::DefiClassification => "defi_classification",
-        other => return Err(StoreError::Sync(format!("{other:?} is not synced yet"))),
+        Entity::Setting => "setting",
+        Entity::ChartDrawing => "chart_drawing",
     })
 }
 
@@ -615,7 +659,18 @@ impl Store {
                 }
                 self.upsert_defi_event(&from_value::<DefiEvent>(&event)?)
             }
-            (other, _) => Err(StoreError::Sync(format!("{other:?} is not synced yet"))),
+            // A classification is only ever changed, never deleted.
+            (Entity::DefiClassification, None) => {
+                Err(StoreError::Sync("a classification can't be deleted".into()))
+            }
+            (Entity::ChartDrawing, Some(d)) => self.upsert_drawing(&from_value::<ChartDrawing>(d)?),
+            (Entity::ChartDrawing, None) => self.delete_drawing(id),
+            (Entity::Setting, Some(d)) => self.set_kv(id, d),
+            (Entity::Setting, None) => {
+                self.conn
+                    .execute("DELETE FROM settings WHERE key = ?1", [id])?;
+                Ok(())
+            }
         }
     }
 
@@ -636,7 +691,8 @@ impl Store {
         let mut accounts = BTreeSet::new();
         let mut all = self.take_pending()?;
         for op in ops {
-            if entity_name(op.entity).is_ok() {
+            // Any other setting belongs to its device.
+            if op.entity != Entity::Setting || op.id.starts_with(CHART_INDICATOR) {
                 all.push(op);
             } else {
                 report.skipped += 1;
@@ -704,16 +760,35 @@ impl Store {
         Ok(Outcome::Applied)
     }
 
+    /// Keeps ops of kinds this version doesn't know: the reading position moves past them, and
+    /// after an update that knows them they apply like any other that was waiting.
+    pub fn keep_unknown(&self, ops: &[UnknownOp]) -> StoreResult<()> {
+        for op in ops {
+            self.park_as(&op.entity, &op.id, &op.hlc, op.data.as_ref())?;
+        }
+        Ok(())
+    }
+
     fn park(&self, op: &Op) -> StoreResult<()> {
+        self.park_as(entity_name(op.entity)?, &op.id, &op.hlc, op.data.as_ref())
+    }
+
+    fn park_as(
+        &self,
+        entity: &str,
+        id: &str,
+        hlc: &Hlc,
+        data: Option<&serde_json::Value>,
+    ) -> StoreResult<()> {
         self.conn.execute(
             "INSERT INTO sync_pending (entity, id, hlc, data) VALUES (?1, ?2, ?3, ?4)
              ON CONFLICT(entity, id) DO UPDATE SET hlc = excluded.hlc, data = excluded.data
              WHERE excluded.hlc > sync_pending.hlc",
             params![
-                entity_name(op.entity)?,
-                op.id,
-                op.hlc.to_string(),
-                op.data.as_ref().map(serde_json::to_string).transpose()?
+                entity,
+                id,
+                hlc.to_string(),
+                data.map(serde_json::to_string).transpose()?
             ],
         )?;
         Ok(())
@@ -734,8 +809,19 @@ impl Store {
             })?
             .collect::<Result<Vec<_>, _>>()?;
         drop(st);
-        self.conn.execute("DELETE FROM sync_pending", [])?;
-        rows.into_iter()
+        // Kinds this version doesn't know stay there until an update does.
+        let mut known = vec![];
+        for row in rows {
+            if parse_entity(&row.0).is_ok() {
+                self.conn.execute(
+                    "DELETE FROM sync_pending WHERE entity = ?1 AND id = ?2",
+                    [&row.0, &row.1],
+                )?;
+                known.push(row);
+            }
+        }
+        known
+            .into_iter()
             .map(|(e, id, hlc, data)| {
                 Ok(Op {
                     entity: parse_entity(&e)?,
@@ -1081,11 +1167,11 @@ mod tests {
         assert!(!raw.contains("Ledger") && !raw.contains("bitcoin"));
 
         let mut cursor = Cursor::new();
-        let r = b.apply_remote(pc.pull(&mut cursor).unwrap()).unwrap();
+        let r = b.apply_remote(pc.pull(&mut cursor).unwrap().ops).unwrap();
         assert_eq!(r.applied, 3);
         assert_eq!(b.wallets().unwrap(), a.wallets().unwrap());
         assert_eq!(b.transactions().unwrap(), a.transactions().unwrap());
-        assert!(pc.pull(&mut cursor).unwrap().is_empty());
+        assert!(pc.pull(&mut cursor).unwrap().ops.is_empty());
     }
 
     mod defi {
@@ -1308,6 +1394,72 @@ mod tests {
         let rep = send(&mut b, &mut cb, &mut a);
         assert_eq!(rep.dropped, 1);
         assert!(rep.defi_accounts.is_empty());
+    }
+
+    fn drawing(id: &str, price: f64) -> ChartDrawing {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "coinId": "bitcoin", "tool": "fib_retracement", "color": "#3d8bfd", "text": null,
+            "points": [{"t": "2026-12-01T00:00:00Z", "price": price}, {"t": "2026-12-05T00:00:00Z", "price": 1.5}],
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn drawings_and_indicators_reach_the_other_device() {
+        let (mut a, mut b) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
+        let (mut ca, mut cb) = (
+            Clock::new("a", None).unwrap(),
+            Clock::new("b", None).unwrap(),
+        );
+        let on = |on: bool| serde_json::json!({"on": on, "params": [14, 70, 30]});
+        // Made before sync was on; other settings stay on their device.
+        a.upsert_drawing(&drawing("d1", 80000.123)).unwrap();
+        a.save_chart_indicators(&[("RSI".to_string(), on(true))].into())
+            .unwrap();
+        a.set_kv("fx", &serde_json::json!({"BRL": 5})).unwrap();
+        a.enable_sync().unwrap();
+        b.enable_sync().unwrap();
+        send(&mut a, &mut ca, &mut b);
+        assert_eq!(
+            b.drawings("bitcoin").unwrap(),
+            vec![drawing("d1", 80000.123)]
+        );
+        assert_eq!(b.chart_indicators().unwrap()["RSI"], on(true));
+        assert!(b.get_kv::<serde_json::Value>("fx").unwrap().is_none());
+        assert_eq!(b.outbox_len().unwrap(), 0);
+
+        // Each indicator is its own record: a change on each side keeps both.
+        b.save_chart_indicators(&[("MACD".to_string(), on(true))].into())
+            .unwrap();
+        a.save_chart_indicators(&[("RSI".to_string(), on(false))].into())
+            .unwrap();
+        b.upsert_drawing(&drawing("d2", 1.0)).unwrap();
+        a.delete_drawing("d1").unwrap();
+        send(&mut a, &mut ca, &mut b);
+        send(&mut b, &mut cb, &mut a);
+        for s in [&a, &b] {
+            assert_eq!(s.drawings("bitcoin").unwrap(), vec![drawing("d2", 1.0)]);
+            let i = s.chart_indicators().unwrap();
+            assert_eq!((&i["RSI"], &i["MACD"]), (&on(false), &on(true)));
+        }
+    }
+
+    #[test]
+    fn a_kind_from_a_newer_app_waits_for_the_update() {
+        let mut s = Store::in_memory().unwrap();
+        let mut clock = Clock::new("z", None).unwrap();
+        let op = |entity: &str, clock: &mut Clock| UnknownOp {
+            entity: entity.into(),
+            id: "d1".into(),
+            hlc: clock.tick(1),
+            data: Some(serde_json::to_value(drawing("d1", 2.0)).unwrap()),
+        };
+        // As if drawings had been unknown when it arrived, and holograms still are.
+        s.keep_unknown(&[op("chart_drawing", &mut clock), op("hologram", &mut clock)])
+            .unwrap();
+        assert_eq!(s.apply_remote(vec![]).unwrap().applied, 1);
+        assert_eq!(s.drawings("bitcoin").unwrap().len(), 1);
+        assert_eq!(s.pending_len().unwrap(), 1);
     }
 
     #[test]

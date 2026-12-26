@@ -88,7 +88,9 @@ new average cost. Record, snooze or dismiss it with one click.
 - A catalog of thousands of coins with logos, searchable offline.
 - Summary with total balance, 24h change, P&L and balance in other units (USD, BTC, ETH).
 - Positions table with 1h, 24h and 7d change and an allocation chart.
-- Asset detail with 7-day, 30-day and 1-year charts.
+- Asset detail with a candlestick or line chart (15 minutes to 1 month per candle), with open, high,
+  low, close and volume, plus indicators (moving averages, Bollinger, MACD, RSI and others)
+  and drawings saved per coin (trend lines, channels, Fibonacci retracement and projection).
 
 **Aave V3**
 - Read-only positions by address or ENS, across 11 networks, with incremental history.

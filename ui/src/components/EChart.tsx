@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
-import { PieChart, LineChart } from "echarts/charts";
-import { GridComponent, TooltipComponent } from "echarts/components";
+import { PieChart } from "echarts/charts";
+import { TooltipComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 
-echarts.use([PieChart, LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([PieChart, TooltipComponent, CanvasRenderer]);
 
 export type EChartsOption = echarts.EChartsCoreOption;
 
-/** Thin ECharts wrapper (tree-shaken: pie + line only). */
+/** Thin ECharts wrapper (tree-shaken: pie only). */
 export function EChart({
   option,
   height,

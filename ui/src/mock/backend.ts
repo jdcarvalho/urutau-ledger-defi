@@ -15,7 +15,10 @@ import type { CmcPreview } from "../bindings/CmcPreview";
 import type { BuySimulation } from "../bindings/BuySimulation";
 import type { CapitalReport } from "../bindings/CapitalReport";
 import type { CashStatus } from "../bindings/CashStatus";
-import type { ChartPoint } from "../bindings/ChartPoint";
+import type { Candle } from "../bindings/Candle";
+import type { CandleInterval } from "../bindings/CandleInterval";
+import type { CandleSeries } from "../bindings/CandleSeries";
+import type { ChartDrawing } from "../bindings/ChartDrawing";
 import type { ClassifyInput } from "../bindings/ClassifyInput";
 import type { DefiAccount } from "../bindings/DefiAccount";
 import type { DefiAccountInput } from "../bindings/DefiAccountInput";
@@ -56,7 +59,12 @@ const dbInfo: DatabaseInfo = { path: MOCK_DB, defaultPath: MOCK_DB, isDefault: t
 let db: MockDb = seed();
 
 /** Resets the mock database (tests). */
+let drawings: ChartDrawing[] = [];
+let indicators: Record<string, unknown> = {};
+
 export function resetMock(): void {
+  drawings = [];
+  indicators = {};
   db = seed();
   urutauSync = syncOff();
 }
@@ -580,18 +588,60 @@ function defiView(id: string): DefiPositionView {
   };
 }
 
-function seriesFor(coinId: string, days: number): ChartPoint[] {
-  const q = db.quotes[coinId];
-  const base = Number(q?.prices[db.settings.baseCurrency.toLowerCase()] ?? "100");
-  const n = Math.min(365, days * (days <= 7 ? 24 : 1));
-  const step = (days * 86_400_000) / n;
-  const pts: ChartPoint[] = [];
-  let v = base * 0.85;
-  for (let i = 0; i <= n; i++) {
-    v = v * (1 + Math.sin(i * 0.3 + coinId.length) * 0.01) + (base - v) * 0.03;
-    pts.push({ t: new Date(Date.now() - (n - i) * step).toISOString(), p: v.toFixed(2) });
+const CANDLE_MS: Partial<Record<CandleInterval, number>> = {
+  "15m": 900_000,
+  "1h": 3_600_000,
+  "4h": 14_400_000,
+  "12h": 43_200_000,
+  "1d": 86_400_000,
+  "1w": 604_800_000,
+  "1M": 2_592_000_000,
+};
+
+function candlesFor(
+  coinId: string,
+  interval: CandleInterval,
+  before: string | null,
+  inBase: boolean,
+): CandleSeries {
+  const currency = inBase ? db.settings.baseCurrency : "USD";
+  const price = Number(db.quotes[coinId]?.prices[currency.toLowerCase()] ?? "100");
+  const step = CANDLE_MS[interval] ?? 86_400_000;
+  // Months since 1970, or steps of the interval.
+  const monthly = interval === "1M";
+  const index = (ms: number) => {
+    const d = new Date(ms);
+    return monthly ? (d.getUTCFullYear() - 1970) * 12 + d.getUTCMonth() : Math.floor(ms / step);
+  };
+  const end = index(before ? new Date(before).getTime() - 1 : Date.now());
+  const now = index(Date.now());
+  // A function of time, so the pages line up; it ends at the current price.
+  const wave = (i: number) =>
+    Math.sin(i * 0.21) * 0.05 + Math.sin(i * 0.037) * 0.12 + Math.sin(i * 1.7) * 0.01;
+  const at = (i: number) => price * (1 + wave(i) - wave(now));
+  const n = 300;
+  const candles: Candle[] = [];
+  for (let i = end - n + 1; i <= end; i++) {
+    const [o, c] = [at(i - 1), at(i)];
+    const wick = price * 0.008 * (1 + Math.abs(Math.sin(i * 2.3)));
+    candles.push({
+      t: new Date(monthly ? Date.UTC(1970, i) : i * step).toISOString(),
+      open: o.toPrecision(8),
+      high: (Math.max(o, c) + wick).toPrecision(8),
+      low: (Math.min(o, c) - wick).toPrecision(8),
+      close: c.toPrecision(8),
+      volume: (1000 * (1.2 + Math.sin(i))).toFixed(2),
+    });
   }
-  return pts;
+  return {
+    candles,
+    interval,
+    intervals: Object.keys(CANDLE_MS) as CandleInterval[],
+    currency,
+    rate: inBase ? (FIAT_PER_USD[currency] ?? "1") : "1",
+    source: "binance",
+    hasMore: now - end < 1200,
+  };
 }
 
 let lastRefresh = 0;
@@ -915,7 +965,23 @@ const handlers: Record<string, Handler> = {
     ).slice(0, 20);
   },
   fetch_quote: () => true,
-  get_chart: ({ coinId, days }) => seriesFor(coinId as string, Number(days)),
+  get_candles: ({ coinId, interval, before, inBase }) =>
+    candlesFor(coinId as string, interval as CandleInterval, before as string | null, inBase === true),
+
+  get_chart_indicators: () => ({ ...indicators }),
+  save_chart_indicators: ({ changes }) => {
+    indicators = { ...indicators, ...(changes as Record<string, unknown>) };
+  },
+  list_drawings: ({ coinId }) => drawings.filter((d) => d.coinId === coinId),
+  save_drawing: ({ drawing }) => {
+    const d = drawing as ChartDrawing;
+    const i = drawings.findIndex((x) => x.id === d.id);
+    if (i < 0) drawings.push(d);
+    else drawings[i] = d;
+  },
+  delete_drawing: ({ id }) => {
+    drawings = drawings.filter((d) => d.id !== id);
+  },
 
   get_rebalance: ({ walletId }) => rebalance(walletId as string),
   apply_rebalance: ({ walletId }) => {

@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use chrono::{DateTime, Utc};
 use portfolio_core::api::*;
 use portfolio_core::cost::{BuySimulation, PositionStats};
 use portfolio_core::defi::{DefiAccount, DefiEvent, ReconciliationLine};
@@ -327,13 +328,45 @@ pub async fn search_catalog(ctx: State<'_, Ctx>, query: String) -> CmdResult<Vec
 }
 
 #[tauri::command]
-pub async fn get_chart(
+pub async fn get_candles(
     ctx: State<'_, Ctx>,
     coin_id: String,
     symbol: Option<String>,
-    days: u32,
-) -> CmdResult<Vec<ChartPoint>> {
-    svc::chart(&ctx, &coin_id, symbol.as_deref(), days).await
+    interval: CandleInterval,
+    before: Option<DateTime<Utc>>,
+    in_base: bool,
+) -> CmdResult<CandleSeries> {
+    svc::candles(&ctx, &coin_id, symbol.as_deref(), interval, before, in_base).await
+}
+
+#[tauri::command]
+pub fn get_chart_indicators(
+    ctx: State<'_, Ctx>,
+) -> CmdResult<std::collections::BTreeMap<String, serde_json::Value>> {
+    Ok(ctx.store().chart_indicators()?)
+}
+
+#[tauri::command]
+pub fn save_chart_indicators(
+    ctx: State<'_, Ctx>,
+    changes: std::collections::BTreeMap<String, serde_json::Value>,
+) -> CmdResult<()> {
+    svc::save_chart_indicators(&ctx.store(), &changes)
+}
+
+#[tauri::command]
+pub fn list_drawings(ctx: State<'_, Ctx>, coin_id: String) -> CmdResult<Vec<ChartDrawing>> {
+    Ok(ctx.store().drawings(&coin_id)?)
+}
+
+#[tauri::command]
+pub fn save_drawing(ctx: State<'_, Ctx>, drawing: ChartDrawing) -> CmdResult<()> {
+    svc::save_drawing(&ctx.store(), &drawing)
+}
+
+#[tauri::command]
+pub fn delete_drawing(ctx: State<'_, Ctx>, id: String) -> CmdResult<()> {
+    Ok(ctx.store().delete_drawing(&id)?)
 }
 
 // ---------- rebalancing ----------

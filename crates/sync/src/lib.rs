@@ -16,9 +16,9 @@ pub mod op;
 pub mod recovery;
 pub mod transport;
 
-pub use engine::Session;
+pub use engine::{Pulled, Session};
 pub use hlc::{Clock, Hlc};
-pub use op::{Entity, Op};
+pub use op::{Entity, Op, UnknownOp};
 
 #[derive(Debug, thiserror::Error)]
 pub enum SyncError {

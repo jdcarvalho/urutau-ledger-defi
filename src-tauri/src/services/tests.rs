@@ -1030,3 +1030,30 @@ fn leverage_plan_is_saved_and_validated() {
     let cleared = set_defi_leverage_plan(&s, plan(None, Some(Decimal::ZERO))).unwrap();
     assert_eq!((cleared.target_leverage, cleared.reserve_usd), (None, None));
 }
+
+#[test]
+fn only_valid_drawings_are_saved() {
+    let (s, _) = setup();
+    let ok = ChartDrawing {
+        id: "d1".into(),
+        coin_id: "bitcoin".into(),
+        tool: DrawingTool::Text,
+        points: vec![DrawingPoint {
+            t: Utc::now(),
+            price: 100.0,
+        }],
+        color: "#3861fb".into(),
+        text: Some("suporte".into()),
+    };
+    save_drawing(&s, &ok).unwrap();
+    let bad = |f: fn(&mut ChartDrawing)| {
+        let mut d = ok.clone();
+        f(&mut d);
+        assert!(save_drawing(&s, &d).is_err());
+    };
+    bad(|d| d.points.clear());
+    bad(|d| d.points[0].price = f64::NAN);
+    bad(|d| d.color = "red".into());
+    bad(|d| d.text = Some("x".repeat(201)));
+    assert_eq!(s.drawings("bitcoin").unwrap(), vec![ok]);
+}
