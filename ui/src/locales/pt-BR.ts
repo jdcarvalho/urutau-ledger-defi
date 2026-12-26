@@ -257,8 +257,6 @@ const ptBR = {
     indicatorAdd: "Adicionar um indicador",
     indicatorAdded: "no gráfico",
     indicatorNone: "Nenhum indicador encontrado.",
-    indicatorMore_one: "Pesquise para ver mais {{count}}.",
-    indicatorMore_other: "Pesquise para ver mais {{count}}.",
     indicatorsActive: "No gráfico",
     indicatorRemove: "Remover {{name}}",
     indicatorRemoveAll: "Remover todos",
@@ -872,6 +870,7 @@ const ptBR = {
     },
     chart: {
       unavailable: "Gráfico indisponível agora: o provedor atingiu o limite de requisições.",
+      invalid_indicator: "Não foi possível salvar o indicador.",
       invalid_drawing: "Não foi possível salvar o desenho.",
     },
     quotes: {

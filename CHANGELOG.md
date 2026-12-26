@@ -19,15 +19,18 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 - **Chart indicators**: moving averages (MA and EMA), Bollinger Bands and parabolic SAR over the
   candles; volume, MACD, RSI, KDJ and OBV in panes below. RSI marks its overbought
   and oversold levels (70 and 30, adjustable). Periods are adjustable and the choices are
-  remembered. Volume and averages are one click away. A window with search finds the others,
-  among them ATR, DMI/ADX, CCI, Williams %R, ROC and TRIX, and lists the ones on the chart, to
+  remembered. Volume and averages are one click away. A window with search has them all,
+  among them ATR, DMI/ADX, CCI, Williams %R, ROC and TRIX, and shows the ones on the chart, to
   adjust or remove; the ✕ beside each name on the chart also removes it.
 - **Chart drawings**: trend line, ray, horizontal line, channel, rectangle, **Fibonacci
   retracement and projection**, brush and text. They can be moved, recolored, hidden and deleted,
   with undo and redo (⌘Z and ⇧⌘Z, or Ctrl+Z and Ctrl+Y),
   stick to the candle's prices with the magnet, and follow the coin across intervals and
-  currencies. They are saved in the local database only: not in the JSON export nor in Urutau Sync.
+  currencies. They are saved in the local database, not in the JSON export.
 - The asset chart opens in **full screen**.
+- **Urutau Sync (preview)**: chart drawings and indicators travel between computers too, each
+  drawing and each indicator on its own. Large amounts go in several batches, and what a newer
+  version sends waits for the update instead of stopping the sync.
 
 ### Fixed
 - The asset chart no longer shows another coin that uses the same symbol on Binance: the last price

@@ -1360,13 +1360,26 @@ tr.selected td {
   opacity: 0.5;
   cursor: default;
 }
+/* Five and a half rows: the cut one and the bar, always visible, tell there is more. */
 .indicator-list {
   list-style: none;
   margin: 0;
-  padding: 0;
-  max-height: 260px;
-  overflow-y: auto;
+  padding: 0 4px 0 0;
+  max-height: 188px;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
   flex-shrink: 0;
+}
+.indicator-list::-webkit-scrollbar {
+  width: 8px;
+}
+.indicator-list::-webkit-scrollbar-track {
+  background: var(--surface-2);
+  border-radius: 4px;
+}
+.indicator-list::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border-radius: 4px;
 }
 .indicator-list button {
   width: 100%;

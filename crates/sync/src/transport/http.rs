@@ -299,10 +299,10 @@ mod tests {
         )
         .unwrap();
         let mut cursor = Cursor::new();
-        let ops = pc.pull(&mut cursor).unwrap();
+        let ops = pc.pull(&mut cursor).unwrap().ops;
         assert_eq!(ops.len(), 3);
         assert_eq!(cursor.get("mac"), Some(&3));
-        assert!(pc.pull(&mut cursor).unwrap().is_empty());
+        assert!(pc.pull(&mut cursor).unwrap().ops.is_empty());
     }
 
     #[test]
@@ -407,7 +407,7 @@ mod tests {
         )
         .unwrap();
         let mut cursor = Cursor::new();
-        assert_eq!(pc.pull(&mut cursor).unwrap().len(), 5);
+        assert_eq!(pc.pull(&mut cursor).unwrap().ops.len(), 5);
         assert_eq!(cursor.get("mac"), Some(&5));
     }
 }

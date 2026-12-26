@@ -278,7 +278,7 @@ pub struct DrawingPoint {
     pub price: f64,
 }
 
-/// Something drawn on a coin's chart. Kept on this device only (not synced nor exported).
+/// Something drawn on a coin's chart. Synced by Urutau Sync; not in the JSON export.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

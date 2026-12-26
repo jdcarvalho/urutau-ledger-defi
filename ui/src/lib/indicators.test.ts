@@ -1,19 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { SUGGESTIONS, activeIndicators, readIndicators, searchIndicators, validParams } from "./indicators";
+import {
+  INDICATOR_IDS,
+  activeIndicators,
+  changedIndicators,
+  readIndicators,
+  searchIndicators,
+  validParams,
+} from "./indicators";
 
 describe("chart indicators", () => {
-  it("suggests a few that are not on the chart and finds the others by search", () => {
-    const s = readIndicators({ MA: { on: true, params: [20, 50, 200] } });
+  it("lists every indicator and finds them by any of their names", () => {
     const name = (id: string) => (id === "BOLL" ? "Bandas de Bollinger" : id === "MA" ? "Médias móveis" : id);
-    const first = searchIndicators("  ", s, name);
-    expect(first.found).toHaveLength(SUGGESTIONS);
-    expect(first.found).not.toContain("MA");
-    expect(first.hidden).toBeGreaterThan(0);
-    expect(searchIndicators("bollinger", s, name).found).toEqual(["BOLL"]);
-    expect(searchIndicators("MEDIAS mov", s, name).found).toEqual(["MA"]);
-    expect(searchIndicators("adx", s, name).found).toEqual(["DMI"]);
-    expect(searchIndicators("força", s, name).found).toEqual(["RSI"]);
-    expect(searchIndicators("zzz", s, name)).toEqual({ found: [], hidden: 0 });
+    expect(searchIndicators("  ", name)).toEqual([...INDICATOR_IDS]);
+    expect(searchIndicators("bollinger", name)).toEqual(["BOLL"]);
+    expect(searchIndicators("MEDIAS mov", name)).toEqual(["MA"]);
+    expect(searchIndicators("adx", name)).toEqual(["DMI"]);
+    expect(searchIndicators("força", name)).toEqual(["RSI"]);
+    expect(searchIndicators("zzz", name)).toEqual([]);
+  });
+
+  it("saves only what was changed", () => {
+    expect(changedIndicators(readIndicators(null))).toEqual({});
+    const rsi = { on: true, params: [21, 70, 30] };
+    expect(changedIndicators(readIndicators({ RSI: rsi }))).toEqual({ RSI: rsi });
   });
 
   it("starts with everything off and the usual periods", () => {

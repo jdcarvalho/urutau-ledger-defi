@@ -3,7 +3,7 @@ import type { DrawingPoint } from "./DrawingPoint";
 import type { DrawingTool } from "./DrawingTool";
 
 /**
- * Something drawn on a coin's chart. Kept on this device only (not synced nor exported).
+ * Something drawn on a coin's chart. Synced by Urutau Sync; not in the JSON export.
  */
 export type ChartDrawing = { id: string, coinId: string, tool: DrawingTool, points: Array<DrawingPoint>, 
 /**

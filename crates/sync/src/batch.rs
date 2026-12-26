@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::crypto::{open, seal, Keys};
-use crate::{Op, SyncError, SyncResult};
+use crate::{Entity, Op, SyncError, SyncResult, UnknownOp};
 
 pub const BATCH_VERSION: u32 = 1;
 
@@ -15,6 +15,18 @@ pub struct Batch {
     pub device: String,
     pub seq: u64,
     pub ops: Vec<Op>,
+    /// Ops from a newer app, of kinds this one doesn't know. Only when reading.
+    #[serde(skip)]
+    pub unknown: Vec<UnknownOp>,
+}
+
+/// A batch before telling the ops this version knows from the others.
+#[derive(Deserialize)]
+struct RawBatch {
+    v: u32,
+    device: String,
+    seq: u64,
+    ops: Vec<serde_json::Value>,
 }
 
 fn aad(scope: &str, device: &str, seq: u64) -> Vec<u8> {
@@ -34,14 +46,29 @@ pub fn open_batch(
     sealed: &[u8],
 ) -> SyncResult<Batch> {
     let plain = open(&keys.data, sealed, &aad(scope, device, seq))?;
-    let b: Batch = serde_json::from_slice(&plain)?;
+    let b: RawBatch = serde_json::from_slice(&plain)?;
     if b.v != BATCH_VERSION {
         return Err(SyncError::Version(b.v));
     }
     if b.device != device || b.seq != seq {
         return Err(SyncError::Decrypt);
     }
-    Ok(b)
+    let (mut ops, mut unknown) = (vec![], vec![]);
+    for op in b.ops {
+        let kind = op.get("entity").cloned().unwrap_or_default();
+        if kind.is_string() && serde_json::from_value::<Entity>(kind).is_err() {
+            unknown.push(serde_json::from_value(op)?);
+        } else {
+            ops.push(serde_json::from_value(op)?);
+        }
+    }
+    Ok(Batch {
+        v: b.v,
+        device: b.device,
+        seq: b.seq,
+        ops,
+        unknown,
+    })
 }
 
 #[cfg(test)]
@@ -64,6 +91,7 @@ mod tests {
             device: "a".into(),
             seq: 3,
             ops: vec![Op::put(Entity::Wallet, "w", hlc, json!({"n": 1}))],
+            unknown: vec![],
         };
         let sealed = seal_batch(&keys, "folder", &b).unwrap();
         assert_eq!(open_batch(&keys, "folder", "a", 3, &sealed).unwrap(), b);

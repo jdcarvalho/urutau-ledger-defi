@@ -255,34 +255,30 @@ export function readIndicators(saved: unknown): IndicatorSettings {
 /** Height of each indicator pane below the candles, in px. */
 export const PANE_HEIGHT = 96;
 
-/** How many indicators the window shows before a search. */
-export const SUGGESTIONS = 5;
-
 const plain = (s: string) =>
   s
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-/**
- * Indicators for the window. Without a query, the first ones not on the chart yet and how many
- * were left out; with one, all that match every word, by name, abbreviation or another name.
- */
-export function searchIndicators(
-  query: string,
-  s: IndicatorSettings,
-  name: (id: IndicatorId) => string,
-): { found: IndicatorId[]; hidden: number } {
+/** Indicators that match every word of the query, by name, abbreviation or another name. */
+export function searchIndicators(query: string, name: (id: IndicatorId) => string): IndicatorId[] {
   const words = plain(query).split(/\s+/).filter(Boolean);
-  if (words.length === 0) {
-    const off = INDICATOR_IDS.filter((id) => !s[id].on);
-    return { found: off.slice(0, SUGGESTIONS), hidden: Math.max(0, off.length - SUGGESTIONS) };
-  }
-  const found = INDICATOR_IDS.filter((id) => {
+  return INDICATOR_IDS.filter((id) => {
     const text = plain(`${id} ${name(id)} ${INDICATORS[id].aliases ?? ""}`);
     return words.every((w) => text.includes(w));
   });
-  return { found, hidden: 0 };
+}
+
+/** The ones that are not as they come, to save them. */
+export function changedIndicators(s: IndicatorSettings): Partial<IndicatorSettings> {
+  const initial = readIndicators(null);
+  return Object.fromEntries(
+    INDICATOR_IDS.filter((id) => JSON.stringify(s[id]) !== JSON.stringify(initial[id])).map((id) => [
+      id,
+      s[id],
+    ]),
+  );
 }
 
 export interface ActiveIndicator {

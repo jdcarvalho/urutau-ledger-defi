@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { ChartDrawing } from "../bindings/ChartDrawing";
-import { NO_HISTORY, applyChanges, record, redo, undo, type DrawingChange } from "./history";
+import {
+  NO_HISTORY,
+  applyChanges,
+  differences,
+  forget,
+  record,
+  redo,
+  undo,
+  type DrawingChange,
+} from "./history";
 
 const line = (id: string, price = 1, text: string | null = null): ChartDrawing => ({
   id,
@@ -48,6 +57,15 @@ describe("drawing history", () => {
     // A new change discards what could be redone.
     change([{ before: null, after: line("c") }]);
     expect(go(redo)).toBe(false);
+  });
+
+  it("forgets only the steps on drawings another device changed", () => {
+    let h = record(NO_HISTORY, [{ before: null, after: line("a") }]);
+    h = record(h, [{ before: null, after: line("b") }]);
+    const sameDate = { ...line("a"), points: [{ t: "2026-12-01T00:00:00.000Z", price: 1 }] };
+    const changed = differences([line("a"), line("b")], [sameDate, line("b", 5), line("c")]);
+    expect([...changed].sort()).toEqual(["b", "c"]);
+    expect(forget(h, changed).done).toEqual([[{ before: null, after: line("a") }]]);
   });
 
   it("takes typing a text as one step", () => {

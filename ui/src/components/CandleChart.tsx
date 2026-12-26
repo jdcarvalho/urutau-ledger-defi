@@ -25,7 +25,7 @@ import {
   timeShift,
   toBar,
 } from "../lib/candles";
-import { OVERLAY_OF, newDrawingId } from "../lib/drawings";
+import { OVERLAY_OF, newDrawingId, thinStroke } from "../lib/drawings";
 import {
   INDICATORS,
   INDICATOR_IDS,
@@ -480,7 +480,9 @@ export function CandleChart({
         // Out of the library's own event: the saved drawing takes this one's place.
         setTimeout(() => {
           c.removeOverlay({ id });
-          on.current.onDrawn(drawn);
+          on.current.onDrawn(
+            drawn?.tool === "brush" ? { ...drawn, points: thinStroke(drawn.points) } : drawn,
+          );
         });
       },
       onRightClick: (e) => e.preventDefault?.(),

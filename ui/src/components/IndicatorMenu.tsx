@@ -28,7 +28,7 @@ export function IndicatorMenu({
   const close = useCallback(() => setOpen(false), []);
   const name = (id: IndicatorId) => t(`asset.indicator.${id}`);
   const active = INDICATOR_IDS.filter((id) => value[id].on);
-  const { found, hidden } = searchIndicators(query, value, name);
+  const found = searchIndicators(query, name);
   const set = (id: IndicatorId, s: Partial<IndicatorSetting>) => onChange({ [id]: { ...value[id], ...s } });
   const unavailable = (id: IndicatorId) => !hasVolume && INDICATORS[id].needsVolume === true;
 
@@ -74,7 +74,6 @@ export function IndicatorMenu({
             ))}
           </ul>
           {found.length === 0 && <p className="muted small">{t("asset.indicatorNone")}</p>}
-          {hidden > 0 && <p className="muted small">{t("asset.indicatorMore", { count: hidden })}</p>}
           {active.length > 0 && (
             <section aria-label={t("asset.indicatorsActive")} className="indicator-active">
               <header>

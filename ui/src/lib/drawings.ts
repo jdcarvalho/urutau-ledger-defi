@@ -68,3 +68,39 @@ export function newDrawingId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+interface Point {
+  t: string;
+  price: number;
+}
+
+/**
+ * A brush stroke without the points that don't change its shape (Ramer–Douglas–Peucker, within
+ * 0.2% of its size) and with prices of ten digits: hundreds of points become a few dozen.
+ */
+export function thinStroke(points: Point[], tolerance = 0.002): Point[] {
+  const xs = points.map((p) => new Date(p.t).getTime());
+  const ys = points.map((p) => p.price);
+  const span = (v: number[]) =>
+    v.reduce((m, x) => Math.max(m, x), -Infinity) - v.reduce((m, x) => Math.min(m, x), Infinity) || 1;
+  const [w, h] = [span(xs), span(ys)];
+  const keep = new Set([0, points.length - 1]);
+  const pending: [number, number][] = [[0, points.length - 1]];
+  for (let range = pending.pop(); range; range = pending.pop()) {
+    const [a, b] = range;
+    const [dx, dy] = [(xs[b] - xs[a]) / w, (ys[b] - ys[a]) / h];
+    const length = Math.hypot(dx, dy);
+    let [far, at] = [tolerance, -1];
+    for (let i = a + 1; i < b; i++) {
+      const [px, py] = [(xs[i] - xs[a]) / w, (ys[i] - ys[a]) / h];
+      const along = length === 0 ? 0 : Math.min(1, Math.max(0, (px * dx + py * dy) / length ** 2));
+      const d = Math.hypot(px - along * dx, py - along * dy);
+      if (d > far) [far, at] = [d, i];
+    }
+    if (at > 0) {
+      keep.add(at);
+      pending.push([a, at], [at, b]);
+    }
+  }
+  return points.filter((_, i) => keep.has(i)).map((p) => ({ ...p, price: Number(p.price.toPrecision(10)) }));
+}

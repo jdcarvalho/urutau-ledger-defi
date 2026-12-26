@@ -63,3 +63,25 @@ export function applyChanges(drawings: ChartDrawing[], changes: DrawingChange[])
   }
   return next;
 }
+
+/** Drops what was done to drawings another device changed: undoing it would bring old data back. */
+export function forget(h: History, ids: Set<string>): History {
+  const keep = (steps: DrawingChange[][]) =>
+    steps
+      .map((step) => step.filter(({ before, after }) => !ids.has((after ?? before)?.id ?? "")))
+      .filter((step) => step.length > 0);
+  return { done: keep(h.done), undone: keep(h.undone) };
+}
+
+/** Ids that were added, removed or changed between two lists. */
+export function differences(a: ChartDrawing[], b: ChartDrawing[]): Set<string> {
+  const text = (ds: ChartDrawing[]) => new Map(ds.map((d) => [d.id, canonical(d)]));
+  const [x, y] = [text(a), text(b)];
+  return new Set([...x.keys(), ...y.keys()].filter((id) => x.get(id) !== y.get(id)));
+}
+
+/** Dates come back from the database without the zero milliseconds. */
+function canonical(d: ChartDrawing): string {
+  const points = d.points.map((p) => [new Date(p.t).getTime(), p.price]);
+  return JSON.stringify([d.coinId, d.tool, d.color, d.text, points]);
+}

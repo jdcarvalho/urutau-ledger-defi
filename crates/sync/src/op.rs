@@ -17,13 +17,25 @@ pub enum Entity {
     DefiAccount,
     BorrowRound,
     RebalanceState,
-    /// Keyed by the setting name; only settings on the synced list.
+    /// Keyed by the setting name; only settings on the synced list (chart indicators).
     Setting,
     /// What the user decided about an event read from Aave (classification, notes, wallets…),
     /// keyed by the event id, the same on every device. The event itself is read by each device.
     DefiClassification,
     /// An event entered by hand (adjustment): no device can read it from Aave, so it travels whole.
     DefiEvent,
+    /// Something drawn on a coin's chart.
+    ChartDrawing,
+}
+
+/// An op of a kind this version of the app doesn't know: kept until an update does.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UnknownOp {
+    pub entity: String,
+    pub id: String,
+    pub hlc: Hlc,
+    #[serde(default)]
+    pub data: Option<Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

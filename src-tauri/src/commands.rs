@@ -340,6 +340,21 @@ pub async fn get_candles(
 }
 
 #[tauri::command]
+pub fn get_chart_indicators(
+    ctx: State<'_, Ctx>,
+) -> CmdResult<std::collections::BTreeMap<String, serde_json::Value>> {
+    Ok(ctx.store().chart_indicators()?)
+}
+
+#[tauri::command]
+pub fn save_chart_indicators(
+    ctx: State<'_, Ctx>,
+    changes: std::collections::BTreeMap<String, serde_json::Value>,
+) -> CmdResult<()> {
+    svc::save_chart_indicators(&ctx.store(), &changes)
+}
+
+#[tauri::command]
 pub fn list_drawings(ctx: State<'_, Ctx>, coin_id: String) -> CmdResult<Vec<ChartDrawing>> {
     Ok(ctx.store().drawings(&coin_id)?)
 }

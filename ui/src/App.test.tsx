@@ -40,9 +40,11 @@ vi.mock("./components/CandleChart", () => ({
 }));
 
 import App from "./App";
+import { emitLocal } from "./events";
+import { api } from "./api";
 import type { ChartDrawing } from "./bindings/ChartDrawing";
 import type { DrawingTool } from "./bindings/DrawingTool";
-import type { ActiveIndicator } from "./lib/indicators";
+import { INDICATOR_IDS, type ActiveIndicator } from "./lib/indicators";
 import "./i18n";
 import { resetMock } from "./mock/backend";
 
@@ -154,7 +156,7 @@ describe("App (mock backend)", () => {
     expect(drawn()).toBe("MA:20/50/200");
     await click(byText("Indicadores"));
     const list = () => Array.from(document.querySelectorAll(".indicator-list button"));
-    expect(list()).toHaveLength(5);
+    expect(list()).toHaveLength(INDICATOR_IDS.length);
     await type(document.querySelector('[role="dialog"] input[type="search"]'), "força");
     expect(list()).toHaveLength(1);
     await click(list()[0]);
@@ -210,6 +212,24 @@ describe("App (mock backend)", () => {
     expect(chart().getAttribute("data-drawings")).toBe("fib_retracement@bitcoin");
     await press("Z", true);
     expect(chart().getAttribute("data-drawings")).toBe("");
+
+    // Another device draws and turns an indicator on: Urutau Sync brings both to the open chart.
+    const points = [{ t: "2026-12-01T00:00:00Z", price: 1 }];
+    await api.saveDrawing({
+      id: "far",
+      coinId: "bitcoin",
+      tool: "ray",
+      points,
+      color: "#3d8bfd",
+      text: null,
+    });
+    await api.saveChartIndicators({ SAR: { on: true, params: [] } });
+    await act(async () => {
+      emitLocal("urutau-synced", { status: null, run: { applied: 2 } });
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(chart().getAttribute("data-drawings")).toBe("ray@bitcoin");
+    expect(chart().getAttribute("data-indicators")).toContain("SAR");
     localStorage.clear();
   });
 

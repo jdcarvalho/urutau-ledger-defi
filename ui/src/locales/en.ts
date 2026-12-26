@@ -261,8 +261,6 @@ const en: Shape<Messages> = {
     indicatorAdd: "Add an indicator",
     indicatorAdded: "on the chart",
     indicatorNone: "No indicator found.",
-    indicatorMore_one: "Search to find {{count}} more.",
-    indicatorMore_other: "Search to find {{count}} more.",
     indicatorsActive: "On the chart",
     indicatorRemove: "Remove {{name}}",
     indicatorRemoveAll: "Remove all",
@@ -871,6 +869,7 @@ const en: Shape<Messages> = {
     },
     chart: {
       unavailable: "Chart unavailable right now: the provider hit its rate limit.",
+      invalid_indicator: "Could not save the indicator.",
       invalid_drawing: "Could not save the drawing.",
     },
     quotes: {

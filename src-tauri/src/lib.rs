@@ -258,6 +258,8 @@ pub fn run() {
             commands::refresh_quotes,
             commands::search_catalog,
             commands::get_candles,
+            commands::get_chart_indicators,
+            commands::save_chart_indicators,
             commands::list_drawings,
             commands::save_drawing,
             commands::delete_drawing,

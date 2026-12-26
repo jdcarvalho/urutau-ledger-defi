@@ -5,6 +5,7 @@
 //! through numbered migrations tracked in `PRAGMA user_version`. Multi-row changes run inside
 //! SQL transactions (atomic writes).
 
+use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -75,14 +76,19 @@ const MIGRATIONS: &[&str] = &[
     sync::MIGRATION_RESEND,
     // v7 — Urutau Sync: the supply's source amount travels too
     sync::MIGRATION_SOURCE_AMOUNT,
-    // v8 — drawings on the asset charts (local: no sync triggers)
+    // v8 — drawings on the asset charts
     r#"
     CREATE TABLE chart_drawings (id TEXT PRIMARY KEY, coin_id TEXT NOT NULL, data TEXT NOT NULL);
     CREATE INDEX chart_drawings_coin ON chart_drawings(coin_id);
     "#,
+    // v9 — Urutau Sync: chart drawings and indicators
+    sync::MIGRATION_CHARTS,
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
+
+/// Settings with this prefix hold the chart's indicators, one each, and travel in Urutau Sync.
+pub(crate) const CHART_INDICATOR: &str = "chart.indicator.";
 
 pub struct Store {
     conn: Connection,
@@ -776,6 +782,31 @@ impl Store {
     pub fn delete_drawing(&self, id: &str) -> StoreResult<()> {
         self.conn
             .execute("DELETE FROM chart_drawings WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    /// Chart indicators the user has set, by name. The same for every coin.
+    pub fn chart_indicators(&self) -> StoreResult<BTreeMap<String, serde_json::Value>> {
+        let mut st = self
+            .conn
+            .prepare("SELECT key, value FROM settings WHERE key GLOB ?1 || '*'")?;
+        let rows = st.query_map([CHART_INDICATOR], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
+        rows.map(|r| {
+            let (k, v) = r?;
+            Ok((k[CHART_INDICATOR.len()..].to_string(), from_json(&v)?))
+        })
+        .collect()
+    }
+
+    pub fn save_chart_indicators(
+        &self,
+        changes: &BTreeMap<String, serde_json::Value>,
+    ) -> StoreResult<()> {
+        for (id, v) in changes {
+            self.set_kv(&format!("{CHART_INDICATOR}{id}"), v)?;
+        }
         Ok(())
     }
 

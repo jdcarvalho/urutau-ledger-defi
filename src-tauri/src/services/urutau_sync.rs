@@ -14,7 +14,7 @@ use portfolio_store::Store;
 use portfolio_sync::crypto::{KdfParams, Key, KEY_LEN};
 use portfolio_sync::transport::http::{new_account_number, valid_account_number, HttpTransport};
 use portfolio_sync::transport::Cursor;
-use portfolio_sync::{recovery, Clock, Hlc, Op, Session, SyncError};
+use portfolio_sync::{recovery, Clock, Hlc, Op, Pulled, Session, SyncError, UnknownOp};
 
 use crate::state::{CmdError, CmdResult};
 
@@ -247,6 +247,7 @@ pub struct Exchanged {
     /// Outbox position to acknowledge: set when the batch reached the service.
     ack: Option<i64>,
     incoming: Vec<Op>,
+    unknown: Vec<UnknownOp>,
     cursor: Cursor,
     clock: Clock,
     /// An error after the batch was sent (reading failed): reported after acknowledging.
@@ -292,14 +293,15 @@ pub fn exchange(base: &str, out: Outgoing) -> CmdResult<Exchanged> {
     let mut session = Session::resume(HttpTransport::new(base, &account)?, &device, key)?;
     let sent = ops.len() as u32;
     session.push(ops)?;
-    let (incoming, error) = match session.pull(&mut cursor) {
-        Ok(ops) => (ops, None),
-        Err(e) => (vec![], Some(e.into())),
+    let (pulled, error) = match session.pull(&mut cursor) {
+        Ok(p) => (p, None),
+        Err(e) => (Pulled::default(), Some(e.into())),
     };
     Ok(Exchanged {
         sent,
         ack: Some(last_seq),
-        incoming,
+        incoming: pulled.ops,
+        unknown: pulled.unknown,
         cursor,
         clock,
         error,
@@ -313,6 +315,7 @@ pub fn finish(store: &mut Store, ex: Exchanged) -> CmdResult<(UrutauSyncRun, Vec
         sent,
         ack,
         incoming,
+        unknown,
         cursor,
         mut clock,
         error,
@@ -328,6 +331,7 @@ pub fn finish(store: &mut Store, ex: Exchanged) -> CmdResult<(UrutauSyncRun, Vec
         // A device with its clock far ahead doesn't drag this one along; its ops still apply.
         let _ = clock.observe(&op.hlc, now);
     }
+    store.keep_unknown(&unknown)?;
     let report = store.apply_remote(incoming)?;
     store.set_sync_state(CURSOR, &cursor)?;
     store.set_sync_state(CLOCK, &clock.last())?;
@@ -435,6 +439,22 @@ mod tests {
         server.set_active(&account, true);
         assert_eq!(run_with(&mut a, &server.url).unwrap().0.sent, 1);
         assert!(status(&a).unwrap().last_error.is_none());
+
+        // More drawings than fit in one batch arrive whole.
+        for i in 0..30 {
+            let points: Vec<_> = (0..600)
+                .map(|p| serde_json::json!({"t": "2026-12-01T00:00:00Z", "price": 80000.5 + p as f64}))
+                .collect();
+            let d = serde_json::json!({"id": format!("d{i}"), "coinId": "bitcoin", "tool": "brush",
+                "color": "#3d8bfd", "text": null, "points": points});
+            a.upsert_drawing(&serde_json::from_value(d).unwrap())
+                .unwrap();
+        }
+        assert_eq!(run_with(&mut a, &server.url).unwrap().0.sent, 30);
+        run_with(&mut b, &server.url).unwrap();
+        let got = b.drawings("bitcoin").unwrap();
+        assert_eq!(got.len(), 30);
+        assert_eq!(got, a.drawings("bitcoin").unwrap());
 
         disable(&mut a).unwrap();
         assert_eq!(run_with(&mut a, &server.url).unwrap_err().code, "sync.off");

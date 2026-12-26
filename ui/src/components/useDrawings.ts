@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { ChartDrawing } from "../bindings/ChartDrawing";
 import { errorText } from "../errors";
+import { onBackendEvent } from "../events";
 import {
   NO_HISTORY,
   applyChanges,
+  differences,
+  forget,
   record,
   redo as redoStep,
   undo as undoStep,
@@ -63,6 +66,25 @@ export function useDrawings(coinId: string) {
     },
     [show, load, toast],
   );
+
+  // What another device drew appears here, without losing the undo of the rest.
+  useEffect(() => {
+    const refresh = (): void => {
+      writes.current = writes.current
+        .then(async () => {
+          const before = now.current;
+          const drawings = await api.listDrawings(coinId);
+          // Changed meanwhile: reads again after that change is saved.
+          if (now.current !== before) return refresh();
+          const changed = differences(before.drawings, drawings);
+          if (changed.size > 0) show({ drawings, history: forget(before.history, changed) });
+        })
+        .catch((e: unknown) => toast(errorText(e), "error"));
+    };
+    return onBackendEvent<{ run: { applied: number } | null }>("urutau-synced", ({ run }) => {
+      if (run && run.applied > 0) refresh();
+    });
+  }, [coinId, show, toast]);
 
   const save = useCallback(
     (d: ChartDrawing) => {

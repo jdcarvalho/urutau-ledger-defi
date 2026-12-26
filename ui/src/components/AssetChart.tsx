@@ -8,18 +8,13 @@ import type { DrawingTool } from "../bindings/DrawingTool";
 import { errorText } from "../errors";
 import { confirmAction } from "../files";
 import { loadChartPrefs, saveChartPrefs, type ChartPrefs } from "../lib/candles";
-import {
-  INDICATORS,
-  PANE_HEIGHT,
-  activeIndicators,
-  type IndicatorId,
-  type IndicatorSetting,
-} from "../lib/indicators";
+import { INDICATORS, PANE_HEIGHT, activeIndicators } from "../lib/indicators";
 import { useApp } from "../store";
 import { CandleChart } from "./CandleChart";
 import { DrawingBar, DrawingEditor } from "./DrawingBar";
 import { IndicatorMenu } from "./IndicatorMenu";
 import { useDrawings } from "./useDrawings";
+import { useIndicators } from "./useIndicators";
 
 const INTERVALS: CandleInterval[] = ["15m", "1h", "4h", "12h", "1d", "1w", "1M"];
 const HEIGHT = 420;
@@ -41,16 +36,13 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
   const change = (p: Partial<ChartPrefs>) => {
     const next = { ...prefs, ...p };
     setPrefs(next);
-    saveChartPrefs(next);
+    // The indicators have their own place (useIndicators).
+    saveChartPrefs({ ...next, indicators: loadChartPrefs().indicators });
   };
 
-  const setIndicators = (s: Partial<Record<IndicatorId, IndicatorSetting>>) =>
-    change({ indicators: { ...prefs.indicators, ...s } });
+  const [chosen, setIndicators] = useIndicators();
   const hasVolume = series === null || series.candles.some((c) => c.volume !== null);
-  const indicators = useMemo(
-    () => activeIndicators(prefs.indicators, hasVolume),
-    [prefs.indicators, hasVolume],
-  );
+  const indicators = useMemo(() => activeIndicators(chosen, hasVolume), [chosen, hasVolume]);
 
   useEffect(() => {
     let alive = true;
@@ -201,16 +193,16 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
         {(["VOL", "MA"] as const).map((id) => (
           <button
             key={id}
-            className={prefs.indicators[id].on ? "chip on" : "chip"}
-            aria-pressed={prefs.indicators[id].on}
+            className={chosen[id].on ? "chip on" : "chip"}
+            aria-pressed={chosen[id].on}
             disabled={id === "VOL" && !hasVolume}
             title={id === "VOL" && !hasVolume ? t("asset.indicatorNoVolume") : undefined}
-            onClick={() => setIndicators({ [id]: { ...prefs.indicators[id], on: !prefs.indicators[id].on } })}
+            onClick={() => setIndicators({ [id]: { ...chosen[id], on: !chosen[id].on } })}
           >
             {t(`asset.indicatorQuick.${id}`)}
           </button>
         ))}
-        <IndicatorMenu value={prefs.indicators} hasVolume={hasVolume} onChange={setIndicators} />
+        <IndicatorMenu value={chosen} hasVolume={hasVolume} onChange={setIndicators} />
         <span className="grow" />
         {series && (
           <span className="muted small">
@@ -257,7 +249,7 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
               ariaLabel={`${symbol} ${t(`asset.interval.${series.interval}`)} ${series.currency}`}
               loadOlder={loadOlder}
               loadLatest={loadLatest}
-              onRemoveIndicator={(id) => setIndicators({ [id]: { ...prefs.indicators[id], on: false } })}
+              onRemoveIndicator={(id) => setIndicators({ [id]: { ...chosen[id], on: false } })}
               drawings={drawings}
               hideDrawings={hidden}
               tool={tool}

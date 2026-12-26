@@ -2018,6 +2018,26 @@ pub async fn candles(
 }
 
 /// Saves a drawing of an asset chart (new or changed).
+/// The indicators changed in the chart's window, by name; the UI knows what each one takes.
+pub fn save_chart_indicators(
+    store: &Store,
+    changes: &std::collections::BTreeMap<String, serde_json::Value>,
+) -> CmdResult<()> {
+    let valid = changes.iter().all(|(id, v)| {
+        (1..=16).contains(&id.len())
+            && id.chars().all(|c| c.is_ascii_alphanumeric())
+            && v.is_object()
+            && v.to_string().len() <= 500
+    });
+    if !valid {
+        return Err(CmdError::new(
+            "chart.invalid_indicator",
+            "invalid indicator",
+        ));
+    }
+    Ok(store.save_chart_indicators(changes)?)
+}
+
 pub fn save_drawing(store: &Store, d: &ChartDrawing) -> CmdResult<()> {
     let color = d.color.strip_prefix('#').unwrap_or_default();
     let valid = !d.id.is_empty()

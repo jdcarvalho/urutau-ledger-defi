@@ -60,9 +60,11 @@ let db: MockDb = seed();
 
 /** Resets the mock database (tests). */
 let drawings: ChartDrawing[] = [];
+let indicators: Record<string, unknown> = {};
 
 export function resetMock(): void {
   drawings = [];
+  indicators = {};
   db = seed();
   urutauSync = syncOff();
 }
@@ -966,6 +968,10 @@ const handlers: Record<string, Handler> = {
   get_candles: ({ coinId, interval, before, inBase }) =>
     candlesFor(coinId as string, interval as CandleInterval, before as string | null, inBase === true),
 
+  get_chart_indicators: () => ({ ...indicators }),
+  save_chart_indicators: ({ changes }) => {
+    indicators = { ...indicators, ...(changes as Record<string, unknown>) };
+  },
   list_drawings: ({ coinId }) => drawings.filter((d) => d.coinId === coinId),
   save_drawing: ({ drawing }) => {
     const d = drawing as ChartDrawing;
