@@ -143,6 +143,48 @@ describe("App (mock backend)", () => {
     expect(document.body.textContent).toContain("Transações");
   });
 
+  it("lists only the latest year of transactions until another is picked", async () => {
+    const lastYear = new Date().getFullYear();
+    const save = (date: string) =>
+      api.saveTransaction({
+        id: null,
+        assetId: "a-bn-btc",
+        type: "buy",
+        quantity: "0.01",
+        unitPrice: "50000",
+        totalPaid: null,
+        priceSource: null,
+        priceCurrency: "BRL",
+        fee: "0",
+        feeCurrency: null,
+        fundingSource: "own",
+        borrowRoundId: null,
+        date,
+        note: null,
+      });
+    await save("2020-05-10T12:00:00.000Z");
+    await save(new Date().toISOString());
+    await mount();
+    await click(byText("Binance"));
+    const row = Array.from(document.querySelectorAll("table.positions tbody tr.clickable")).find((r) =>
+      r.textContent?.includes("Bitcoin"),
+    );
+    await click(row);
+    const years = () => [
+      ...new Set(
+        Array.from(document.querySelectorAll(".tx-month")).map((m) => /\d{4}/.exec(m.textContent!)![0]),
+      ),
+    ];
+    const pick = (text: string) =>
+      click(Array.from(document.querySelectorAll(".txs-head button")).find((b) => b.textContent === text));
+    expect(years()).toEqual([String(lastYear)]);
+    await pick("2020");
+    expect(years()).toEqual(["2020"]);
+    await pick("Todos");
+    expect(years()).toContain("2020");
+    expect(years()).toContain(String(lastYear));
+  });
+
   it("charts an asset in USD candles, by interval, with the base currency as an option", async () => {
     localStorage.clear();
     await mount();
