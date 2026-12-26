@@ -1,7 +1,7 @@
 {
   "name": "portfolio-crypto",
   "private": true,
-  "version": "1.22.0",
+  "version": "1.23.0",
   "license": "AGPL-3.0-or-later",
   "description": "Urutau Ledger & DeFi — app desktop (Tauri 2)",
   "scripts": {
