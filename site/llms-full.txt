@@ -22,7 +22,9 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 ## Features
 
 - Wallets (exchange, cold wallet, anything) with buys, sells and transfers between wallets; average cost recalculated on every edit; BTC in BTC or sats; manual assets for anything without a public quote.
-- Quotes from CoinGecko or CoinMarketCap, Binance as a fallback, local cache; 1h, 24h and 7d change; asset charts for 7 days, 30 days and 1 year.
+- Quotes from CoinGecko or CoinMarketCap, Binance as a fallback, local cache; 1h, 24h and 7d change.
+- Candlestick or line chart for every coin: 15m, 1h, 4h, 12h, 1D, 1W and 1M candles from Binance (30m, 4h and 4D from CoinGecko, without volume, for coins that are not there), in USD or the base currency; 23 indicators (MA, EMA, Bollinger Bands, parabolic SAR, volume, RSI, MACD, ATR, KDJ, OBV, DMI/ADX, CCI and others) with adjustable periods; full screen.
+- Chart drawings: trend line, ray, horizontal line, parallel channel, rectangle, Fibonacci retracement, Fibonacci projection, brush and text; magnet, undo and redo; saved per coin on the computer.
 - Dashboard with every wallet and every Aave account: health factor, leverage, how far the collateral can fall before liquidation, liquidation price and net worth per Aave market.
 - Summary with total balance, 24h change, P&L and balance in other units (USD, BTC, ETH, BRL…); positions table; allocation chart; transactions grouped by year and month.
 - Stablecoins valued at their market quote (and on Aave at the Chainlink oracle price), so a depeg shows; parity with the dollar only when there is no quote.
@@ -62,6 +64,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 - **How is the result on an Aave position calculated?** Each event is classified as own capital, leverage or expense. The result is what the position is worth today plus what you took out, minus the own capital you put in, shown in BTC, ETH and USD. The guide how to measure real profit on Aave walks through an example.
 - **Why does Windows or my antivirus warn about the installer?** The installers are not signed with a paid certificate yet, and new unsigned apps have no download reputation, so SmartScreen and some antivirus programs warn by default. Click “More info” and “Run anyway”, or allow the file in the antivirus. The installers are built in public on GitHub Actions from the open source code.
 - **Does the app send anything to the internet?** Only what it needs to fetch public data: coin IDs to the quote service (CoinGecko or CoinMarketCap, with Binance as a fallback), the public address to the Aave API and RPC nodes, and the app version to GitHub to check for updates (you can turn that off). Balances, transactions and notes never leave your computer. There is no telemetry.
+- **Does it have charts with indicators and drawings?** Yes. Every coin has a candlestick chart from 15 minutes to 1 month, with 23 indicators (moving averages, Bollinger, MACD, RSI and others) and drawing tools, including Fibonacci retracement and projection. Drawings are saved per coin on your computer, at no cost and without an account.
 - **Can I use it on more than one computer?** Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
 
 ## Guides
@@ -144,6 +147,10 @@ The installers are not signed with a paid certificate yet, and new unsigned apps
 
 Only what it needs to fetch public data: coin IDs to the quote service (CoinGecko or CoinMarketCap, with Binance as a fallback), the public address to the Aave API and RPC nodes, and the app version to GitHub to check for updates (you can turn that off). Balances, transactions and notes never leave your computer. There is no telemetry.
 
+### Does it have charts with indicators and drawings?
+
+Yes. Every coin has a candlestick chart from 15 minutes to 1 month, with 23 indicators (moving averages, Bollinger, MACD, RSI and others) and drawing tools, including Fibonacci retracement and projection. Drawings are saved per coin on your computer, at no cost and without an account.
+
 ### Can I use it on more than one computer?
 
 Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
@@ -191,6 +198,10 @@ Os instaladores ainda não são assinados com um certificado pago, e apps novos 
 ### O app envia alguma coisa para a internet?
 
 Só o necessário para buscar dados públicos: IDs de moedas para o serviço de cotação (CoinGecko ou CoinMarketCap, com Binance de reserva), o endereço público para a API da Aave e os nós RPC, e a versão do app para o GitHub verificar atualizações (dá para desligar). Saldos, transações e notas nunca saem do seu computador. Não há telemetria.
+
+### Tem gráfico com indicadores e desenhos?
+
+Sim. Cada moeda tem um gráfico de velas de 15 minutos a 1 mês, com 23 indicadores (médias móveis, Bollinger, MACD, IFR e outros) e ferramentas de desenho, inclusive retração e projeção de Fibonacci. Os desenhos ficam salvos por moeda no seu computador, sem custo e sem conta.
 
 ### Dá para usar em mais de um computador?
 
