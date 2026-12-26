@@ -6,6 +6,8 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+## [1.23.0] — 2026-12-26
+
 ### Added
 - **Candlestick chart** in the asset detail, drawn with
   [KLineChart](https://github.com/klinecharts/KLineChart) (Apache 2.0): 15m, 1h, 4h, 12h, 1D, 1W
