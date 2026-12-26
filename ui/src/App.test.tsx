@@ -9,20 +9,39 @@ vi.mock("./components/EChart", () => ({
 }));
 
 vi.mock("./components/CandleChart", () => ({
-  CandleChart: ({ ariaLabel, indicators }: { ariaLabel: string; indicators: ActiveIndicator[] }) => (
+  CandleChart: (p: {
+    ariaLabel: string;
+    indicators: ActiveIndicator[];
+    drawings: ChartDrawing[];
+    tool: DrawingTool | null;
+    onDrawn: (d: ChartDrawing) => void;
+    onSelect: (id: string, selected: boolean) => void;
+    onRemoveIndicator: (id: string) => void;
+  }) => (
     <div
       role="img"
-      aria-label={ariaLabel}
-      data-indicators={indicators
+      aria-label={p.ariaLabel}
+      data-indicators={p.indicators
         .map((x) =>
           [x.id, x.params.join("/"), ...(x.levels ? [`${x.levels.upper}-${x.levels.lower}`] : [])].join(":"),
         )
         .join(" ")}
+      data-drawings={p.drawings.map((d) => `${d.tool}@${d.coinId}`).join(" ")}
+      data-tool={p.tool ?? ""}
+      onClick={() => {
+        const { tool } = p;
+        const points = [{ t: "2026-12-01T00:00:00.000Z", price: 80000 }];
+        if (tool) p.onDrawn({ id: `d-${tool}`, coinId: "", tool, points, color: "#3d8bfd", text: null });
+        else p.onSelect(p.drawings[0].id, true);
+      }}
+      onDoubleClick={() => p.onRemoveIndicator(p.indicators[0].id)}
     />
   ),
 }));
 
 import App from "./App";
+import type { ChartDrawing } from "./bindings/ChartDrawing";
+import type { DrawingTool } from "./bindings/DrawingTool";
 import type { ActiveIndicator } from "./lib/indicators";
 import "./i18n";
 import { resetMock } from "./mock/backend";
@@ -134,9 +153,13 @@ describe("App (mock backend)", () => {
     await click(byText("Médias"));
     expect(drawn()).toBe("MA:20/50/200");
     await click(byText("Indicadores"));
+    const list = () => Array.from(document.querySelectorAll(".indicator-list button"));
+    expect(list()).toHaveLength(5);
+    await type(document.querySelector('[role="dialog"] input[type="search"]'), "força");
+    expect(list()).toHaveLength(1);
+    await click(list()[0]);
     const row = (text: string) =>
       Array.from(document.querySelectorAll(".indicator-row")).find((r) => r.textContent?.includes(text))!;
-    await click(row("RSI").querySelector("input"));
     const period = () => row("RSI").querySelector('input[type="number"]');
     await type(period(), "21");
     expect(drawn()).toBe("MA:20/50/200 RSI:21:70-30");
@@ -147,6 +170,38 @@ describe("App (mock backend)", () => {
     await mount();
     await open();
     expect(drawn()).toBe("MA:20/50/200 RSI:21:70-30");
+    // Removed from the legend on the chart and from the window.
+    await act(async () => {
+      document
+        .querySelector(".chart-wrap [data-indicators]")
+        ?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    });
+    expect(drawn()).toBe("RSI:21:70-30");
+    await click(byText("Indicadores"));
+    await click(document.querySelector('[aria-label="Remover IFR (RSI)"]'));
+    expect(drawn()).toBe("");
+    localStorage.clear();
+  });
+
+  it("draws on the chart, keeps the drawing for the coin and deletes it", async () => {
+    localStorage.clear();
+    const root = await mount();
+    const open = () => click(document.querySelector("table.positions tbody tr.clickable"));
+    const chart = () => document.querySelector(".chart-wrap [data-drawings]")!;
+    await open();
+    await click(document.querySelector('[aria-label="Retração de Fibonacci"]'));
+    expect(chart().getAttribute("data-tool")).toBe("fib_retracement");
+    expect(document.body.textContent).toContain("Clique onde o movimento começou e onde terminou.");
+    await click(chart());
+    expect(chart().getAttribute("data-tool")).toBe("");
+    expect(chart().getAttribute("data-drawings")).toBe("fib_retracement@bitcoin");
+    await act(async () => root.unmount());
+    await mount();
+    await open();
+    expect(chart().getAttribute("data-drawings")).toBe("fib_retracement@bitcoin");
+    await click(chart());
+    await act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete" })));
+    expect(chart().getAttribute("data-drawings")).toBe("");
     localStorage.clear();
   });
 

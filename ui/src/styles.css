@@ -1360,28 +1360,47 @@ tr.selected td {
   opacity: 0.5;
   cursor: default;
 }
-.indicator-menu {
-  left: 0;
-  right: auto;
-  width: 432px;
-  max-width: 80vw;
-  padding: 10px 12px;
-  gap: 10px;
-}
-.indicator-menu.to-left {
-  left: auto;
-  right: 0;
-}
-.indicator-menu fieldset {
-  border: 0;
+.indicator-list {
+  list-style: none;
   margin: 0;
   padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  flex-shrink: 0;
 }
-.indicator-menu legend {
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 0 0 4px;
+.indicator-list button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.indicator-list button:hover:not(:disabled),
+.indicator-list button:focus-visible {
+  background: var(--surface-2);
+}
+.indicator-list button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.indicator-active {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.indicator-active header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.indicator-row > :first-child {
+  flex: 1;
 }
 .indicator-row {
   display: flex;
@@ -1399,7 +1418,90 @@ tr.selected td {
   width: 3.4rem;
   padding: 3px 6px;
 }
+.chart-full {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+}
+.chart-area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.draw-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.draw-bar hr {
+  width: 100%;
+  margin: 3px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.draw-tool {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.draw-tool:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.draw-tool.on {
+  background: var(--primary);
+  color: #fff;
+}
+.draw-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.draw-editor {
+  position: absolute;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 5px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+  white-space: nowrap;
+}
+p.draw-editor {
+  pointer-events: none;
+}
+.draw-color {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.draw-color.on {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
 .chart-wrap {
+  display: flex;
+  gap: 8px;
   transition: opacity 0.15s;
 }
 .chart-wrap.loading {

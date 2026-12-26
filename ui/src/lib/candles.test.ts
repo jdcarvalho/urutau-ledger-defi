@@ -46,8 +46,16 @@ describe("candles", () => {
     const first = loadChartPrefs();
     expect(first).toMatchObject({ interval: "1d", type: "candles", inBase: false });
     const indicators = { ...first.indicators, RSI: { on: true, params: [21, 80, 20] } };
-    saveChartPrefs({ interval: "4h", type: "line", inBase: true, indicators });
-    expect(loadChartPrefs()).toEqual({ interval: "4h", type: "line", inBase: true, indicators });
+    const chosen = {
+      interval: "4h",
+      type: "line",
+      inBase: true,
+      indicators,
+      drawColor: "#ea3943",
+      magnet: false,
+    } as const;
+    saveChartPrefs(chosen);
+    expect(loadChartPrefs()).toEqual(chosen);
     localStorage.setItem("urutau.assetChart", '{"interval":"toString"}');
     expect(loadChartPrefs().interval).toBe("1d");
   });

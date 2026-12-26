@@ -128,7 +128,7 @@ export function AssetDetail({ route }: { route: Extract<Route, { kind: "asset" }
         </button>
       </header>
 
-      {route.coinId && <AssetChart coinId={route.coinId} symbol={route.symbol} />}
+      {route.coinId && <AssetChart key={route.coinId} coinId={route.coinId} symbol={route.symbol} />}
 
       {row && (
         <section className="card summary">

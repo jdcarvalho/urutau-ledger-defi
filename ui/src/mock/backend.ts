@@ -18,6 +18,7 @@ import type { CashStatus } from "../bindings/CashStatus";
 import type { Candle } from "../bindings/Candle";
 import type { CandleInterval } from "../bindings/CandleInterval";
 import type { CandleSeries } from "../bindings/CandleSeries";
+import type { ChartDrawing } from "../bindings/ChartDrawing";
 import type { ClassifyInput } from "../bindings/ClassifyInput";
 import type { DefiAccount } from "../bindings/DefiAccount";
 import type { DefiAccountInput } from "../bindings/DefiAccountInput";
@@ -58,7 +59,10 @@ const dbInfo: DatabaseInfo = { path: MOCK_DB, defaultPath: MOCK_DB, isDefault: t
 let db: MockDb = seed();
 
 /** Resets the mock database (tests). */
+let drawings: ChartDrawing[] = [];
+
 export function resetMock(): void {
+  drawings = [];
   db = seed();
   urutauSync = syncOff();
 }
@@ -624,6 +628,7 @@ function candlesFor(
     interval,
     intervals: Object.keys(CANDLE_MS) as CandleInterval[],
     currency,
+    rate: inBase ? (FIAT_PER_USD[currency] ?? "1") : "1",
     source: "binance",
     hasMore: now - end < 1200,
   };
@@ -952,6 +957,17 @@ const handlers: Record<string, Handler> = {
   fetch_quote: () => true,
   get_candles: ({ coinId, interval, before, inBase }) =>
     candlesFor(coinId as string, interval as CandleInterval, before as string | null, inBase === true),
+
+  list_drawings: ({ coinId }) => drawings.filter((d) => d.coinId === coinId),
+  save_drawing: ({ drawing }) => {
+    const d = drawing as ChartDrawing;
+    const i = drawings.findIndex((x) => x.id === d.id);
+    if (i < 0) drawings.push(d);
+    else drawings[i] = d;
+  },
+  delete_drawing: ({ id }) => {
+    drawings = drawings.filter((d) => d.id !== id);
+  },
 
   get_rebalance: ({ walletId }) => rebalance(walletId as string),
   apply_rebalance: ({ walletId }) => {

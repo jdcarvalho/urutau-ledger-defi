@@ -6,20 +6,30 @@ import {
   type Chart,
   type DeepPartial,
   type IndicatorDrawParams,
+  type Overlay,
+  type OverlayStyle,
   type Styles,
 } from "klinecharts";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { CandleSeries } from "../bindings/CandleSeries";
+import type { ChartDrawing } from "../bindings/ChartDrawing";
+import type { DrawingTool } from "../bindings/DrawingTool";
 import { PERIODS, dateTemplate, isDaily, localizeNumber, pricePrecision, toBar } from "../lib/candles";
-import { INDICATORS, INDICATOR_IDS, type ActiveIndicator } from "../lib/indicators";
+import { OVERLAY_OF, newDrawingId } from "../lib/drawings";
+import {
+  INDICATORS,
+  INDICATOR_IDS,
+  PANE_HEIGHT,
+  type ActiveIndicator,
+  type IndicatorId,
+} from "../lib/indicators";
+import "../lib/overlays";
 import { cssVar } from "./EChart";
 
 /** How often the open candle is updated while the chart is on screen. */
 const LIVE_MS = 60_000;
 const CANDLE_PANE = "candle_pane";
-/** Height of each indicator pane below the candles. */
-const PANE_HEIGHT = 96;
 
 function chartStyles(type: "candles" | "line", hasVolume: boolean): DeepPartial<Styles> {
   const up = cssVar("--up");
@@ -77,13 +87,67 @@ function chartStyles(type: "candles" | "line", hasVolume: boolean): DeepPartial<
       ohlc: { upColor: up, downColor: down, noChangeColor: muted },
       bars: [{ upColor: `${up}b3`, downColor: `${down}b3`, noChangeColor: muted }],
       circles: [{ upColor: up, downColor: down, noChangeColor: muted }],
-      tooltip: { title: { color: muted, family }, legend: { color: text, family } },
+      tooltip: {
+        title: { color: muted, family },
+        legend: { color: text, family },
+        features: [
+          {
+            id: "remove",
+            position: "right",
+            marginLeft: 8,
+            marginTop: 6,
+            marginRight: 0,
+            marginBottom: 0,
+            paddingLeft: 3,
+            paddingTop: 3,
+            paddingRight: 3,
+            paddingBottom: 3,
+            size: 8,
+            color: muted,
+            activeColor: text,
+            backgroundColor: "transparent",
+            activeBackgroundColor: border,
+            borderRadius: 3,
+            type: "path",
+            content: { style: "stroke", path: "M1 1L7 7M7 1L1 7", lineWidth: 1.2 },
+          },
+        ],
+      },
     },
     separator: { color: border },
     xAxis: axis,
     yAxis: axis,
     crosshair: { horizontal: crosshair, vertical: crosshair },
   };
+}
+
+const DRAWINGS = "drawings";
+
+function drawingStyles(color: string): DeepPartial<OverlayStyle> {
+  return {
+    point: {
+      color,
+      borderColor: `${color}59`,
+      activeColor: color,
+      activeBorderColor: `${color}59`,
+      radius: 4,
+      activeRadius: 4,
+    },
+    line: { color, size: 1.5 },
+    polygon: { color: `${color}26`, borderColor: color },
+    // Labels of its points on the axes.
+    text: { color: "#fff", family: cssVar("--font"), backgroundColor: color, borderColor: color },
+  };
+}
+
+/** The drawing as it is on the chart, with prices back in USD. Null while it has no usable point. */
+function readOverlay(o: Overlay, from: Omit<ChartDrawing, "points">, rate: number): ChartDrawing | null {
+  const points = o.points.flatMap(({ timestamp, value }) =>
+    timestamp === undefined || value === undefined
+      ? []
+      : [{ t: new Date(timestamp).toISOString(), price: value / rate }],
+  );
+  return points.length > 0 && points.length === o.points.length ? { ...from, points } : null;
 }
 
 /** Overbought and oversold: a dashed line and its value at each level, with the band shaded. */
@@ -129,6 +193,15 @@ export function CandleChart({
   ariaLabel,
   loadOlder,
   loadLatest,
+  onRemoveIndicator,
+  drawings,
+  hideDrawings,
+  tool,
+  drawColor,
+  magnet,
+  onDrawn,
+  onMoved,
+  onSelect,
 }: {
   series: CandleSeries;
   type: "candles" | "line";
@@ -141,6 +214,17 @@ export function CandleChart({
   ariaLabel: string;
   loadOlder: (series: CandleSeries, before: string) => Promise<CandleSeries>;
   loadLatest: (series: CandleSeries) => Promise<CandleSeries>;
+  onRemoveIndicator: (id: IndicatorId) => void;
+  drawings: ChartDrawing[];
+  hideDrawings: boolean;
+  /** Tool in use: the next clicks draw with it, until `onDrawn`. */
+  tool: DrawingTool | null;
+  drawColor: string;
+  magnet: boolean;
+  /** Null when the drawing came out empty. */
+  onDrawn: (d: ChartDrawing | null) => void;
+  onMoved: (d: ChartDrawing) => void;
+  onSelect: (id: string, selected: boolean) => void;
 }) {
   const { t } = useTranslation();
   const el = useRef<HTMLDivElement>(null);
@@ -149,6 +233,10 @@ export function CandleChart({
   useEffect(() => {
     load.current = { loadOlder, loadLatest };
   }, [loadOlder, loadLatest]);
+  const on = useRef({ onRemoveIndicator, onDrawn, onMoved, onSelect, drawings });
+  useEffect(() => {
+    on.current = { onRemoveIndicator, onDrawn, onMoved, onSelect, drawings };
+  });
 
   useEffect(() => {
     const dom = el.current;
@@ -156,6 +244,11 @@ export function CandleChart({
     // The app has its own shortcuts: the library's are off.
     const c = init(dom, { hotkey: { enabled: false } });
     chart.current = c;
+    c?.subscribeAction("onIndicatorTooltipFeatureClick", (data) => {
+      const name = (data as { indicator?: { name: string } }).indicator?.name;
+      const id = INDICATOR_IDS.find((x) => x === name);
+      if (id) on.current.onRemoveIndicator(id);
+    });
     const ro = new ResizeObserver(() => c?.resize());
     ro.observe(dom);
     return () => {
@@ -220,6 +313,7 @@ export function CandleChart({
         if (exists) c.removeIndicator({ id });
         continue;
       }
+      const def = INDICATORS[id];
       const config = {
         id,
         name: id,
@@ -232,16 +326,17 @@ export function CandleChart({
             color,
           })),
         },
-        // SAR keeps the library's own params; volume has none, to leave its averages out.
-        ...(id === "SAR" ? {} : { calcParams: wanted.params }),
-        // MACD follows the price's scale, which the library doesn't know; these two go 0 to 100.
-        ...(id === "MACD" ? { precision } : id === "RSI" || id === "KDJ" ? { precision: 2 } : {}),
+        // Fixed ones keep the library's params; volume has none, to leave its averages out.
+        ...(def.fixed ? {} : { calcParams: wanted.params }),
+        ...(def.precision === undefined
+          ? {}
+          : { precision: def.precision === "price" ? precision : def.precision }),
         ...(wanted.levels
           ? { extendData: { ...wanted.levels }, draw: drawLevels, minValue: 0, maxValue: 100 }
           : {}),
       };
       if (exists) c.overrideIndicator(config);
-      else if (INDICATORS[id].overlay) c.createIndicator({ ...config, paneId: CANDLE_PANE }, true);
+      else if (def.overlay) c.createIndicator({ ...config, paneId: CANDLE_PANE }, true);
       else {
         const paneId = `pane_${id}`;
         c.createIndicator({ ...config, paneId });
@@ -302,6 +397,67 @@ export function CandleChart({
       clearInterval(timer);
     };
   }, [series, precision]);
+
+  const rate = Number(series.rate) || 1;
+  const mode = magnet ? "weak_magnet" : "normal";
+  useEffect(() => {
+    const c = chart.current;
+    if (!c) return;
+    for (const o of c.getOverlays({ groupId: DRAWINGS }))
+      if (!drawings.some((d) => d.id === o.id)) c.removeOverlay({ id: o.id });
+    for (const d of drawings) {
+      const config = {
+        id: d.id,
+        points: d.points.map((p) => ({ timestamp: new Date(p.t).getTime(), value: p.price * rate })),
+        styles: drawingStyles(d.color),
+        extendData: d.text,
+        visible: !hideDrawings,
+        mode,
+        onPressedMoveEnd: ({ overlay }: { overlay: Overlay }) => {
+          const now = on.current.drawings.find((x) => x.id === d.id);
+          const moved = now && readOverlay(overlay, now, rate);
+          if (moved && JSON.stringify(moved.points) !== JSON.stringify(now.points)) on.current.onMoved(moved);
+        },
+        onSelected: () => on.current.onSelect(d.id, true),
+        onDeselected: () => on.current.onSelect(d.id, false),
+        // The library deletes on right click; here only the button and the Delete key do.
+        onRightClick: (e: { preventDefault?: () => void }) => e.preventDefault?.(),
+      } as const;
+      if (c.getOverlays({ id: d.id }).length > 0) c.overrideOverlay(config);
+      else c.createOverlay({ ...config, name: OVERLAY_OF[d.tool], groupId: DRAWINGS, paneId: CANDLE_PANE });
+    }
+  }, [drawings, hideDrawings, rate, mode]);
+
+  const defaultText = t("asset.drawingDefaultText");
+  useEffect(() => {
+    const c = chart.current;
+    if (!c || !tool) return;
+    const id = newDrawingId();
+    let done = false;
+    c.createOverlay({
+      id,
+      name: OVERLAY_OF[tool],
+      paneId: CANDLE_PANE,
+      groupId: "drawing",
+      mode,
+      styles: drawingStyles(drawColor),
+      extendData: tool === "text" ? defaultText : null,
+      onDrawEnd: ({ overlay }) => {
+        done = true;
+        const text = tool === "text" ? defaultText : null;
+        const drawn = readOverlay(overlay, { id, coinId: "", tool, color: drawColor, text }, rate);
+        // Out of the library's own event: the saved drawing takes this one's place.
+        setTimeout(() => {
+          c.removeOverlay({ id });
+          on.current.onDrawn(drawn);
+        });
+      },
+      onRightClick: (e) => e.preventDefault?.(),
+    });
+    return () => {
+      if (!done) c.removeOverlay({ id });
+    };
+  }, [tool, drawColor, mode, rate, defaultText]);
 
   return <div ref={el} style={{ height: total, width: "100%" }} role="img" aria-label={ariaLabel} />;
 }

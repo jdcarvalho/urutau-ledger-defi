@@ -3,14 +3,28 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { CandleInterval } from "../bindings/CandleInterval";
 import type { CandleSeries } from "../bindings/CandleSeries";
+import type { ChartDrawing } from "../bindings/ChartDrawing";
+import type { DrawingTool } from "../bindings/DrawingTool";
 import { errorText } from "../errors";
+import { confirmAction } from "../files";
 import { loadChartPrefs, saveChartPrefs, type ChartPrefs } from "../lib/candles";
-import { activeIndicators, type IndicatorId, type IndicatorSetting } from "../lib/indicators";
+import {
+  INDICATORS,
+  PANE_HEIGHT,
+  activeIndicators,
+  type IndicatorId,
+  type IndicatorSetting,
+} from "../lib/indicators";
 import { useApp } from "../store";
 import { CandleChart } from "./CandleChart";
+import { DrawingBar, DrawingEditor } from "./DrawingBar";
 import { IndicatorMenu } from "./IndicatorMenu";
+import { useDrawings } from "./useDrawings";
 
 const INTERVALS: CandleInterval[] = ["15m", "1h", "4h", "1d", "1w"];
+const HEIGHT = 420;
+/** Full screen: what the bar and margins take from the window's height, and each pane. */
+const FULL_CHROME = 90;
 
 /** Price chart of a coin: candles or line, by interval, in USD or in the base currency. */
 export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string }) {
@@ -30,8 +44,8 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
     saveChartPrefs(next);
   };
 
-  const setIndicator = (id: IndicatorId, s: IndicatorSetting) =>
-    change({ indicators: { ...prefs.indicators, [id]: s } });
+  const setIndicators = (s: Partial<Record<IndicatorId, IndicatorSetting>>) =>
+    change({ indicators: { ...prefs.indicators, ...s } });
   const hasVolume = series === null || series.candles.some((c) => c.volume !== null);
   const indicators = useMemo(
     () => activeIndicators(prefs.indicators, hasVolume),
@@ -67,12 +81,64 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
     [coinId, symbol],
   );
 
+  const { drawings, save, remove } = useDrawings(coinId);
+  const [tool, setTool] = useState<DrawingTool | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const selected = hidden ? undefined : drawings.find((d) => d.id === selectedId);
+  const pick = (k: DrawingTool | null) => {
+    setTool(k);
+    setSelectedId(null);
+    if (k) setHidden(false);
+  };
+  const drawn = (d: ChartDrawing | null) => {
+    setTool(null);
+    if (!d) return;
+    save({ ...d, coinId });
+    setSelectedId(d.id);
+  };
+  const edit = (d: ChartDrawing) => {
+    save(d);
+    if (d.color !== prefs.drawColor) change({ drawColor: d.color });
+  };
+  const clear = async () => {
+    if (await confirmAction(t("asset.drawingClearConfirm", { count: drawings.length, symbol })))
+      remove(drawings.map((d) => d.id));
+  };
+
+  const [full, setFull] = useState(false);
+  const [windowHeight, setWindowHeight] = useState(window.innerHeight);
+  useEffect(() => {
+    const onResize = () => setWindowHeight(window.innerHeight);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  const panes = indicators.filter((x) => !INDICATORS[x.id].overlay).length;
+  const height = full ? Math.max(240, windowHeight - FULL_CHROME - panes * PANE_HEIGHT) : HEIGHT;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && e.target.closest("input, textarea, select");
+      if (document.querySelector('[aria-modal="true"]')) return;
+      if (e.key === "Escape") {
+        if (tool) setTool(null);
+        else if (selectedId) setSelectedId(null);
+        else setFull(false);
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selected && !typing) {
+        e.preventDefault();
+        remove([selected.id]);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tool, selectedId, selected, remove]);
+
   const intervals = series?.intervals ?? INTERVALS;
   // While loading, the button clicked; then the interval the source really had.
   const active = loading || !series ? interval : series.interval;
 
   return (
-    <section className="card">
+    <section className={full ? "card chart-full" : "card"}>
       <div className="chart-bar">
         <div className="seg" role="radiogroup" aria-label={t("asset.chartInterval")}>
           {intervals.map((i) => (
@@ -123,12 +189,12 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
             aria-pressed={prefs.indicators[id].on}
             disabled={id === "VOL" && !hasVolume}
             title={id === "VOL" && !hasVolume ? t("asset.indicatorNoVolume") : undefined}
-            onClick={() => setIndicator(id, { ...prefs.indicators[id], on: !prefs.indicators[id].on })}
+            onClick={() => setIndicators({ [id]: { ...prefs.indicators[id], on: !prefs.indicators[id].on } })}
           >
             {t(`asset.indicatorQuick.${id}`)}
           </button>
         ))}
-        <IndicatorMenu value={prefs.indicators} hasVolume={hasVolume} onChange={setIndicator} />
+        <IndicatorMenu value={prefs.indicators} hasVolume={hasVolume} onChange={setIndicators} />
         <span className="grow" />
         {series && (
           <span className="muted small">
@@ -138,17 +204,52 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
       </div>
       {series && series.candles.length > 1 ? (
         <div className={loading ? "chart-wrap loading" : "chart-wrap"} aria-busy={loading}>
-          <CandleChart
-            series={series}
-            type={type}
-            theme={settings?.theme ?? ""}
-            locale={locale}
-            height={380}
-            indicators={indicators}
-            ariaLabel={`${symbol} ${t(`asset.interval.${series.interval}`)} ${series.currency}`}
-            loadOlder={loadOlder}
-            loadLatest={loadLatest}
+          <DrawingBar
+            tool={tool}
+            magnet={prefs.magnet}
+            hidden={hidden}
+            full={full}
+            count={drawings.length}
+            onTool={pick}
+            onMagnet={() => change({ magnet: !prefs.magnet })}
+            onHidden={() => setHidden((h) => !h)}
+            onClear={() => void clear()}
+            onFull={() => setFull((x) => !x)}
           />
+          <div className="chart-area">
+            {tool ? (
+              <p className="draw-editor small">{t(`asset.drawingHints.${tool}`)}</p>
+            ) : (
+              selected && (
+                <DrawingEditor
+                  key={selected.id}
+                  drawing={selected}
+                  onChange={edit}
+                  onDelete={() => remove([selected.id])}
+                />
+              )
+            )}
+            <CandleChart
+              series={series}
+              type={type}
+              theme={settings?.theme ?? ""}
+              locale={locale}
+              height={height}
+              indicators={indicators}
+              ariaLabel={`${symbol} ${t(`asset.interval.${series.interval}`)} ${series.currency}`}
+              loadOlder={loadOlder}
+              loadLatest={loadLatest}
+              onRemoveIndicator={(id) => setIndicators({ [id]: { ...prefs.indicators[id], on: false } })}
+              drawings={drawings}
+              hideDrawings={hidden}
+              tool={tool}
+              drawColor={prefs.drawColor}
+              magnet={prefs.magnet}
+              onDrawn={drawn}
+              onMoved={save}
+              onSelect={(id, on) => setSelectedId((now) => (on ? id : now === id ? null : now))}
+            />
+          </div>
         </div>
       ) : loading ? (
         <p className="muted pad">{t("common.loading")}</p>

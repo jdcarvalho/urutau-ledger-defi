@@ -2011,7 +2011,24 @@ pub async fn candles(
                 c.close *= rate;
             }
             series.currency = base;
+            series.rate = rate;
         }
     }
     Ok(series)
+}
+
+/// Saves a drawing of an asset chart (new or changed).
+pub fn save_drawing(store: &Store, d: &ChartDrawing) -> CmdResult<()> {
+    let color = d.color.strip_prefix('#').unwrap_or_default();
+    let valid = !d.id.is_empty()
+        && !d.coin_id.is_empty()
+        && (1..=5000).contains(&d.points.len())
+        && d.points.iter().all(|p| p.price.is_finite())
+        && color.len() == 6
+        && color.chars().all(|c| c.is_ascii_hexdigit())
+        && d.text.as_ref().is_none_or(|t| t.chars().count() <= 200);
+    if !valid {
+        return Err(CmdError::new("chart.invalid_drawing", "invalid drawing"));
+    }
+    Ok(store.upsert_drawing(d)?)
 }

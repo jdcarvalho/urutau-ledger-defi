@@ -1,19 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   INDICATORS,
   INDICATOR_IDS,
   defaultParams,
+  searchIndicators,
   validParams,
   type IndicatorId,
   type IndicatorSetting,
   type IndicatorSettings,
 } from "../lib/indicators";
+import { Modal } from "./Modal";
 
-/** Width of `.indicator-menu` plus a margin, in px. */
-const MENU_WIDTH = 460;
-
-/** "Indicadores ▾": turns each indicator on or off and sets its periods. */
+/** Button and window to find, add, configure and remove the chart's indicators. */
 export function IndicatorMenu({
   value,
   hasVolume,
@@ -21,82 +20,104 @@ export function IndicatorMenu({
 }: {
   value: IndicatorSettings;
   hasVolume: boolean;
-  onChange: (id: IndicatorId, s: IndicatorSetting) => void;
+  onChange: (changes: Partial<Record<IndicatorId, IndicatorSetting>>) => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [toLeft, setToLeft] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-  const count = INDICATOR_IDS.filter((id) => value[id].on).length;
-
-  const group = (overlay: boolean) => (
-    <fieldset>
-      <legend>{t(overlay ? "asset.indicatorsOver" : "asset.indicatorsBelow")}</legend>
-      {INDICATOR_IDS.filter((id) => INDICATORS[id].overlay === overlay).map((id) => {
-        const unavailable = !hasVolume && INDICATORS[id].needsVolume === true;
-        return (
-          <div key={id} className="indicator-row">
-            <label title={unavailable ? t("asset.indicatorNoVolume") : undefined}>
-              <input
-                type="checkbox"
-                checked={value[id].on}
-                disabled={unavailable}
-                onChange={(e) => onChange(id, { ...value[id], on: e.target.checked })}
-              />{" "}
-              {t(`asset.indicator.${id}`)}
-            </label>
-            {value[id].on && !unavailable && INDICATORS[id].params.length > 0 && (
-              <ParamInputs
-                id={id}
-                params={value[id].params}
-                onChange={(params) => onChange(id, { on: true, params })}
-              />
-            )}
-          </div>
-        );
-      })}
-    </fieldset>
-  );
+  const [query, setQuery] = useState("");
+  const close = useCallback(() => setOpen(false), []);
+  const name = (id: IndicatorId) => t(`asset.indicator.${id}`);
+  const active = INDICATOR_IDS.filter((id) => value[id].on);
+  const { found, hidden } = searchIndicators(query, value, name);
+  const set = (id: IndicatorId, s: Partial<IndicatorSetting>) => onChange({ [id]: { ...value[id], ...s } });
+  const unavailable = (id: IndicatorId) => !hasVolume && INDICATORS[id].needsVolume === true;
 
   return (
-    <div className="menu-wrap" ref={ref}>
+    <>
       <button
         className="btn small"
         aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={(e) => {
-          // Opens to the side where it fits.
-          setToLeft(e.currentTarget.getBoundingClientRect().left + MENU_WIDTH > window.innerWidth);
-          setOpen((o) => !o);
+        onClick={() => {
+          setQuery("");
+          setOpen(true);
         }}
       >
         {t("asset.indicators")}
-        {count > 0 && ` (${count})`} <span aria-hidden="true">▾</span>
+        {active.length > 0 && ` (${active.length})`}
       </button>
       {open && (
-        <div
-          className={toLeft ? "menu indicator-menu to-left" : "menu indicator-menu"}
-          role="dialog"
-          aria-label={t("asset.indicators")}
-        >
-          {group(true)}
-          {group(false)}
-        </div>
+        <Modal title={t("asset.indicators")} onClose={close}>
+          <input
+            className="input"
+            type="search"
+            placeholder={t("asset.indicatorSearch")}
+            aria-label={t("asset.indicatorSearch")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <ul className="indicator-list" aria-label={t("asset.indicatorAdd")}>
+            {found.map((id) => (
+              <li key={id}>
+                <button
+                  disabled={value[id].on || unavailable(id)}
+                  title={unavailable(id) ? t("asset.indicatorNoVolume") : undefined}
+                  onClick={() => set(id, { on: true })}
+                >
+                  <span>{name(id)}</span>
+                  <span className="muted small">
+                    {value[id].on
+                      ? t("asset.indicatorAdded")
+                      : t(INDICATORS[id].overlay ? "asset.indicatorsOver" : "asset.indicatorsBelow")}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {found.length === 0 && <p className="muted small">{t("asset.indicatorNone")}</p>}
+          {hidden > 0 && <p className="muted small">{t("asset.indicatorMore", { count: hidden })}</p>}
+          {active.length > 0 && (
+            <section aria-label={t("asset.indicatorsActive")} className="indicator-active">
+              <header>
+                <h3 className="card-title">{t("asset.indicatorsActive")}</h3>
+                {active.length > 1 && (
+                  <button
+                    className="link small"
+                    onClick={() =>
+                      onChange(Object.fromEntries(active.map((id) => [id, { ...value[id], on: false }])))
+                    }
+                  >
+                    {t("asset.indicatorRemoveAll")}
+                  </button>
+                )}
+              </header>
+              {active.map((id) => (
+                <div key={id} className="indicator-row">
+                  <span title={unavailable(id) ? t("asset.indicatorNoVolume") : undefined}>
+                    {name(id)}
+                    {unavailable(id) && " ⚠"}
+                  </span>
+                  {INDICATORS[id].params.length > 0 && (
+                    <ParamInputs
+                      id={id}
+                      params={value[id].params}
+                      onChange={(params) => set(id, { params })}
+                    />
+                  )}
+                  <button
+                    className="icon-btn"
+                    aria-label={t("asset.indicatorRemove", { name: name(id) })}
+                    title={t("asset.indicatorRemove", { name: name(id) })}
+                    onClick={() => set(id, { on: false })}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </section>
+          )}
+        </Modal>
       )}
-    </div>
+    </>
   );
 }
 

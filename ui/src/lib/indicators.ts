@@ -1,5 +1,29 @@
-/** Indicators offered in the asset chart, in menu and pane order. Calculated by KLineChart. */
-export const INDICATOR_IDS = ["MA", "EMA", "BOLL", "SAR", "VOL", "MACD", "RSI", "KDJ", "OBV"] as const;
+/** Indicators offered in the asset chart: the usual ones first, also the order of the panes. */
+export const INDICATOR_IDS = [
+  "MA",
+  "EMA",
+  "VOL",
+  "RSI",
+  "MACD",
+  "BOLL",
+  "SAR",
+  "ATR",
+  "KDJ",
+  "OBV",
+  "DMI",
+  "CCI",
+  "WR",
+  "AO",
+  "MTM",
+  "ROC",
+  "TRIX",
+  "BBI",
+  "BIAS",
+  "PVT",
+  "EMV",
+  "PSY",
+  "VR",
+] as const;
 export type IndicatorId = (typeof INDICATOR_IDS)[number];
 
 export interface IndicatorParam {
@@ -19,10 +43,18 @@ export interface IndicatorDef {
   /** Params are independent lines: any of them may be left empty, but not all. */
   optionalParams?: boolean;
   needsVolume?: boolean;
+  /** Drawn with the library's own params. */
+  fixed?: boolean;
+  /** Decimal places, or the price's own for the ones on its scale. The default is 4. */
+  precision?: number | "price";
+  /** Other names people search for. */
+  aliases?: string;
   colors: string[];
 }
 
 const period = (n: number, label = "period"): IndicatorParam => ({ label, default: n, min: 1, max: 500 });
+
+const LINE_PAIR = ["#3d8bfd", "#ff9600"];
 
 export const INDICATORS: Record<IndicatorId, IndicatorDef> = {
   MA: {
@@ -42,11 +74,13 @@ export const INDICATORS: Record<IndicatorId, IndicatorDef> = {
     params: [period(20), { label: "deviations", default: 2, min: 0.1, max: 10, decimal: true }],
     colors: ["#8a94a8", "#8a94a8", "#8a94a8"],
   },
-  SAR: { overlay: true, params: [], colors: [] },
+  SAR: { overlay: true, params: [], fixed: true, colors: [], aliases: "parabolic parabolico stop" },
   VOL: { overlay: false, params: [], needsVolume: true, colors: [] },
   MACD: {
     overlay: false,
     params: [period(12, "fast"), period(26, "slow"), period(9, "signal")],
+    precision: "price",
+    aliases: "moving average convergence divergence convergencia divergencia",
     colors: ["#3d8bfd", "#ff9600"],
   },
   RSI: {
@@ -56,18 +90,123 @@ export const INDICATORS: Record<IndicatorId, IndicatorDef> = {
       { label: "overbought", default: 70, min: 1, max: 99 },
       { label: "oversold", default: 30, min: 1, max: 99 },
     ],
+    precision: 2,
+    aliases: "relative strength index forca relativa",
     colors: ["#a56eea"],
   },
   KDJ: {
     overlay: false,
     params: [period(9), period(3, "smoothK"), period(3, "smoothD")],
+    precision: 2,
+    aliases: "stochastic estocastico",
     colors: ["#3d8bfd", "#ff9600", "#e11d74"],
   },
   OBV: {
     overlay: false,
     params: [period(30, "average")],
     needsVolume: true,
-    colors: ["#3d8bfd", "#ff9600"],
+    aliases: "on balance volume saldo",
+    colors: LINE_PAIR,
+  },
+  ATR: {
+    overlay: false,
+    params: [period(14)],
+    precision: "price",
+    aliases: "average true range volatility volatilidade amplitude",
+    colors: ["#ff9600"],
+  },
+  DMI: {
+    overlay: false,
+    params: [period(14), period(6, "smoothing")],
+    precision: 2,
+    aliases: "adx directional movement index movimento direcional",
+    colors: ["#16c784", "#ea3943", "#3d8bfd", "#ff9600"],
+  },
+  CCI: {
+    overlay: false,
+    params: [period(20)],
+    precision: 2,
+    aliases: "commodity channel index canal de commodities",
+    colors: ["#01b8b7"],
+  },
+  WR: {
+    overlay: false,
+    params: [period(14)],
+    precision: 2,
+    aliases: "williams %r percent range",
+    colors: ["#e11d74"],
+  },
+  AO: {
+    overlay: false,
+    params: [period(5, "fast"), period(34, "slow")],
+    precision: "price",
+    aliases: "awesome oscillator oscilador incrivel",
+    colors: [],
+  },
+  MTM: {
+    overlay: false,
+    params: [period(12), period(6, "average")],
+    precision: "price",
+    aliases: "momentum momento",
+    colors: LINE_PAIR,
+  },
+  ROC: {
+    overlay: false,
+    params: [period(12), period(6, "average")],
+    precision: 2,
+    aliases: "rate of change taxa de variacao",
+    colors: LINE_PAIR,
+  },
+  TRIX: {
+    overlay: false,
+    params: [period(12), period(9, "average")],
+    aliases: "triple exponential media tripla",
+    colors: LINE_PAIR,
+  },
+  BBI: {
+    overlay: true,
+    params: [],
+    fixed: true,
+    aliases: "bull bear index touro urso",
+    colors: ["#e11d74"],
+  },
+  BIAS: {
+    overlay: false,
+    optionalParams: true,
+    params: [period(6), period(12), period(24)],
+    precision: 2,
+    aliases: "desvio da media deviation",
+    colors: ["#ff9600", "#3d8bfd", "#e11d74"],
+  },
+  PVT: {
+    overlay: false,
+    params: [],
+    fixed: true,
+    needsVolume: true,
+    aliases: "price volume trend tendencia preco",
+    colors: ["#01b8b7"],
+  },
+  EMV: {
+    overlay: false,
+    params: [period(14), period(9, "average")],
+    needsVolume: true,
+    aliases: "ease of movement facilidade de movimento",
+    colors: LINE_PAIR,
+  },
+  PSY: {
+    overlay: false,
+    params: [period(12), period(6, "average")],
+    precision: 2,
+    aliases: "psychological line linha psicologica",
+    colors: LINE_PAIR,
+  },
+  VR: {
+    overlay: false,
+    params: [period(26), period(6, "average")],
+    needsVolume: true,
+    precision: 2,
+    aliases: "volume ratio variation razao",
+    colors: LINE_PAIR,
   },
 };
 
@@ -111,6 +250,39 @@ export function readIndicators(saved: unknown): IndicatorSettings {
       ];
     }),
   ) as IndicatorSettings;
+}
+
+/** Height of each indicator pane below the candles, in px. */
+export const PANE_HEIGHT = 96;
+
+/** How many indicators the window shows before a search. */
+export const SUGGESTIONS = 5;
+
+const plain = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/**
+ * Indicators for the window. Without a query, the first ones not on the chart yet and how many
+ * were left out; with one, all that match every word, by name, abbreviation or another name.
+ */
+export function searchIndicators(
+  query: string,
+  s: IndicatorSettings,
+  name: (id: IndicatorId) => string,
+): { found: IndicatorId[]; hidden: number } {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    const off = INDICATOR_IDS.filter((id) => !s[id].on);
+    return { found: off.slice(0, SUGGESTIONS), hidden: Math.max(0, off.length - SUGGESTIONS) };
+  }
+  const found = INDICATOR_IDS.filter((id) => {
+    const text = plain(`${id} ${name(id)} ${INDICATORS[id].aliases ?? ""}`);
+    return words.every((w) => text.includes(w));
+  });
+  return { found, hidden: 0 };
 }
 
 export interface ActiveIndicator {

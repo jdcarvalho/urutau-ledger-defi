@@ -1,5 +1,6 @@
 import type { Candle } from "../bindings/Candle";
 import type { CandleInterval } from "../bindings/CandleInterval";
+import { DRAWING_COLORS } from "./drawings";
 import { readIndicators, type IndicatorSettings } from "./indicators";
 
 /** A candle as the chart library reads it (display only: calculations stay on decimals). */
@@ -68,6 +69,10 @@ export interface ChartPrefs {
   /** Prices in the base currency instead of USD. */
   inBase: boolean;
   indicators: IndicatorSettings;
+  /** Color of new drawings. */
+  drawColor: string;
+  /** Drawing points stick to the candle's open, high, low or close. */
+  magnet: boolean;
 }
 
 const KEY = "urutau.assetChart";
@@ -76,6 +81,8 @@ const DEFAULTS: ChartPrefs = {
   type: "candles",
   inBase: false,
   indicators: readIndicators(null),
+  drawColor: DRAWING_COLORS[0],
+  magnet: true,
 };
 
 export function loadChartPrefs(): ChartPrefs {
@@ -86,6 +93,8 @@ export function loadChartPrefs(): ChartPrefs {
       type: p.type === "line" ? "line" : "candles",
       inBase: p.inBase === true,
       indicators: readIndicators(p.indicators),
+      drawColor: DRAWING_COLORS.includes(p.drawColor ?? "") ? p.drawColor! : DEFAULTS.drawColor,
+      magnet: p.magnet !== false,
     };
   } catch {
     return DEFAULTS;

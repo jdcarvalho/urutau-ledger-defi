@@ -11,6 +11,7 @@ import type { BuySimulation } from "./bindings/BuySimulation";
 import type { CatalogCoin } from "./bindings/CatalogCoin";
 import type { CandleInterval } from "./bindings/CandleInterval";
 import type { CandleSeries } from "./bindings/CandleSeries";
+import type { ChartDrawing } from "./bindings/ChartDrawing";
 import type { ClassifyInput } from "./bindings/ClassifyInput";
 import type { CmcChoice } from "./bindings/CmcChoice";
 import type { CmcImportResult } from "./bindings/CmcImportResult";
@@ -85,6 +86,9 @@ export const api = {
     before: string | null,
     inBase: boolean,
   ) => invoke<CandleSeries>("get_candles", { coinId, symbol, interval, before, inBase }),
+  listDrawings: (coinId: string) => invoke<ChartDrawing[]>("list_drawings", { coinId }),
+  saveDrawing: (drawing: ChartDrawing) => invoke<void>("save_drawing", { drawing }),
+  deleteDrawing: (id: string) => invoke<void>("delete_drawing", { id }),
 
   // Rebalancing (RF8)
   getRebalance: (walletId: string) => invoke<RebalanceView>("get_rebalance", { walletId }),

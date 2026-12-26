@@ -121,6 +121,7 @@ impl CandleService {
                     interval: on_gecko,
                     intervals: CoinGecko::INTERVALS.to_vec(),
                     currency: "USD".into(),
+                    rate: Decimal::ONE,
                     source: "coingecko".into(),
                     has_more: false,
                 },
@@ -213,6 +214,7 @@ fn binance_series(candles: Vec<Candle>, interval: CandleInterval) -> CandleSerie
         interval,
         intervals: Binance::INTERVALS.to_vec(),
         currency: "USD".into(),
+        rate: Decimal::ONE,
         source: "binance".into(),
     }
 }

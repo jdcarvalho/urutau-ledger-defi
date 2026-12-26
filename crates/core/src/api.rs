@@ -238,10 +238,51 @@ pub struct CandleSeries {
     pub interval: CandleInterval,
     pub intervals: Vec<CandleInterval>,
     pub currency: String,
+    /// Units of `currency` per USD used in the conversion (1 for USD).
+    #[ts(type = "string")]
+    pub rate: Decimal,
     /// `binance` or `coingecko`.
     pub source: String,
     /// Older candles can be requested.
     pub has_more: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum DrawingTool {
+    TrendLine,
+    Ray,
+    HorizontalLine,
+    Channel,
+    Rectangle,
+    FibRetracement,
+    FibProjection,
+    Brush,
+    Text,
+}
+
+/// A point of a drawing: a place on the chart, not an amount, hence the float.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DrawingPoint {
+    pub t: DateTime<Utc>,
+    /// In USD, whatever the currency the chart was showing.
+    pub price: f64,
+}
+
+/// Something drawn on a coin's chart. Kept on this device only (not synced nor exported).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ChartDrawing {
+    pub id: Id,
+    pub coin_id: String,
+    pub tool: DrawingTool,
+    pub points: Vec<DrawingPoint>,
+    /// `#rrggbb`; Fibonacci levels have their own colors.
+    pub color: String,
+    pub text: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -1,0 +1,163 @@
+import {
+  registerIndicator,
+  registerOverlay,
+  type Chart,
+  type Coordinate,
+  type OverlayCreateFiguresCallback,
+  type OverlayFigure,
+} from "klinecharts";
+import { atr } from "./atr";
+import { PROJECTION, RETRACEMENT, projectionPrice, retracementPrice, type FibLevel } from "./drawings";
+
+/** What the library doesn't have: both Fibonacci tools, rectangle, plain text and the ATR. */
+
+/** Plain text, without the box the library puts behind it. */
+const bare = { backgroundColor: "transparent", borderSize: 0 };
+
+const defaults = {
+  needDefaultPointFigure: true,
+  needDefaultXAxisFigure: true,
+  needDefaultYAxisFigure: true,
+};
+
+/** A colored line and label per level, from the drawing to the right edge, and the guide line. */
+function levelFigures(
+  chart: Chart,
+  levels: (FibLevel & { price: number; y: number })[],
+  guide: Coordinate[],
+  width: number,
+): OverlayFigure[] {
+  const precision = chart.getSymbol()?.pricePrecision ?? 2;
+  const format = (v: string) => chart.getThousandsSeparator().format(v);
+  const x = Math.min(...guide.map((c) => c.x));
+  const figures: OverlayFigure[] = [];
+  levels.forEach((l, i) => {
+    const next = levels[i + 1];
+    if (next)
+      figures.push({
+        type: "polygon",
+        attrs: {
+          coordinates: [
+            { x, y: l.y },
+            { x: width, y: l.y },
+            { x: width, y: next.y },
+            { x, y: next.y },
+          ],
+        },
+        styles: { style: "fill", color: `${next.color}14` },
+        ignoreEvent: true,
+      });
+  });
+  for (const l of levels) {
+    figures.push({
+      type: "line",
+      attrs: {
+        coordinates: [
+          { x, y: l.y },
+          { x: width, y: l.y },
+        ],
+      },
+      styles: { color: l.color },
+    });
+    figures.push({
+      type: "text",
+      attrs: {
+        x: x + 4,
+        y: l.y,
+        text: `${format(String(l.ratio))} (${format(l.price.toFixed(precision))})`,
+        baseline: "bottom",
+      },
+      styles: {
+        color: l.color,
+        ...bare,
+        size: 11,
+        paddingLeft: 0,
+        paddingTop: 0,
+        paddingRight: 0,
+        paddingBottom: 2,
+      },
+      ignoreEvent: true,
+    });
+  }
+  figures.push({
+    type: "line",
+    attrs: { coordinates: guide },
+    styles: { style: "dashed", dashedValue: [4, 4] },
+  });
+  return figures;
+}
+
+const retracement: OverlayCreateFiguresCallback<unknown> = ({
+  chart,
+  overlay,
+  coordinates,
+  bounding,
+  yAxis,
+}) => {
+  const [a, b] = overlay.points.map((p) => p.value);
+  if (coordinates.length < 2 || a === undefined || b === undefined || !yAxis) return [];
+  const levels = RETRACEMENT.map((l) => {
+    const price = retracementPrice(a, b, l.ratio);
+    return { ...l, price, y: yAxis.convertToPixel(price) };
+  });
+  return levelFigures(chart, levels, coordinates, bounding.width);
+};
+
+const projection: OverlayCreateFiguresCallback<unknown> = ({
+  chart,
+  overlay,
+  coordinates,
+  bounding,
+  yAxis,
+}) => {
+  const [a, b, c] = overlay.points.map((p) => p.value);
+  if (coordinates.length < 2 || a === undefined || b === undefined || !yAxis) return [];
+  // Until the third click there is only the move to measure.
+  if (coordinates.length < 3 || c === undefined) return { type: "line", attrs: { coordinates } };
+  const levels = PROJECTION.map((l) => {
+    const price = projectionPrice(a, b, c, l.ratio);
+    return { ...l, price, y: yAxis.convertToPixel(price) };
+  });
+  return levelFigures(chart, levels, coordinates, bounding.width);
+};
+
+registerOverlay({
+  name: "urutau_fib_retracement",
+  totalStep: 3,
+  ...defaults,
+  createPointFigures: retracement,
+});
+registerOverlay({ name: "urutau_fib_projection", totalStep: 4, ...defaults, createPointFigures: projection });
+
+registerOverlay({
+  name: "urutau_rectangle",
+  totalStep: 3,
+  ...defaults,
+  createPointFigures: ({ coordinates: [a, b] }) => {
+    if (!a || !b) return [];
+    const coordinates = [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
+    return { type: "polygon", attrs: { coordinates }, styles: { style: "stroke_fill" } };
+  },
+});
+
+registerOverlay({
+  name: "urutau_text",
+  totalStep: 2,
+  needDefaultPointFigure: true,
+  createPointFigures: ({ overlay, coordinates: [a] }) =>
+    a
+      ? {
+          type: "text",
+          attrs: { x: a.x, y: a.y, text: String(overlay.extendData ?? ""), baseline: "bottom" },
+          styles: { ...bare, size: 13, color: overlay.styles?.line?.color },
+        }
+      : [],
+});
+
+registerIndicator<{ atr?: number }, number>({
+  name: "ATR",
+  shortName: "ATR",
+  calcParams: [14],
+  figures: [{ key: "atr", title: "ATR: ", type: "line" }],
+  calc: (bars, indicator) => atr(bars, indicator.calcParams[0]),
+});

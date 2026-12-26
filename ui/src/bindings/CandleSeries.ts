@@ -11,6 +11,10 @@ export type CandleSeries = { candles: Array<Candle>,
  */
 interval: CandleInterval, intervals: Array<CandleInterval>, currency: string, 
 /**
+ * Units of `currency` per USD used in the conversion (1 for USD).
+ */
+rate: string, 
+/**
  * `binance` or `coingecko`.
  */
 source: string, 

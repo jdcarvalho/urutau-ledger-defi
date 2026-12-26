@@ -339,6 +339,21 @@ pub async fn get_candles(
     svc::candles(&ctx, &coin_id, symbol.as_deref(), interval, before, in_base).await
 }
 
+#[tauri::command]
+pub fn list_drawings(ctx: State<'_, Ctx>, coin_id: String) -> CmdResult<Vec<ChartDrawing>> {
+    Ok(ctx.store().drawings(&coin_id)?)
+}
+
+#[tauri::command]
+pub fn save_drawing(ctx: State<'_, Ctx>, drawing: ChartDrawing) -> CmdResult<()> {
+    svc::save_drawing(&ctx.store(), &drawing)
+}
+
+#[tauri::command]
+pub fn delete_drawing(ctx: State<'_, Ctx>, id: String) -> CmdResult<()> {
+    Ok(ctx.store().delete_drawing(&id)?)
+}
+
 // ---------- rebalancing ----------
 
 #[tauri::command]

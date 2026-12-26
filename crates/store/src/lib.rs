@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use chrono::{DateTime, NaiveDate, Utc};
-use portfolio_core::api::DefiSnapshot;
+use portfolio_core::api::{ChartDrawing, DefiSnapshot};
 use portfolio_core::defi::{BorrowRound, DefiAccount, DefiEvent};
 use portfolio_core::model::{Asset, Transaction, Wallet};
 use portfolio_core::quote::{CatalogCoin, FxTable, Quote};
@@ -75,6 +75,11 @@ const MIGRATIONS: &[&str] = &[
     sync::MIGRATION_RESEND,
     // v7 — Urutau Sync: the supply's source amount travels too
     sync::MIGRATION_SOURCE_AMOUNT,
+    // v8 — drawings on the asset charts (local: no sync triggers)
+    r#"
+    CREATE TABLE chart_drawings (id TEXT PRIMARY KEY, coin_id TEXT NOT NULL, data TEXT NOT NULL);
+    CREATE INDEX chart_drawings_coin ON chart_drawings(coin_id);
+    "#,
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -748,9 +753,36 @@ impl Store {
         Ok(())
     }
 
+    // ---------- chart drawings ----------
+
+    /// Drawings of a coin's chart, in the order they were made.
+    pub fn drawings(&self, coin_id: &str) -> StoreResult<Vec<ChartDrawing>> {
+        let mut st = self
+            .conn
+            .prepare("SELECT data FROM chart_drawings WHERE coin_id = ?1 ORDER BY rowid")?;
+        let rows = st.query_map([coin_id], |r| r.get::<_, String>(0))?;
+        rows.map(|r| from_json(&r?)).collect()
+    }
+
+    pub fn upsert_drawing(&self, d: &ChartDrawing) -> StoreResult<()> {
+        self.conn.execute(
+            "INSERT INTO chart_drawings (id, coin_id, data) VALUES (?1, ?2, ?3)
+             ON CONFLICT(id) DO UPDATE SET coin_id = excluded.coin_id, data = excluded.data",
+            params![d.id, d.coin_id, to_json(d)?],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_drawing(&self, id: &str) -> StoreResult<()> {
+        self.conn
+            .execute("DELETE FROM chart_drawings WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
     // ---------- bulk (import/export) ----------
 
-    /// Deletes all user data (keeps caches and settings).
+    /// Deletes all user data (keeps caches, settings and chart drawings, which no backup file
+    /// could bring back).
     pub fn clear_user_data(&self) -> StoreResult<()> {
         self.conn.execute_batch(
             "DELETE FROM transactions; DELETE FROM assets; DELETE FROM wallets; DELETE FROM rebalance_state;
@@ -827,6 +859,36 @@ mod tests {
             .unwrap();
         let got = s.ptax_between("USD", d(1), d(3)).unwrap();
         assert_eq!(got, vec![(d(1), one, two)]);
+    }
+
+    #[test]
+    fn drawings_belong_to_a_coin_and_keep_their_order() {
+        use portfolio_core::api::{DrawingPoint, DrawingTool};
+        let s = Store::in_memory().unwrap();
+        let draw = |id: &str, coin: &str, price: f64| ChartDrawing {
+            id: id.into(),
+            coin_id: coin.into(),
+            tool: DrawingTool::FibRetracement,
+            points: vec![DrawingPoint {
+                t: DateTime::from_timestamp(1_764_892_800, 0).unwrap(),
+                price,
+            }],
+            color: "#3861fb".into(),
+            text: None,
+        };
+        for d in [draw("b", "bitcoin", 1.5), draw("a", "bitcoin", 2.0)] {
+            s.upsert_drawing(&d).unwrap();
+        }
+        s.upsert_drawing(&draw("c", "ethereum", 3.0)).unwrap();
+        s.upsert_drawing(&draw("b", "bitcoin", 0.00001234)).unwrap();
+        assert_eq!(
+            s.drawings("bitcoin").unwrap(),
+            vec![draw("b", "bitcoin", 0.00001234), draw("a", "bitcoin", 2.0)]
+        );
+        s.clear_user_data().unwrap();
+        s.delete_drawing("a").unwrap();
+        assert_eq!(s.drawings("bitcoin").unwrap().len(), 1);
+        assert_eq!(s.drawings("ethereum").unwrap().len(), 1);
     }
 
     #[test]
