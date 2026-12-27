@@ -7,11 +7,12 @@ import { downloadPageUrl, openProjectPage, skippedVersion, skipVersion, type Upd
 
 type Progress = { downloaded: number; total: number | null };
 
-/** First automatic check a few seconds after start, then every few hours (the backend caches).
+/** First automatic check a few seconds after start, then every few hours (longer than the
+ *  backend keeps its last answer, so each one really asks GitHub).
  *  Installing only happens when the person clicks "Update now"; the download page stays as the
  *  alternative when the release has no updater packages or the install fails. */
 const FIRST_CHECK_MS = 4000;
-const EVERY_MS = 6 * 60 * 60 * 1000;
+const EVERY_MS = 3 * 60 * 60 * 1000;
 
 export function UpdateBanner() {
   const { t } = useTranslation();

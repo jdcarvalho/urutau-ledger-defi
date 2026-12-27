@@ -6,6 +6,14 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Changed
+- **Aave timeline in pages** of 50 transactions, with the buttons above and below the list.
+- With the app open, new versions are looked for every 3 hours instead of 6.
+
+### Fixed
+- Every other automatic check for a new version reused the previous answer, so an app left open only
+  asked GitHub about every 12 hours.
+
 ## [1.23.1] — 2026-12-27
 
 ### Added

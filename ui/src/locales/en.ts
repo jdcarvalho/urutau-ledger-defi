@@ -46,6 +46,13 @@ const en: Shape<Messages> = {
     editWallet: "Edit wallet {{name}}",
     editAave: "Edit Aave V3 account {{name}}",
   },
+  pager: {
+    label: "Pages",
+    range: "{{from}}–{{to}} of {{total}}",
+    page: "Page {{page}} of {{pages}}",
+    previous: "Previous",
+    next: "Next",
+  },
   toolbar: {
     refresh: "Refresh",
     refreshing: "Refreshing…",
