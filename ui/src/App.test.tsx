@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, type RefObject } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +10,9 @@ vi.mock("./components/EChart", () => ({
 
 vi.mock("./components/CandleChart", () => ({
   CandleChart: (p: {
+    ref: RefObject<ChartHandle | null>;
     ariaLabel: string;
+    log: boolean;
     indicators: ActiveIndicator[];
     drawings: ChartDrawing[];
     tool: DrawingTool | null;
@@ -20,8 +22,19 @@ vi.mock("./components/CandleChart", () => ({
     onEdit: (item: ChartItem) => void;
   }) => (
     <div
+      ref={() => {
+        // One day per px.
+        const day = 86_400_000;
+        p.ref.current = {
+          area: () => ({ width: 1e6, height: 1e6, bar: 8 }),
+          toSpots: (ps) => ps.map((q) => ({ x: Date.parse(q.t) / day, y: q.price })),
+          toPoints: (ss) => ss.map((s) => ({ t: new Date(s.x * day).toISOString(), price: s.y })),
+        };
+      }}
       role="img"
       aria-label={p.ariaLabel}
+      data-log={String(p.log)}
+      data-prices={p.drawings.map((d) => d.points[0].price).join(" ")}
       data-indicators={p.indicators
         .map((x) =>
           [x.id, x.params.join("/"), ...(x.levels ? [`${x.levels.upper}-${x.levels.lower}`] : [])].join(":"),
@@ -57,7 +70,7 @@ import { emitLocal } from "./events";
 import { api } from "./api";
 import type { ChartDrawing } from "./bindings/ChartDrawing";
 import type { DrawingTool } from "./bindings/DrawingTool";
-import type { ChartItem } from "./components/CandleChart";
+import type { ChartHandle, ChartItem } from "./components/CandleChart";
 import { DEFAULT_STYLE } from "./lib/drawings";
 import { INDICATOR_IDS, type ActiveIndicator } from "./lib/indicators";
 import "./i18n";
@@ -351,6 +364,59 @@ describe("App (mock backend)", () => {
     });
     expect(chart().getAttribute("data-drawings")).toBe("ray@bitcoin");
     expect(chart().getAttribute("data-indicators")).toContain("SAR");
+    localStorage.clear();
+  });
+
+  it("copies a drawing, also to another coin, and switches the price scale", async () => {
+    localStorage.clear();
+    const root = await mount();
+    const rows = () => document.querySelectorAll("table.positions tbody tr.clickable");
+    const chart = () => document.querySelector(".chart-wrap [data-drawings]")!;
+    const at = (name: string) => chart().getAttribute(`data-${name}`);
+    const press = (key: string) =>
+      act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: true })));
+    const pasteButton = () => document.querySelector<HTMLButtonElement>('[aria-label^="Colar desenho"]')!;
+    await click(rows()[0]);
+    for (const d of (await api.listDrawings("bitcoin")) ?? []) await api.deleteDrawing(d.id);
+    await act(async () => root.unmount());
+    const again = await mount();
+    await click(rows()[0]);
+    expect(pasteButton().disabled).toBe(true);
+    await press("v");
+    expect(at("drawings")).toBe("");
+
+    await click(document.querySelector('[aria-label="Linha horizontal"]'));
+    await click(chart());
+    await press("c");
+    await press("v");
+    await click(pasteButton());
+    // Each copy beside the one before, and each paste undone on its own.
+    expect(at("prices")).toBe("80000 80024 80048");
+    await press("z");
+    expect(at("prices")).toBe("80000 80024");
+    await vi.waitFor(async () => {
+      const saved = await api.listDrawings("bitcoin");
+      // Another test's chart, still on the page, may have brought its own back.
+      const lines = saved.filter((d) => d.tool === "horizontal_line");
+      expect(new Set(lines.map((d) => d.id)).size).toBe(2);
+      expect(lines).toHaveLength(2);
+    });
+
+    expect(at("log")).toBe("false");
+    await click(
+      Array.from(document.querySelectorAll(".chart-bar button")).find((b) => b.textContent === "Log")!,
+    );
+    expect(at("log")).toBe("true");
+
+    await act(async () => again.unmount());
+    await mount();
+    await click(rows()[1]);
+    expect(at("log")).toBe("true");
+    expect(at("drawings")).toBe("");
+    await press("v");
+    expect(at("drawings")).toMatch(/^horizontal_line@(?!bitcoin)/);
+    // In the middle of the chart, whatever the price of the other coin.
+    expect(at("prices")).toBe("500000");
     localStorage.clear();
   });
 

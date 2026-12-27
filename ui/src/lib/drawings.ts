@@ -153,10 +153,15 @@ interface Point {
 /**
  * A brush stroke without the points that don't change its shape (Ramer–Douglas–Peucker, within
  * 0.2% of its size) and with prices of ten digits: hundreds of points become a few dozen.
+ * `height` is where a price is on the scale it was drawn on.
  */
-export function thinStroke(points: Point[], tolerance = 0.002): Point[] {
+export function thinStroke(
+  points: Point[],
+  height: (price: number) => number = (p) => p,
+  tolerance = 0.002,
+): Point[] {
   const xs = points.map((p) => new Date(p.t).getTime());
-  const ys = points.map((p) => p.price);
+  const ys = points.map((p) => height(p.price));
   const span = (v: number[]) =>
     v.reduce((m, x) => Math.max(m, x), -Infinity) - v.reduce((m, x) => Math.min(m, x), Infinity) || 1;
   const [w, h] = [span(xs), span(ys)];

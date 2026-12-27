@@ -10,10 +10,11 @@ import {
   type OverlayStyle,
   type Styles,
 } from "klinecharts";
-import { useEffect, useRef } from "react";
+import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import type { CandleSeries } from "../bindings/CandleSeries";
 import type { ChartDrawing } from "../bindings/ChartDrawing";
+import type { DrawingPoint } from "../bindings/DrawingPoint";
 import type { DrawingTool } from "../bindings/DrawingTool";
 import {
   PERIODS,
@@ -35,6 +36,7 @@ import {
   thinStroke,
   withOpacity,
 } from "../lib/drawings";
+import type { Spot } from "../lib/clipboard";
 import { indicatorAt } from "../lib/hit";
 import {
   INDICATORS,
@@ -43,9 +45,11 @@ import {
   type ActiveIndicator,
   type IndicatorId,
 } from "../lib/indicators";
+import { dragged, toLog } from "../lib/logScale";
 import { refreshPriceAxis } from "../lib/priceTags";
 import { onBackendEvent } from "../events";
 import "../lib/overlays";
+import { showSelected } from "../lib/selection";
 import { cssVar } from "./EChart";
 
 /** How often the open candle is updated while the chart is on screen. */
@@ -144,6 +148,14 @@ function chartStyles(type: "candles" | "line", hasVolume: boolean): DeepPartial<
 
 const DRAWINGS = "drawings";
 
+/** Between the points of a drawing and their places on the screen, for copy and paste. */
+export interface ChartHandle {
+  /** The area of the candles, and the width of one, in px. */
+  area: () => { width: number; height: number; bar: number } | null;
+  toSpots: (points: DrawingPoint[]) => Spot[] | null;
+  toPoints: (spots: Spot[]) => DrawingPoint[] | null;
+}
+
 /** What a double click asks to edit. */
 export type ChartItem = { drawing: string } | { indicator: IndicatorId };
 
@@ -223,8 +235,10 @@ function drawLevels({ ctx, indicator, bounding, yAxis }: IndicatorDrawParams<unk
  * keeps the last candle up to date.
  */
 export function CandleChart({
+  ref,
   series,
   type,
+  log,
   theme,
   locale,
   height,
@@ -235,6 +249,7 @@ export function CandleChart({
   onRemoveIndicator,
   drawings,
   hideDrawings,
+  selected,
   tool,
   drawColor,
   magnet,
@@ -243,8 +258,11 @@ export function CandleChart({
   onSelect,
   onEdit,
 }: {
+  ref?: Ref<ChartHandle>;
   series: CandleSeries;
   type: "candles" | "line";
+  /** Logarithmic price scale. */
+  log: boolean;
   /** Only to redraw with the new colors when it changes. */
   theme: string;
   locale: string;
@@ -257,6 +275,8 @@ export function CandleChart({
   onRemoveIndicator: (id: IndicatorId) => void;
   drawings: ChartDrawing[];
   hideDrawings: boolean;
+  /** The drawing selected in the app. */
+  selected: string | null;
   /** Tool in use: the next clicks draw with it, until `onDrawn`. */
   tool: DrawingTool | null;
   drawColor: string;
@@ -282,6 +302,8 @@ export function CandleChart({
   });
   /** When a drawing took a double click, which then isn't for what is under it. */
   const drawingHit = useRef(-Infinity);
+  /** Height, in px, where a drawing started to be dragged. */
+  const pressedAt = useRef<number | null>(null);
 
   useEffect(() => {
     const dom = el.current;
@@ -481,6 +503,49 @@ export function CandleChart({
 
   const rate = Number(series.rate) || 1;
   const mode = magnet ? "weak_magnet" : "normal";
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      area: () => {
+        const size = chart.current?.getSize(CANDLE_PANE, "main");
+        return chart.current && size
+          ? { width: size.width, height: size.height, bar: chart.current.getBarSpace().bar }
+          : null;
+      },
+      toSpots: (points) => {
+        const spots = (chart.current?.convertToPixel(
+          points.map((p) => ({ timestamp: new Date(p.t).getTime() + shift, value: p.price * rate })),
+          { paneId: CANDLE_PANE },
+        ) ?? []) as Partial<Spot>[];
+        const all = spots.flatMap(({ x, y }) => (x === undefined || y === undefined ? [] : [{ x, y }]));
+        return all.length > 0 && all.length === points.length ? all : null;
+      },
+      toPoints: (spots) => {
+        const at = (chart.current?.convertFromPixel(spots, { paneId: CANDLE_PANE }) ?? []) as {
+          timestamp?: number;
+          value?: number;
+        }[];
+        const all = at.flatMap(({ timestamp, value }) =>
+          timestamp === undefined || value === undefined || !Number.isFinite(value)
+            ? []
+            : [
+                {
+                  t: new Date(timestamp - shift).toISOString(),
+                  price: Number((value / rate).toPrecision(10)),
+                },
+              ],
+        );
+        return all.length > 0 && all.length === spots.length ? all : null;
+      },
+    }),
+    [rate, shift],
+  );
+
+  useEffect(() => {
+    if (chart.current) refreshPriceAxis(chart.current, log);
+  }, [log]);
+
   useEffect(() => {
     const c = chart.current;
     if (!c) return;
@@ -494,7 +559,23 @@ export function CandleChart({
         extendData: overlayExtra(d),
         visible: !hideDrawings,
         mode,
-        ...(d.tool === "horizontal_line" ? { onPressedMoving: () => refreshPriceAxis(c) } : {}),
+        onPressedMoveStart: ({ y }: { y?: number }) => {
+          pressedAt.current = y ?? null;
+        },
+        onPressedMoving: ({ overlay, y }: { overlay: Overlay; y?: number }) => {
+          if (d.tool === "horizontal_line") return refreshPriceAxis(c);
+          const from = pressedAt.current;
+          if (!log || from === null || y === undefined) return;
+          const [a, b] = c.convertFromPixel([{ y: from }, { y }], { paneId: CANDLE_PANE }) as {
+            value: number;
+          }[];
+          const prices = dragged(
+            d.points.map((p) => p.price * rate),
+            overlay.points.map((p) => p.value ?? NaN),
+            b.value / a.value,
+          );
+          if (prices) overlay.points.forEach((p, i) => (p.value = prices[i]));
+        },
         onPressedMoveEnd: ({ overlay }: { overlay: Overlay }) => {
           const now = on.current.drawings.find((x) => x.id === d.id);
           const moved = now && readOverlay(overlay, now, rate, shift);
@@ -515,7 +596,11 @@ export function CandleChart({
       else c.createOverlay({ ...config, name: OVERLAY_OF[d.tool], groupId: DRAWINGS, paneId: CANDLE_PANE });
     }
     refreshPriceAxis(c);
-  }, [drawings, hideDrawings, rate, mode, shift]);
+  }, [drawings, hideDrawings, rate, mode, shift, log]);
+
+  useEffect(() => {
+    if (chart.current) showSelected(chart.current, selected, CANDLE_PANE);
+  }, [selected, drawings]);
 
   const defaultText = t("asset.drawingDefaultText");
   useEffect(() => {
@@ -539,7 +624,9 @@ export function CandleChart({
         setTimeout(() => {
           c.removeOverlay({ id });
           on.current.onDrawn(
-            drawn?.tool === "brush" ? { ...drawn, points: thinStroke(drawn.points) } : drawn,
+            drawn?.tool === "brush"
+              ? { ...drawn, points: thinStroke(drawn.points, log ? toLog : undefined) }
+              : drawn,
           );
         });
       },
@@ -548,7 +635,7 @@ export function CandleChart({
     return () => {
       if (!done) c.removeOverlay({ id });
     };
-  }, [tool, drawColor, mode, rate, shift, defaultText]);
+  }, [tool, drawColor, mode, rate, shift, defaultText, log]);
 
   return <div ref={el} style={{ height: total, width: "100%" }} role="img" aria-label={ariaLabel} />;
 }

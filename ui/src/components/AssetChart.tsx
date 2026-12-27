@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { CandleInterval } from "../bindings/CandleInterval";
@@ -8,9 +8,11 @@ import type { DrawingTool } from "../bindings/DrawingTool";
 import { errorText } from "../errors";
 import { confirmAction } from "../files";
 import { isDaily, loadChartPrefs, saveChartPrefs, type ChartPrefs } from "../lib/candles";
+import { getCopied, pastePlace, setCopied, STEP, type Copied } from "../lib/clipboard";
+import { newDrawingId } from "../lib/drawings";
 import { INDICATORS, PANE_HEIGHT, activeIndicators } from "../lib/indicators";
 import { useApp } from "../store";
-import { CandleChart, type ChartItem } from "./CandleChart";
+import { CandleChart, type ChartHandle, type ChartItem } from "./CandleChart";
 import { DrawingBar, DrawingEditor } from "./DrawingBar";
 import { DrawingProperties, IndicatorProperties } from "./ChartProperties";
 import { IndicatorMenu } from "./IndicatorMenu";
@@ -110,6 +112,37 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
     step();
   }, []);
 
+  const chart = useRef<ChartHandle>(null);
+  const [clip, setClip] = useState<Copied | null>(getCopied);
+  const keep = useCallback((drawing: ChartDrawing) => {
+    const shape = chart.current?.toSpots(drawing.points);
+    if (!shape) return;
+    setCopied({ drawing, shape });
+    setClip({ drawing, shape });
+  }, []);
+  const paste = useCallback(() => {
+    const area = chart.current?.area();
+    if (!clip || !area) return;
+    const { drawing, shape } = clip;
+    // On its own coin it goes by the prices and dates, wherever the chart is now.
+    const own = drawing.coinId === coinId ? chart.current?.toSpots(drawing.points) : null;
+    const spots = pastePlace(
+      own ?? shape,
+      area,
+      own ? Math.max(STEP, area.bar) : null,
+      drawing.tool === "horizontal_line",
+    );
+    const points = chart.current?.toPoints(spots);
+    if (!points) return;
+    const copy = { ...drawing, id: newDrawingId(), coinId, points };
+    save(copy);
+    // The next one goes beside this one, not over it.
+    keep(copy);
+    setTool(null);
+    setHidden(false);
+    setSelectedId(copy.id);
+  }, [clip, coinId, save, keep]);
+
   const [full, setFull] = useState(false);
   const [windowHeight, setWindowHeight] = useState(window.innerHeight);
   useEffect(() => {
@@ -134,6 +167,17 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
       } else if ((e.metaKey || e.ctrlKey) && !e.altKey && !typing) {
         // In a text field the shortcuts keep undoing what was typed.
         const key = e.key.toLowerCase();
+        if (key === "c" && !e.shiftKey) {
+          // Text selected on the page is what the user means to copy.
+          if (!selected || window.getSelection()?.toString()) return;
+          e.preventDefault();
+          return keep(selected);
+        }
+        if (key === "v" && !e.shiftKey) {
+          if (!clip) return;
+          e.preventDefault();
+          return paste();
+        }
         const back = key === "z" && !e.shiftKey;
         if (!back && key !== "z" && !(key === "y" && e.ctrlKey)) return;
         e.preventDefault();
@@ -145,7 +189,7 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [tool, selectedId, selected, remove, travel, undo, redo]);
+  }, [tool, selectedId, selected, remove, travel, undo, redo, clip, keep, paste]);
 
   const intervals = series?.intervals ?? INTERVALS;
   // While loading, the button clicked; then the interval the source really had.
@@ -177,6 +221,20 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
               onClick={() => change({ type: k })}
             >
               {t(`asset.chartTypes.${k}`)}
+            </button>
+          ))}
+        </div>
+        <div className="seg" role="radiogroup" aria-label={t("asset.chartScale")}>
+          {(["linear", "log"] as const).map((k) => (
+            <button
+              key={k}
+              role="radio"
+              aria-checked={prefs.log === (k === "log")}
+              className={prefs.log === (k === "log") ? "on" : ""}
+              title={t(`asset.chartScaleHints.${k}`)}
+              onClick={() => change({ log: k === "log" })}
+            >
+              {t(`asset.chartScales.${k}`)}
             </button>
           ))}
         </div>
@@ -235,6 +293,7 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
             onClear={() => void clear()}
             onUndo={canUndo ? () => travel(undo) : undefined}
             onRedo={canRedo ? () => travel(redo) : undefined}
+            onPaste={clip ? paste : undefined}
             onFull={() => setFull((x) => !x)}
           />
           <div className="chart-area">
@@ -246,14 +305,17 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
                   key={selected.id}
                   drawing={selected}
                   onChange={edit}
+                  onCopy={() => keep(selected)}
                   onProperties={() => setEditing({ drawing: selected.id })}
                   onDelete={() => remove([selected.id])}
                 />
               )
             )}
             <CandleChart
+              ref={chart}
               series={series}
               type={type}
+              log={prefs.log}
               theme={settings?.theme ?? ""}
               locale={locale}
               height={height}
@@ -264,6 +326,7 @@ export function AssetChart({ coinId, symbol }: { coinId: string; symbol: string 
               onRemoveIndicator={(id) => setIndicators({ [id]: { ...chosen[id], on: false } })}
               drawings={drawings}
               hideDrawings={hidden}
+              selected={selected?.id ?? null}
               tool={tool}
               drawColor={prefs.drawColor}
               magnet={prefs.magnet}

@@ -60,11 +60,12 @@ describe("candles", () => {
 
   it("starts in USD candles and remembers the choice", () => {
     const first = loadChartPrefs();
-    expect(first).toMatchObject({ interval: "1d", type: "candles", inBase: false });
+    expect(first).toMatchObject({ interval: "1d", type: "candles", log: false, inBase: false });
     const indicators = { ...first.indicators, RSI: { on: true, params: [21, 80, 20] } };
     const chosen = {
       interval: "4h",
       type: "line",
+      log: true,
       inBase: true,
       indicators,
       drawColor: "#ea3943",

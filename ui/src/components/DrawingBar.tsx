@@ -7,7 +7,7 @@ import { DRAWING_COLORS, DRAWING_TOOLS } from "../lib/drawings";
 const dot = (x: number, y: number) => <circle cx={x} cy={y} r="1.6" fill="currentColor" stroke="none" />;
 
 const ICONS: Record<
-  DrawingTool | "undo" | "redo" | "magnet" | "hide" | "trash" | "full" | "properties",
+  DrawingTool | "undo" | "redo" | "copy" | "paste" | "magnet" | "hide" | "trash" | "full" | "properties",
   ReactNode
 > = {
   trend_line: (
@@ -48,6 +48,8 @@ const ICONS: Record<
   text: <path d="M4 5V3h10v2M9 3v12M7 15h4" />,
   undo: <path d="M7 3 3 7l4 4M3 7h8a4 4 0 0 1 0 8H7" />,
   redo: <path d="m11 3 4 4-4 4M15 7H7a4 4 0 0 0 0 8h4" />,
+  copy: <path d="M7 6h8v9H7zM4 12H3V3h8v1" />,
+  paste: <path d="M6 4H4v11h10V4h-2M6 2.5h6v3H6zM7 9h4M7 12h4" />,
   magnet: <path d="M4 3v6a5 5 0 0 0 10 0V3h-3v6a2 2 0 0 1-4 0V3zM4 6h3M11 6h3" />,
   hide: (
     <>
@@ -116,6 +118,7 @@ export function DrawingBar({
   onClear,
   onUndo,
   onRedo,
+  onPaste,
   onFull,
 }: {
   tool: DrawingTool | null;
@@ -130,6 +133,8 @@ export function DrawingBar({
   /** Undefined with nothing to undo or redo. */
   onUndo?: () => void;
   onRedo?: () => void;
+  /** Undefined with nothing copied. */
+  onPaste?: () => void;
   onFull: () => void;
 }) {
   const { t } = useTranslation();
@@ -147,6 +152,7 @@ export function DrawingBar({
       <hr />
       <Tool icon="undo" label={t("asset.drawingUndo")} disabled={!onUndo} onClick={() => onUndo?.()} />
       <Tool icon="redo" label={t("asset.drawingRedo")} disabled={!onRedo} onClick={() => onRedo?.()} />
+      <Tool icon="paste" label={t("asset.drawingPaste")} disabled={!onPaste} onClick={() => onPaste?.()} />
       <Tool icon="magnet" label={t("asset.drawingMagnet")} on={magnet} onClick={onMagnet} />
       <Tool
         icon="hide"
@@ -167,15 +173,17 @@ export function DrawingBar({
   );
 }
 
-/** Color, text, properties and delete for the selected drawing. */
+/** Color, text, copy, properties and delete for the selected drawing. */
 export function DrawingEditor({
   drawing,
   onChange,
+  onCopy,
   onProperties,
   onDelete,
 }: {
   drawing: ChartDrawing;
   onChange: (d: ChartDrawing) => void;
+  onCopy: () => void;
   onProperties: () => void;
   onDelete: () => void;
 }) {
@@ -206,6 +214,7 @@ export function DrawingEditor({
           />
         ))}
       {fib && <span className="small">{t(`asset.drawingTools.${drawing.tool}`)}</span>}
+      <Tool icon="copy" label={t("asset.drawingCopy")} onClick={onCopy} />
       <Tool icon="properties" label={t("asset.properties")} onClick={onProperties} />
       <Tool icon="trash" label={t("asset.drawingDelete")} onClick={onDelete} />
     </div>

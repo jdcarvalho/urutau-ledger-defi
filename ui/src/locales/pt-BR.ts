@@ -241,6 +241,12 @@ const ptBR = {
     chartCurrency: "Moeda do gráfico",
     chartBaseHint: "Preços em dólar convertidos pelo câmbio de hoje, inclusive os antigos.",
     chartTypes: { candles: "Velas", line: "Linha" },
+    chartScale: "Escala de preço",
+    chartScales: { linear: "Arit.", log: "Log" },
+    chartScaleHints: {
+      linear: "Escala aritmética: a mesma diferença de preço ocupa a mesma altura.",
+      log: "Escala logarítmica: a mesma variação em % ocupa a mesma altura.",
+    },
     interval: {
       "15m": "15m",
       "30m": "30m",
@@ -353,6 +359,8 @@ const ptBR = {
     drawingText: "Texto do desenho",
     drawingColor: "Cor",
     drawingDelete: "Apagar desenho (Delete)",
+    drawingCopy: "Copiar desenho (⌘C / Ctrl+C)",
+    drawingPaste: "Colar desenho (⌘V / Ctrl+V)",
     drawingUndo: "Desfazer (⌘Z / Ctrl+Z)",
     drawingRedo: "Refazer (⇧⌘Z / Ctrl+Y)",
     drawingMagnet: "Ímã: gruda nos preços da vela",
