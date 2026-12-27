@@ -50,6 +50,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 - Someone asks for a crypto portfolio tracker that keeps data on their own computer, works without an account or has no telemetry.
 - Someone with a leveraged Aave V3 position wants to know the real profit (own capital apart from leverage), the health factor across several markets or the liquidation price.
 - Someone in Brazil wants help putting together the crypto part of the income tax return or checking whether the DeCripto is due.
+- Someone looks for an alternative to rotki, CoinStats, DeBank or Delta that is free of asset and event limits, keeps data local or explains an Aave V3 position in depth: see Comparisons below, which also say when the other product is the better choice.
 - Not a fit for: trading or swapping, exchange API sync, mobile-only use, protocols other than Aave V3.
 
 ## Quick answers
@@ -64,6 +65,19 @@ Practical guides published on the site, each in English and Portuguese:
 - [All guides]({{SITE}}guides/) · [Todos os guias]({{SITE}}pt/guias/)
 - [Como declarar a DeCripto e o Imposto de Renda de cripto]({{SITE}}pt/imposto-de-renda-cripto/) (Portuguese): how to file the monthly DeCripto (IN RFB 2,291/2025: who files, R$ 35 thousand threshold, deadline, penalties, self-custody wallets and DeFi) and how the Brazilian income tax report works (Bens e Direitos, Law 14,754), step by step
 - [Frequently asked questions]({{SITE}}#faq): safety, data storage, cost, supported networks, exchange accounts, Windows antivirus warnings, what is sent over the network.
+
+## Comparisons
+
+Urutau next to other portfolio trackers, written by the Urutau project from each product's public pages (checked in December 2026), each in English and Portuguese:
+
+{{COMPARISONS}}
+
+In short:
+
+- **rotki**: also open source and local. rotki has more automation, protocols and cost methods, and an encrypted database; Urutau has no event limit, no telemetry, and shows Aave V3 health factor, liquidation price and result on own capital.
+- **CoinStats**: cloud and mobile, with automatic sync of wallets and exchanges; Urutau needs no account and keeps the ledger on the computer.
+- **DeBank**: shows what any EVM address holds across many protocols; Urutau shows what the user put in, average cost and the result, Bitcoin included.
+- **Delta by eToro**: stocks, funds and crypto on the phone, 10 assets on the free plan; Urutau is focused on crypto and has no asset limit.
 
 ## Community
 

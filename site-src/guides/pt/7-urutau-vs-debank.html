@@ -1,0 +1,57 @@
+<!-- {"id": "vs-debank", "slug": "urutau-vs-debank", "group": "compare", "title": "Urutau ou DeBank: como acompanhar a Aave além do saldo", "description": "O DeBank mostra o que um endereço tem nas redes EVM. O Urutau mostra se a sua posição na Aave V3 deu lucro, com custo, alavancagem e Bitcoin na conta. Veja quando usar cada um.", "date": "2026-12-27"} -->
+<p>O DeBank é um dos jeitos mais rápidos de ver o que um endereço tem: abra o perfil e os tokens e posições em DeFi estão lá. O Urutau parte de outra pergunta: quanto disso é realmente meu, e está valendo a pena? <strong>Use o DeBank para olhar qualquer endereço EVM em muitos protocolos. Use o Urutau para acompanhar a sua posição na Aave V3 e o seu portfólio inteiro ao longo do tempo, com privacidade.</strong></p>
+
+<h2>Lado a lado</h2>
+<table class="calc compare">
+  <thead>
+    <tr><th scope="col"></th><th scope="col">Urutau</th><th scope="col">DeBank</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Tipo</th><td>App desktop: macOS, Windows, Linux</td><td>Site e app de celular</td></tr>
+    <tr><th scope="row">Pergunta principal</th><td>Quanto eu coloquei e qual é o meu resultado?</td><td>O que este endereço tem agora?</td></tr>
+    <tr><th scope="row">Onde ficam os dados</th><td>No seu computador</td><td>Num serviço online, com uma página pública de perfil por endereço</td></tr>
+    <tr><th scope="row">Aave</th><td>V3 em 11 redes: depósitos, dívida, health factor, preço de liquidação</td><td>Depósitos, dívida e health rate, inclusive em posições V4</td></tr>
+    <tr><th scope="row">Capital próprio separado da alavancagem</th><td>Sim, evento por evento</td><td>Não encontramos esse recurso</td></tr>
+    <tr><th scope="row">Outros protocolos DeFi</th><td>Não</td><td>Sim, nas redes EVM</td></tr>
+    <tr><th scope="row">Bitcoin e moedas em corretoras</th><td>Sim, registrados por você</td><td>O foco são endereços EVM</td></tr>
+    <tr><th scope="row">Preço médio das suas compras</th><td>Sim</td><td>Não encontramos esse recurso</td></tr>
+    <tr><th scope="row">Recursos sociais</th><td>Não</td><td>Perfis, seguidores e mensagens</td></tr>
+    <tr><th scope="row">Código-fonte</th><td>Aberto (AGPL-3.0-or-later)</td><td>Não encontramos código público do rastreador</td></tr>
+  </tbody>
+</table>
+
+<h2>Onde o Urutau é mais forte</h2>
+<ul>
+  <li><strong>Resultado, não só saldo.</strong> Um valor líquido de US$&nbsp;50.000 não diz quanto você colocou. O Urutau classifica cada evento da Aave como capital próprio, alavancagem ou gasto e mostra o resultado em BTC, ETH e USD. O guia de <a href="/pt/guias/lucro-real-aave/">lucro real na Aave</a> traz um exemplo.</li>
+  <li><strong>Planejamento.</strong> Ele mostra o preço de liquidação, quanto pagar para voltar à alavancagem desejada e o health factor projetado depois de uma retirada. Também há um alerta. Para escolher um nível seguro, leia o <a href="/pt/guias/health-factor-aave/">guia de health factor</a>.</li>
+  <li><strong>O portfólio inteiro.</strong> O Bitcoin na carteira fria, as moedas na corretora e os ativos sem cotação ficam ao lado das suas contas na Aave.</li>
+  <li><strong>Seus endereços não ficam reunidos num perfil online.</strong> O Urutau guarda a lista no seu computador. A API da Aave e os nós RPC ainda recebem cada endereço público consultado, como em qualquer ferramenta que lê a blockchain.</li>
+  <li><strong>Português.</strong> A interface é toda traduzida. Na App Store, o DeBank aparece só em inglês.</li>
+</ul>
+
+<h2>Onde o DeBank é mais forte</h2>
+<ul>
+  <li><strong>Cobertura.</strong> Ele detecta tokens, NFTs e posições em muitos protocolos nas redes EVM. Em DeFi, o Urutau lê só a Aave V3.</li>
+  <li><strong>Nada para instalar.</strong> Basta o navegador, e há também um app de celular.</li>
+  <li><strong>Olhar endereços de outras pessoas.</strong> Seguir carteiras faz parte do produto.</li>
+  <li><strong>Aave V4.</strong> O Urutau ainda não suporta.</li>
+</ul>
+
+<h2>Qual escolher?</h2>
+<ul>
+  <li><strong>Você quer saber se o seu loop ou empréstimo na Aave V3 compensa:</strong> Urutau.</li>
+  <li><strong>Você tem Bitcoin e moedas em corretoras além de DeFi:</strong> Urutau.</li>
+  <li><strong>Você usa muitos protocolos e quer ver tudo de uma vez:</strong> DeBank.</li>
+  <li><strong>Você pesquisa outras carteiras:</strong> DeBank.</li>
+</ul>
+<p>Muita gente vai querer os dois: o DeBank como mapa rápido do endereço e o Urutau como registro do que você investiu e do que voltou.</p>
+
+<h2>Como experimentar o Urutau com o seu endereço</h2>
+<ol>
+  <li>Instale o Urutau e informe o mesmo endereço público (ou nome ENS) que você consulta no DeBank. Não conecte carteira nem assine nada: o app nunca pede.</li>
+  <li>Espere o histórico da Aave V3 carregar e compare depósitos, dívida e health factor.</li>
+  <li>Classifique os eventos. É aí que aparece o resultado sobre o capital próprio.</li>
+</ol>
+
+<h2>Fontes</h2>
+<p>Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, consultadas em 27 de dezembro de 2026. Planos e preços mudam, então confirme na fonte: <a href="https://debank.com/" rel="noopener">DeBank</a>, <a href="https://apps.apple.com/us/app/debank-crypto-defi-portfolio/id1621278377" rel="noopener">DeBank na App Store</a>, <a href="https://docs.cloud.debank.com/en/readme/api-models/portfolioitemobject" rel="noopener">documentação da API do DeBank</a>. Achou algo desatualizado? <a href="/pt/comunidade/">Avise</a> que a gente corrige.</p>

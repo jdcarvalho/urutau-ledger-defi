@@ -14,14 +14,14 @@
   </url>
   <url>
     <loc>https://urutau.xyz/guides/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/" />
   </url>
   <url>
     <loc>https://urutau.xyz/pt/guias/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/" />
@@ -93,6 +93,62 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/crypto-average-cost/" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/preco-medio-cripto/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/crypto-average-cost/" />
+  </url>
+  <url>
+    <loc>https://urutau.xyz/guides/urutau-vs-rotki/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/urutau-vs-rotki/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/urutau-vs-rotki/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/urutau-vs-rotki/" />
+  </url>
+  <url>
+    <loc>https://urutau.xyz/pt/guias/urutau-vs-rotki/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/urutau-vs-rotki/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/urutau-vs-rotki/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/urutau-vs-rotki/" />
+  </url>
+  <url>
+    <loc>https://urutau.xyz/guides/urutau-vs-coinstats/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/urutau-vs-coinstats/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/urutau-vs-coinstats/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/urutau-vs-coinstats/" />
+  </url>
+  <url>
+    <loc>https://urutau.xyz/pt/guias/urutau-vs-coinstats/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/urutau-vs-coinstats/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/urutau-vs-coinstats/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/urutau-vs-coinstats/" />
+  </url>
+  <url>
+    <loc>https://urutau.xyz/guides/urutau-vs-debank/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/urutau-vs-debank/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/urutau-vs-debank/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/urutau-vs-debank/" />
+  </url>
+  <url>
+    <loc>https://urutau.xyz/pt/guias/urutau-vs-debank/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/urutau-vs-debank/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/urutau-vs-debank/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/urutau-vs-debank/" />
+  </url>
+  <url>
+    <loc>https://urutau.xyz/guides/urutau-vs-delta/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/urutau-vs-delta/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/urutau-vs-delta/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/urutau-vs-delta/" />
+  </url>
+  <url>
+    <loc>https://urutau.xyz/pt/guias/urutau-vs-delta/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://urutau.xyz/guides/urutau-vs-delta/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://urutau.xyz/pt/guias/urutau-vs-delta/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://urutau.xyz/guides/urutau-vs-delta/" />
   </url>
   <url>
     <loc>https://urutau.xyz/pt/imposto-de-renda-cripto/</loc>

@@ -1,0 +1,61 @@
+<!-- {"id": "vs-rotki", "slug": "urutau-vs-rotki", "group": "compare", "title": "Urutau vs rotki: which local crypto tracker fits you?", "description": "Both are open source and keep your data on your computer. How they differ on Aave V3, cost, accounting, automation and telemetry, and when each one is the better choice.", "date": "2026-12-27"} -->
+<p>Urutau and rotki start from the same idea: your financial history belongs on your computer, not on a company's server. Both are desktop apps under the AGPL license, and neither needs an account to work. <strong>Choose Urutau for a clear view of an Aave V3 position and a simple ledger, with no paid tier inside the app. Choose rotki for automatic imports and detailed accounting across many chains, exchanges and protocols.</strong></p>
+
+<h2>Side by side</h2>
+<table class="calc compare">
+  <thead>
+    <tr><th scope="col"></th><th scope="col">Urutau</th><th scope="col">rotki</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Data location</th><td>Local database</td><td>Local database, encrypted with your password</td></tr>
+    <tr><th scope="row">Account</th><td>Not needed</td><td>Not needed; only to buy a subscription</td></tr>
+    <tr><th scope="row">Telemetry</th><td>None</td><td>Anonymous usage analytics, on by default, can be turned off</td></tr>
+    <tr><th scope="row">Price</th><td>Free, every app feature included. Optional sync between computers: US$&nbsp;22 a year</td><td>Free with limits (the 1,000 most recent events, for example). Paid plans at €9, €25 and €45 a month</td></tr>
+    <tr><th scope="row">Aave V3</th><td>11 networks, with health factor, liquidation price and result on own capital</td><td>8 networks, with decoded history feeding the P&amp;L report</td></tr>
+    <tr><th scope="row">Other protocols</th><td>No</td><td>Over 140 DeFi protocols</td></tr>
+    <tr><th scope="row">Exchanges</th><td>Recorded by hand, or CoinMarketCap CSV</td><td>API keys for more than 20 exchanges, plus CSV files</td></tr>
+    <tr><th scope="row">Cost basis</th><td>Average cost</td><td>FIFO, LIFO, HIFO or average cost (ACB)</td></tr>
+    <tr><th scope="row">Brazilian tax</th><td>Income tax and DeCripto report</td><td>Not mentioned in the documentation; default rules follow Germany</td></tr>
+    <tr><th scope="row">Price charts</th><td>Candles, 23 indicators and drawings</td><td>Charts of your balance and assets over time</td></tr>
+    <tr><th scope="row">Portuguese</th><td>Yes</td><td>No Portuguese translation in the repository</td></tr>
+    <tr><th scope="row">Systems</th><td>macOS, Windows, Linux</td><td>macOS, Windows, Linux, Docker</td></tr>
+  </tbody>
+</table>
+
+<h2>Where Urutau is stronger</h2>
+<ul>
+  <li><strong>It answers whether your Aave position pays off.</strong> Each event is classified as own capital, leverage or expense, so borrowed money does not pass for profit. You see the result on own capital in BTC, ETH and USD. The guide on <a href="/guides/aave-real-profit/">real profit on Aave</a> explains the method.</li>
+  <li><strong>It watches the risk.</strong> The dashboard shows health factor, effective leverage and liquidation price for every account. There is an alert, and a simulator that projects the health factor before you withdraw. rotki's Aave page describes history decoding and does not mention these.</li>
+  <li><strong>No event limit and no locked feature.</strong> The whole app is free. The only paid item is Urutau Sync, an optional service with end-to-end encryption.</li>
+  <li><strong>Zero telemetry.</strong> There is nothing to turn off.</li>
+  <li><strong>Made for deciding, not only reporting.</strong> Cash target with rebalancing suggestions, Bitcoin Mission and candlestick charts with Fibonacci tools.</li>
+</ul>
+
+<h2>Where rotki is stronger</h2>
+<ul>
+  <li><strong>Automation.</strong> It reads exchanges through API keys and decodes on-chain activity on many networks. In Urutau, everything outside Aave V3 is entered by you or imported from CoinMarketCap.</li>
+  <li><strong>Coverage.</strong> If you use Uniswap, Curve, staking or Solana, rotki sees far more than Urutau does.</li>
+  <li><strong>Accounting.</strong> It offers four cost basis methods and a detailed event-by-event report.</li>
+  <li><strong>Encryption at rest.</strong> rotki encrypts its database with your password. Urutau locks the app with Touch ID, Windows Hello or the Linux password, but the file itself relies on your system's disk encryption, such as FileVault or BitLocker.</li>
+  <li><strong>Signed Windows installer.</strong> Urutau's installers are not signed yet, so the system shows a warning on first launch.</li>
+</ul>
+
+<h2>Which one should you choose?</h2>
+<ul>
+  <li><strong>You borrow on Aave V3 and want to know your real profit and your risk:</strong> Urutau.</li>
+  <li><strong>You buy and hold, and want average cost without an account or a subscription:</strong> Urutau.</li>
+  <li><strong>You file taxes in Brazil:</strong> Urutau puts together the numbers to check with your accountant.</li>
+  <li><strong>You have thousands of transactions across exchanges and protocols:</strong> rotki.</li>
+  <li><strong>You need FIFO or another specific cost method:</strong> rotki.</li>
+</ul>
+<p>They also work side by side: rotki for the complete history, Urutau for the Aave position and the day-to-day view. Neither one needs a private key.</p>
+
+<h2>How to try Urutau if you use rotki</h2>
+<ol>
+  <li>Install Urutau and enter the public address (or ENS name) you use on Aave V3. The history loads by itself, with no wallet connection.</li>
+  <li>Classify the deposits and withdrawals to see the result on own capital.</li>
+  <li>For the other coins, record your current quantity with its average cost. There is no direct import from rotki.</li>
+</ol>
+
+<h2>Sources</h2>
+<p>Written by the Urutau project from each product's public pages, checked on December 27, 2026. Plans and prices change, so confirm them at the source: <a href="https://rotki.com/products" rel="noopener">rotki plans</a>, <a href="https://rotki.com/integrations/aave" rel="noopener">rotki and Aave</a>, <a href="https://docs.rotki.com/usage-guides/history/pnl" rel="noopener">P&amp;L report</a>, <a href="https://docs.rotki.com/faq" rel="noopener">rotki FAQ</a>. Found something out of date? <a href="/community/">Tell us</a> and we will fix it.</p>

@@ -1739,6 +1739,10 @@ summary {
   gap: 16px;
   margin-top: 36px;
 }
+.guide-group {
+  margin-top: 64px;
+  font-size: 32px;
+}
 /* Community page: two big tiles in the middle of the page. */
 .community {
   text-align: center;

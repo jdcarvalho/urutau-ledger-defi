@@ -118,5 +118,15 @@
       "en": "Yes. Install it on each computer and move your data with the JSON export and import. <a href=\"https://pay.urutau.xyz/en/\">Urutau Sync</a>, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.",
       "pt": "Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O <a href=\"https://pay.urutau.xyz/\">Urutau Sync</a>, serviço pago opcional, mantém vários dispositivos em sincronia, inclusive os gráficos e desenhos, com criptografia de ponta a ponta, que é o que protege os seus dados. A chave é criada no seu computador quando você assina, você a guarda, e ela nunca é enviada para nós: o Urutau Sync não consegue descriptografar os seus dados."
     }
+  },
+  {
+    "q": {
+      "en": "How does Urutau compare with rotki, CoinStats, DeBank and Delta?",
+      "pt": "Qual a diferença entre o Urutau e o rotki, CoinStats, DeBank ou Delta?"
+    },
+    "a": {
+      "en": "Urutau is free with no asset or event limit, runs on your computer without an account, and shows the real result of an Aave V3 position. The others are stronger in automatic imports and in the number of protocols or asset classes. See the comparisons: <a href=\"/guides/urutau-vs-rotki/\">rotki</a>, <a href=\"/guides/urutau-vs-coinstats/\">CoinStats</a>, <a href=\"/guides/urutau-vs-debank/\">DeBank</a> and <a href=\"/guides/urutau-vs-delta/\">Delta</a>.",
+      "pt": "O Urutau é grátis sem limite de ativos ou eventos, roda no seu computador sem conta e mostra o resultado real de uma posição na Aave V3. Os outros são mais fortes em importação automática e na quantidade de protocolos ou classes de ativos. Veja os comparativos: <a href=\"/pt/guias/urutau-vs-rotki/\">rotki</a>, <a href=\"/pt/guias/urutau-vs-coinstats/\">CoinStats</a>, <a href=\"/pt/guias/urutau-vs-debank/\">DeBank</a> e <a href=\"/pt/guias/urutau-vs-delta/\">Delta</a>."
+    }
   }
 ]

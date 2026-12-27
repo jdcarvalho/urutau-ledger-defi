@@ -1,0 +1,62 @@
+<!-- {"id": "vs-rotki", "slug": "urutau-vs-rotki", "group": "compare", "title": "Urutau ou rotki: qual app local de portfólio cripto escolher?", "description": "Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, automação e telemetria, e quando cada um é a melhor escolha.", "date": "2026-12-27"} -->
+<p>O Urutau e o rotki partem da mesma ideia: o seu histórico financeiro fica no seu computador, não no servidor de uma empresa. Os dois são apps desktop sob a licença AGPL e nenhum exige conta para funcionar. <strong>Escolha o Urutau para entender uma posição na Aave V3 e ter um registro simples, sem plano pago dentro do app. Escolha o rotki para importação automática e contabilidade detalhada em muitas redes, corretoras e protocolos.</strong></p>
+
+<h2>Lado a lado</h2>
+<table class="calc compare">
+  <thead>
+    <tr><th scope="col"></th><th scope="col">Urutau</th><th scope="col">rotki</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Onde ficam os dados</th><td>Banco de dados local</td><td>Banco de dados local, criptografado com a sua senha</td></tr>
+    <tr><th scope="row">Conta</th><td>Não precisa</td><td>Não precisa; só para comprar assinatura</td></tr>
+    <tr><th scope="row">Telemetria</th><td>Nenhuma</td><td>Estatísticas anônimas de uso, ligadas por padrão, dá para desligar</td></tr>
+    <tr><th scope="row">Preço</th><td>Grátis, com todas as funções do app. Sincronização opcional entre computadores: US$&nbsp;22 por ano</td><td>Grátis com limites (os 1.000 eventos mais recentes, por exemplo). Planos pagos de €&nbsp;9, €&nbsp;25 e €&nbsp;45 por mês</td></tr>
+    <tr><th scope="row">Aave V3</th><td>11 redes, com health factor, preço de liquidação e resultado sobre o capital próprio</td><td>8 redes, com o histórico decodificado para o relatório de P&amp;L</td></tr>
+    <tr><th scope="row">Outros protocolos</th><td>Não</td><td>Mais de 140 protocolos DeFi</td></tr>
+    <tr><th scope="row">Corretoras</th><td>Registro manual ou CSV do CoinMarketCap</td><td>Chaves de API de mais de 20 corretoras, além de arquivos CSV</td></tr>
+    <tr><th scope="row">Método de custo</th><td>Custo médio</td><td>FIFO, LIFO, HIFO ou custo médio (ACB)</td></tr>
+    <tr><th scope="row">Imposto no Brasil</th><td>Relatório para o IR e a DeCripto</td><td>Não aparece na documentação; as regras padrão seguem a Alemanha</td></tr>
+    <tr><th scope="row">Gráficos de preço</th><td>Velas, 23 indicadores e desenhos</td><td>Gráficos do seu saldo e dos seus ativos no tempo</td></tr>
+    <tr><th scope="row">Português</th><td>Sim</td><td>Sem tradução para português no repositório</td></tr>
+    <tr><th scope="row">Sistemas</th><td>macOS, Windows, Linux</td><td>macOS, Windows, Linux, Docker</td></tr>
+  </tbody>
+</table>
+
+<h2>Onde o Urutau é mais forte</h2>
+<ul>
+  <li><strong>Ele responde se a sua posição na Aave vale a pena.</strong> Cada evento é classificado como capital próprio, alavancagem ou gasto, então dinheiro emprestado não se passa por lucro. O resultado sobre o capital próprio aparece em BTC, ETH e USD. O guia de <a href="/pt/guias/lucro-real-aave/">lucro real na Aave</a> explica o método.</li>
+  <li><strong>Ele vigia o risco.</strong> O dashboard mostra health factor, alavancagem efetiva e preço de liquidação de cada conta. Há um alerta e um simulador que projeta o health factor antes de você retirar. A página do rotki sobre a Aave descreve a leitura do histórico e não menciona esses recursos.</li>
+  <li><strong>Sem limite de eventos e sem função bloqueada.</strong> O app inteiro é grátis. O único item pago é o Urutau Sync, um serviço opcional com criptografia de ponta a ponta.</li>
+  <li><strong>Zero telemetria.</strong> Não há nada para desligar.</li>
+  <li><strong>Feito para decidir, não só para relatar.</strong> Caixa-alvo com sugestão de rebalanceamento, Missão Bitcoin e gráfico de velas com Fibonacci.</li>
+  <li><strong>Pensado também para o Brasil.</strong> Interface em português e <a href="/pt/imposto-de-renda-cripto/">relatório para o Imposto de Renda e a DeCripto</a>.</li>
+</ul>
+
+<h2>Onde o rotki é mais forte</h2>
+<ul>
+  <li><strong>Automação.</strong> Ele lê corretoras por chave de API e decodifica a atividade on-chain em muitas redes. No Urutau, tudo o que está fora da Aave V3 é registrado por você ou importado do CoinMarketCap.</li>
+  <li><strong>Cobertura.</strong> Se você usa Uniswap, Curve, staking ou Solana, o rotki enxerga muito mais do que o Urutau.</li>
+  <li><strong>Contabilidade.</strong> São quatro métodos de custo e um relatório detalhado, evento por evento.</li>
+  <li><strong>Criptografia do arquivo.</strong> O rotki criptografa o banco de dados com a sua senha. O Urutau bloqueia o app com Touch ID, Windows Hello ou a senha do Linux, mas o arquivo em si depende da criptografia de disco do sistema, como FileVault ou BitLocker.</li>
+  <li><strong>Instalador assinado no Windows.</strong> Os instaladores do Urutau ainda não são assinados, e o sistema mostra um aviso na primeira abertura.</li>
+</ul>
+
+<h2>Qual escolher?</h2>
+<ul>
+  <li><strong>Você toma emprestado na Aave V3 e quer saber o lucro real e o risco:</strong> Urutau.</li>
+  <li><strong>Você compra e guarda, e quer o preço médio sem conta nem assinatura:</strong> Urutau.</li>
+  <li><strong>Você declara no Brasil:</strong> o Urutau monta os números para conferir com o contador.</li>
+  <li><strong>Você tem milhares de transações em várias corretoras e protocolos:</strong> rotki.</li>
+  <li><strong>Você precisa de FIFO ou de outro método de custo específico:</strong> rotki.</li>
+</ul>
+<p>Dá também para usar os dois: o rotki para o histórico completo e o Urutau para a posição na Aave e o dia a dia. Nenhum dos dois precisa de chave privada.</p>
+
+<h2>Como experimentar o Urutau se você usa o rotki</h2>
+<ol>
+  <li>Instale o Urutau e informe o endereço público (ou nome ENS) que você usa na Aave V3. O histórico carrega sozinho, sem conectar carteira.</li>
+  <li>Classifique os depósitos e retiradas para ver o resultado sobre o capital próprio.</li>
+  <li>Para as outras moedas, registre a quantidade atual com o preço médio. Não há importação direta do rotki.</li>
+</ol>
+
+<h2>Fontes</h2>
+<p>Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, consultadas em 27 de dezembro de 2026. Planos e preços mudam, então confirme na fonte: <a href="https://rotki.com/products" rel="noopener">planos do rotki</a>, <a href="https://rotki.com/integrations/aave" rel="noopener">rotki e Aave</a>, <a href="https://docs.rotki.com/usage-guides/history/pnl" rel="noopener">relatório de P&amp;L</a>, <a href="https://docs.rotki.com/faq" rel="noopener">FAQ do rotki</a>. Achou algo desatualizado? <a href="/pt/comunidade/">Avise</a> que a gente corrige.</p>
