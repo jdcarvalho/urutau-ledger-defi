@@ -1386,7 +1386,9 @@ const handlers: Record<string, Handler> = {
     return n;
   },
   list_new_deposits: () =>
-    db.defiEvents.filter((e) => !e.reviewed && !e.ignored && (e.type === "supply" || e.type === "borrow")),
+    db.defiEvents
+      .filter((e) => !e.reviewed && !e.ignored && (e.type === "supply" || e.type === "borrow"))
+      .sort((a, b) => b.date.localeCompare(a.date)),
   project_withdraw: ({ input }): ProjectWithdrawResult => {
     const i = input as ProjectWithdrawInput;
     const snap = db.snapshots[i.accountId] ?? fail("defi.no_snapshot");

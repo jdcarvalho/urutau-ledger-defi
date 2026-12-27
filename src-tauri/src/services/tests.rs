@@ -954,6 +954,22 @@ fn history_since_respects_cutoff() {
 }
 
 #[test]
+fn aave_events_are_listed_latest_first() {
+    let mut s = Store::in_memory().unwrap();
+    aave_account(&s);
+    let first = ev(DefiEventType::Supply, "WBTC", dec!(1), dec!(30000), 1);
+    let second = ev(DefiEventType::Borrow, "USDC", dec!(500), dec!(500), 2);
+    let third = ev(DefiEventType::Supply, "WBTC", dec!(0.5), dec!(20000), 3);
+    s.merge_synced_events(&[second.clone(), third.clone(), first.clone()])
+        .unwrap();
+    let expected = vec![third.id, second.id, first.id];
+    let ids = |evs: Vec<DefiEvent>| evs.into_iter().map(|e| e.id).collect::<Vec<_>>();
+
+    assert_eq!(ids(defi_position(&s, "acc").unwrap().events), expected);
+    assert_eq!(ids(new_deposits(&s).unwrap()), expected);
+}
+
+#[test]
 fn ignored_events_leave_the_history() {
     let mut s = Store::in_memory().unwrap();
     aave_account(&s);

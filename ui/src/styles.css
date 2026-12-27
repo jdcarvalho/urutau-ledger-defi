@@ -155,9 +155,33 @@ code,
   display: flex;
   min-height: 0;
 }
-.sidebar {
-  width: 220px;
+.sidebar-frame {
+  position: relative;
   flex-shrink: 0;
+  display: flex;
+}
+/* Straddles the border, so it is easy to grab without taking room. */
+.sidebar-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -3px;
+  width: 7px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+}
+.sidebar-edge:hover,
+.sidebar-edge:focus-visible,
+.resizing .sidebar-edge {
+  background: color-mix(in srgb, var(--primary) 45%, transparent);
+  outline: none;
+}
+.resizing {
+  user-select: none;
+}
+.sidebar {
+  width: 100%;
   background: var(--surface);
   border-right: 1px solid var(--border);
   padding: 12px 8px;
@@ -191,6 +215,13 @@ code,
   margin: 12px 8px 4px;
   font-weight: 600;
   text-align: left;
+}
+/* One level below the section title: a protocol and its accounts. */
+.nav-title.nav-protocol {
+  margin: 4px 8px 4px 16px;
+}
+.nav-list.nav-protocol-list {
+  padding-left: 8px;
 }
 .nav-title.link {
   background: none;
@@ -258,6 +289,85 @@ code,
 }
 .dot.all {
   background: conic-gradient(#f7931a, #3861fb, #16c784, #f7931a);
+}
+
+/* Sidebar collapsed to icons */
+.sidebar-toggle {
+  align-self: flex-end;
+  flex-shrink: 0;
+  display: flex;
+  padding: 6px;
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+.sidebar-toggle .nav-icon {
+  width: 18px;
+  height: 18px;
+}
+.collapsed .sidebar-toggle {
+  align-self: center;
+}
+.collapsed .nav-item {
+  position: relative;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 0;
+}
+.collapsed .nav-item .nav-icon {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.2;
+}
+.collapsed .nav-edit {
+  display: none;
+}
+.collapsed .nav-list.nav-protocol-list {
+  padding-left: 0;
+}
+/* The section titles become a line between the groups. */
+.collapsed .nav-title {
+  height: 1px;
+  margin: 8px 10px;
+  overflow: hidden;
+  background: var(--border);
+  color: transparent;
+}
+.collapsed .nav-title.nav-protocol {
+  display: none;
+}
+.collapsed .nav-item .badge.count {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  margin: 0;
+}
+.wallet-mark {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  background: color-mix(in srgb, var(--mark, var(--aave)) 25%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--mark, var(--aave));
+}
+.account-mark {
+  position: relative;
+  display: flex;
+}
+.account-mark .more {
+  position: absolute;
+  right: -9px;
+  bottom: -4px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface-2);
 }
 
 /* Buttons & inputs */

@@ -1489,7 +1489,7 @@ pub fn defi_position(store: &Store, account_id: &str) -> CmdResult<DefiPositionV
     let account = store.defi_account(account_id)?;
     let settings = store.settings()?;
     let snapshot = store.defi_snapshot(account_id)?;
-    let events = store.defi_events(account_id)?;
+    let mut events = store.defi_events(account_id)?;
     let units = if account.display_units.is_empty() {
         settings.display_units.clone()
     } else {
@@ -1528,6 +1528,8 @@ pub fn defi_position(store: &Store, account_id: &str) -> CmdResult<DefiPositionV
         vec![]
     };
     let min_hf = snapshot.as_ref().and_then(|s| s.min_health_factor());
+    // The calculations above need chronological order; the timeline shows the latest first.
+    events.reverse();
     Ok(DefiPositionView {
         health_factor_alert: min_hf.is_some_and(|h| h < settings.health_factor_alert),
         min_health_factor: min_hf,
@@ -1676,7 +1678,8 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
     let mut new_txs = vec![];
     let base = store.settings()?.base_currency;
     let fx = store.fx()?;
-    for e in view.events.iter().filter(|e| {
+    // The view lists the latest first; entries are written in chronological order.
+    for e in view.events.iter().rev().filter(|e| {
         !e.ignored
             && e.event_type == DefiEventType::Supply
             && e.classification == Classification::OwnCapital
@@ -1722,6 +1725,7 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
     for e in view
         .events
         .iter()
+        .rev()
         .filter(|e| !e.ignored && e.event_type == DefiEventType::Withdraw)
     {
         let Some(wallet_id) = &e.destination_wallet_id else {
@@ -1813,10 +1817,12 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
     Ok(())
 }
 
+/// Supplies and borrows still to be reviewed, the latest first.
 pub fn new_deposits(store: &Store) -> CmdResult<Vec<DefiEvent>> {
     Ok(store
         .all_defi_events()?
         .into_iter()
+        .rev()
         .filter(|e| {
             !e.reviewed
                 && !e.ignored
