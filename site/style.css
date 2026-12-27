@@ -227,6 +227,37 @@ kbd {
   color: #fff;
 }
 
+/* The menu never squeezes: first the subtitle goes, then the spacing, then the links. */
+.brand,
+.links,
+.links a,
+.top-right {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 1240px) {
+  .brand-sub {
+    display: none;
+  }
+}
+@media (max-width: 1040px) {
+  .nav {
+    gap: 14px;
+  }
+  .links {
+    gap: 14px;
+    margin-left: 4px;
+  }
+  .links a {
+    font-size: 14px;
+  }
+}
+@media (max-width: 920px) {
+  .links {
+    display: none;
+  }
+}
+
 /* ---------- hero ---------- */
 .hero,
 .end {
@@ -443,6 +474,16 @@ kbd {
 .bar .sp {
   flex: 1;
 }
+.bar .act {
+  padding: 0 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.bbtn em {
+  font-style: normal;
+  font-size: 10px;
+  opacity: 0.7;
+}
 .bar .tb {
   color: #8a94a8;
   font-size: 12px;
@@ -457,7 +498,7 @@ kbd {
 }
 .app {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-columns: 178px minmax(0, 1fr);
 }
 .side {
   border-right: 1px solid var(--wline);
@@ -471,6 +512,8 @@ kbd {
   font-size: 11px;
   font-weight: 600;
   padding: 10px 8px 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 .side a {
   display: flex;
@@ -482,8 +525,8 @@ kbd {
   white-space: nowrap;
 }
 .side a.on {
-  background: var(--win2);
-  color: #fff;
+  background: rgb(56 97 251 / 16%);
+  color: #7f9bff;
   font-weight: 600;
 }
 .side i {
@@ -491,6 +534,47 @@ kbd {
   height: 9px;
   border-radius: 50%;
   flex: none;
+}
+.side .sub {
+  margin-left: 8px;
+}
+.side small.sub {
+  font-size: 10px;
+  padding-top: 2px;
+}
+.side a.add {
+  color: #7f9bff;
+}
+.side a.dim {
+  color: #8a94a8;
+}
+.side em {
+  margin-left: auto;
+  background: var(--blue);
+  color: #fff;
+  border-radius: 99px;
+  padding: 0 6px;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+.side .side-end {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--wline);
+}
+.win .wico,
+.win .chain {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.win .wico {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .tag {
   font-size: 10.5px;
@@ -512,10 +596,14 @@ kbd {
   color: #ff8a92;
 }
 .main {
-  padding: 16px;
+  background: #0d1421;
+  padding: 14px 16px 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.scr {
+  font-size: 16px;
 }
 .kpis {
   display: flex;
@@ -523,7 +611,7 @@ kbd {
   gap: 10px;
 }
 .kpi {
-  flex: 1 1 150px;
+  flex: 1 0 auto;
   background: var(--win);
   border: 1px solid var(--wline);
   border-radius: 12px;
@@ -542,8 +630,12 @@ kbd {
   font-size: 11.5px;
   font-weight: 600;
 }
+.kpi small {
+  color: #8a94a8;
+  font-size: 11px;
+}
 .kpi b {
-  font-size: 19px;
+  font-size: 17px;
   white-space: nowrap;
 }
 .kpi.hero-k b {
@@ -586,10 +678,75 @@ kbd {
   border-radius: 5px;
   padding: 1px 5px;
 }
+.aave-card {
+  background: var(--win);
+  border: 1px solid var(--wline);
+  border-radius: 12px;
+  padding: 12px 14px 14px;
+}
+.aave-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--win2);
+  border: 1px solid var(--wline);
+  border-radius: 9px;
+}
+.aave-line > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+.aave-line small {
+  color: #8a94a8;
+  font-size: 10.5px;
+}
+.aave-line b {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.aave-line .risk b {
+  font-size: 15px;
+}
+.aave-line .who b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 13px;
+}
 .tbl {
+  background: var(--win);
   overflow-x: auto;
   border: 1px solid var(--wline);
   border-radius: 12px;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--wline);
+  font-size: 12px;
+}
+.tools .find {
+  width: 130px;
+  margin-right: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--wline);
+  border-radius: 7px;
+  color: #8a94a8;
+}
+.tools i {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #6f7c93;
+  border-radius: 3px;
 }
 .tbl table {
   width: 100%;
@@ -600,16 +757,21 @@ kbd {
   color: #8a94a8;
   font-weight: 600;
   text-align: right;
-  padding: 8px 10px;
+  padding: 8px 7px;
   border-bottom: 1px solid var(--wline);
   white-space: nowrap;
 }
 .tbl td {
-  padding: 8px 10px;
+  padding: 8px 7px;
   border-bottom: 1px solid var(--wline);
   text-align: right;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.tbl td.flat,
+.win .nm {
+  color: #8a94a8;
 }
 .tbl tr:last-child td {
   border-bottom: 0;
@@ -622,11 +784,19 @@ kbd {
   background: rgb(234 57 67 / 7%);
 }
 .coin {
+  font-family: var(--font);
+  font-size: 12.5px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 .coin i {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -636,13 +806,12 @@ kbd {
   font-weight: 700;
 }
 .meter {
-  display: inline-block;
+  display: block;
   width: 46px;
   height: 4px;
   border-radius: 2px;
   background: var(--win2);
-  vertical-align: middle;
-  margin-left: 6px;
+  margin: 3px 0 0 auto;
   overflow: hidden;
 }
 .meter s {
@@ -1864,6 +2033,19 @@ summary {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 1180px) {
+  .hide-m,
+  .win .coin .nm,
+  .bar .act {
+    display: none;
+  }
+}
+@media (max-width: 940px) {
+  .tbl th:nth-child(n + 6):not(:nth-child(7)),
+  .tbl td:nth-child(n + 6):not(:nth-child(7)) {
+    display: none;
+  }
+}
 @media (max-width: 760px) {
   .links {
     display: none;
@@ -1875,7 +2057,10 @@ summary {
     grid-template-columns: minmax(0, 1fr);
   }
   .side,
-  .hide-s {
+  .hide-m,
+  .hide-s,
+  .bar .act,
+  .bar .wico {
     display: none;
   }
   .bar .tb {
@@ -1886,6 +2071,17 @@ summary {
   }
 }
 @media (max-width: 560px) {
+  .tbl .debt .tag.aave {
+    display: none;
+  }
+  .tbl th,
+  .tbl td {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+  .main {
+    padding-inline: 10px;
+  }
   .brand-sub {
     display: none;
   }
