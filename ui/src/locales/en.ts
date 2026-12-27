@@ -245,6 +245,12 @@ const en: Shape<Messages> = {
     chartCurrency: "Chart currency",
     chartBaseHint: "USD prices converted at today's exchange rate, older ones included.",
     chartTypes: { candles: "Candles", line: "Line" },
+    chartScale: "Price scale",
+    chartScales: { linear: "Arith.", log: "Log" },
+    chartScaleHints: {
+      linear: "Arithmetic scale: the same price difference takes the same height.",
+      log: "Logarithmic scale: the same % change takes the same height.",
+    },
     interval: {
       "15m": "15m",
       "30m": "30m",
@@ -357,6 +363,8 @@ const en: Shape<Messages> = {
     drawingText: "Drawing text",
     drawingColor: "Color",
     drawingDelete: "Delete drawing (Delete)",
+    drawingCopy: "Copy drawing (⌘C / Ctrl+C)",
+    drawingPaste: "Paste drawing (⌘V / Ctrl+V)",
     drawingUndo: "Undo (⌘Z / Ctrl+Z)",
     drawingRedo: "Redo (⇧⌘Z / Ctrl+Y)",
     drawingMagnet: "Magnet: stick to the candle's prices",

@@ -1,6 +1,7 @@
 import {
   registerIndicator,
   registerOverlay,
+  registerYAxis,
   type Chart,
   type Coordinate,
   type OverlayCreateFiguresCallback,
@@ -16,11 +17,12 @@ import {
   type FibLevel,
   type OverlayExtra,
 } from "./drawings";
-import { HORIZONTAL, priceTags } from "./priceTags";
+import { fromLog, lowestShown, toLog } from "./logScale";
+import { HORIZONTAL, LOG_AXIS, priceTags } from "./priceTags";
 
 /**
  * What the library doesn't have: both Fibonacci tools, rectangle, plain text, a horizontal line
- * that always shows its price and the ATR.
+ * that always shows its price, the ATR and a logarithmic scale that works below 1.
  */
 
 const extraOf = (o: { extendData: unknown }) => JSON.parse(String(o.extendData)) as OverlayExtra;
@@ -209,6 +211,37 @@ registerOverlay({
           styles: { ...bare, size: extraOf(overlay).textSize, color: overlay.styles?.line?.color },
         }
       : [],
+});
+
+// The library's own is log(1 + price), which for a coin worth cents is the arithmetic one.
+registerYAxis({
+  name: LOG_AXIS,
+  minSpan: () => 1e-5,
+  valueToRealValue: toLog,
+  realValueToValue: fromLog,
+  realValueToDisplayValue: fromLog,
+  displayValueToRealValue: toLog,
+  createRange: ({ chart, defaultRange }) => {
+    const shown = chart.getVisibleRange();
+    const lows = chart
+      .getDataList()
+      .slice(Math.max(0, shown.from), shown.to)
+      .map((b) => b.low);
+    const to = Math.max(defaultRange.to, Number.MIN_VALUE);
+    const from = lowestShown(defaultRange.from, to, lows);
+    const [realFrom, realTo] = [toLog(from), toLog(to)];
+    return {
+      from,
+      to,
+      range: to - from,
+      realFrom,
+      realTo,
+      realRange: realTo - realFrom,
+      displayFrom: from,
+      displayTo: to,
+      displayRange: to - from,
+    };
+  },
 });
 
 registerIndicator<{ atr?: number }, number>({

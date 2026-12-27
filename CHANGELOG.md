@@ -6,6 +6,12 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Added
+- **Logarithmic scale** on the asset chart, beside the arithmetic one. It also works for coins worth
+  fractions of a cent, and dragging a drawing on it keeps the shape. Each computer keeps its choice.
+- **Copy and paste drawings** (⌘C / ⌘V, Ctrl+C / Ctrl+V or the buttons): the copy goes beside the
+  original or, on another coin's chart, to the middle of the screen with the same shape.
+
 ## [1.23.2] — 2026-12-27
 
 ### Changed

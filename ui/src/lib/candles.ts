@@ -85,6 +85,8 @@ export function dateTemplate(template: string, locale: string): string {
 export interface ChartPrefs {
   interval: CandleInterval;
   type: "candles" | "line";
+  /** Logarithmic price scale: the same percentage takes the same height. */
+  log: boolean;
   /** Prices in the base currency instead of USD. */
   inBase: boolean;
   indicators: IndicatorSettings;
@@ -98,6 +100,7 @@ const KEY = "urutau.assetChart";
 const DEFAULTS: ChartPrefs = {
   interval: "1d",
   type: "candles",
+  log: false,
   inBase: false,
   indicators: readIndicators(null),
   drawColor: DRAWING_COLORS[0],
@@ -110,6 +113,7 @@ export function loadChartPrefs(): ChartPrefs {
     return {
       interval: p.interval && Object.keys(PERIODS).includes(p.interval) ? p.interval : DEFAULTS.interval,
       type: p.type === "line" ? "line" : "candles",
+      log: p.log === true,
       inBase: p.inBase === true,
       indicators: readIndicators(p.indicators),
       drawColor: DRAWING_COLORS.includes(p.drawColor ?? "") ? p.drawColor! : DEFAULTS.drawColor,
