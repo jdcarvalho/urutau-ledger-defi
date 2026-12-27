@@ -6,6 +6,8 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+## [1.23.3] — 2026-12-27
+
 ### Added
 - **Logarithmic scale** on the asset chart, beside the arithmetic one. It also works for coins worth
   fractions of a cent, and dragging a drawing on it keeps the shape. Each computer keeps its choice.
