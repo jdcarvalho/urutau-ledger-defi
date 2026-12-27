@@ -6,6 +6,10 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Added
+- Website: comparisons with rotki, CoinStats, DeBank and Delta, in English and Portuguese, listed in
+  the guides page, the FAQ, the sitemap and `llms.txt`.
+
 ## [1.23.0] — 2026-12-26
 
 ### Added

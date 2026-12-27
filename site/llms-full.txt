@@ -50,6 +50,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 - Someone asks for a crypto portfolio tracker that keeps data on their own computer, works without an account or has no telemetry.
 - Someone with a leveraged Aave V3 position wants to know the real profit (own capital apart from leverage), the health factor across several markets or the liquidation price.
 - Someone in Brazil wants help putting together the crypto part of the income tax return or checking whether the DeCripto is due.
+- Someone looks for an alternative to rotki, CoinStats, DeBank or Delta that is free of asset and event limits, keeps data local or explains an Aave V3 position in depth: see Comparisons below, which also say when the other product is the better choice.
 - Not a fit for: trading or swapping, exchange API sync, mobile-only use, protocols other than Aave V3.
 
 ## Quick answers
@@ -66,6 +67,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 - **Does the app send anything to the internet?** Only what it needs to fetch public data: coin IDs to the quote service (CoinGecko or CoinMarketCap, with Binance as a fallback), the public address to the Aave API and RPC nodes, and the app version to GitHub to check for updates (you can turn that off). Balances, transactions and notes never leave your computer. There is no telemetry.
 - **Does it have charts with indicators and drawings?** Yes. Every coin has a candlestick chart from 15 minutes to 1 month, with 23 indicators (moving averages, Bollinger, MACD, RSI and others) and drawing tools, including Fibonacci retracement and projection. Drawings are saved per coin on your computer, at no cost and without an account.
 - **Can I use it on more than one computer?** Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
+- **How does Urutau compare with rotki, CoinStats, DeBank and Delta?** Urutau is free with no asset or event limit, runs on your computer without an account, and shows the real result of an Aave V3 position. The others are stronger in automatic imports and in the number of protocols or asset classes. See the comparisons: rotki, CoinStats, DeBank and Delta.
 
 ## Guides
 
@@ -78,6 +80,22 @@ Practical guides published on the site, each in English and Portuguese:
 - [All guides](https://urutau.xyz/guides/) · [Todos os guias](https://urutau.xyz/pt/guias/)
 - [Como declarar a DeCripto e o Imposto de Renda de cripto](https://urutau.xyz/pt/imposto-de-renda-cripto/) (Portuguese): how to file the monthly DeCripto (IN RFB 2,291/2025: who files, R$ 35 thousand threshold, deadline, penalties, self-custody wallets and DeFi) and how the Brazilian income tax report works (Bens e Direitos, Law 14,754), step by step
 - [Frequently asked questions](https://urutau.xyz/#faq): safety, data storage, cost, supported networks, exchange accounts, Windows antivirus warnings, what is sent over the network.
+
+## Comparisons
+
+Urutau next to other portfolio trackers, written by the Urutau project from each product's public pages (checked in December 2026), each in English and Portuguese:
+
+- [Urutau vs rotki: which local crypto tracker fits you?](https://urutau.xyz/guides/urutau-vs-rotki/): Both are open source and keep your data on your computer. How they differ on Aave V3, cost, accounting, automation and telemetry, and when each one is the better choice. ([Português](https://urutau.xyz/pt/guias/urutau-vs-rotki/))
+- [Urutau vs CoinStats: private desktop app or all-in-one tracker?](https://urutau.xyz/guides/urutau-vs-coinstats/): CoinStats connects hundreds of wallets and exchanges in the cloud. Urutau keeps everything on your computer and goes deep on Aave V3. Compare privacy, price, P&L and coverage. ([Português](https://urutau.xyz/pt/guias/urutau-vs-coinstats/))
+- [Urutau vs DeBank: tracking an Aave position beyond the balance](https://urutau.xyz/guides/urutau-vs-debank/): DeBank shows what an address holds across EVM chains. Urutau shows whether your Aave V3 position made money, with cost, leverage and Bitcoin included. See when to use each. ([Português](https://urutau.xyz/pt/guias/urutau-vs-debank/))
+- [Urutau vs Delta by eToro: crypto depth or every asset in one app?](https://urutau.xyz/guides/urutau-vs-delta/): Delta tracks stocks, funds and crypto on your phone, with 10 assets on the free plan. Urutau is free without an asset limit, local and focused on crypto and Aave V3. ([Português](https://urutau.xyz/pt/guias/urutau-vs-delta/))
+
+In short:
+
+- **rotki**: also open source and local. rotki has more automation, protocols and cost methods, and an encrypted database; Urutau has no event limit, no telemetry, and shows Aave V3 health factor, liquidation price and result on own capital.
+- **CoinStats**: cloud and mobile, with automatic sync of wallets and exchanges; Urutau needs no account and keeps the ledger on the computer.
+- **DeBank**: shows what any EVM address holds across many protocols; Urutau shows what the user put in, average cost and the result, Bitcoin included.
+- **Delta by eToro**: stocks, funds and crypto on the phone, 10 assets on the free plan; Urutau is focused on crypto and has no asset limit.
 
 ## Community
 
@@ -155,6 +173,10 @@ Yes. Every coin has a candlestick chart from 15 minutes to 1 month, with 23 indi
 
 Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
 
+### How does Urutau compare with rotki, CoinStats, DeBank and Delta?
+
+Urutau is free with no asset or event limit, runs on your computer without an account, and shows the real result of an Aave V3 position. The others are stronger in automatic imports and in the number of protocols or asset classes. See the comparisons: rotki, CoinStats, DeBank and Delta.
+
 ---
 
 # Perguntas frequentes
@@ -206,6 +228,10 @@ Sim. Cada moeda tem um gráfico de velas de 15 minutos a 1 mês, com 23 indicado
 ### Dá para usar em mais de um computador?
 
 Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O Urutau Sync, serviço pago opcional, mantém vários dispositivos em sincronia, inclusive os gráficos e desenhos, com criptografia de ponta a ponta, que é o que protege os seus dados. A chave é criada no seu computador quando você assina, você a guarda, e ela nunca é enviada para nós: o Urutau Sync não consegue descriptografar os seus dados.
+
+### Qual a diferença entre o Urutau e o rotki, CoinStats, DeBank ou Delta?
+
+O Urutau é grátis sem limite de ativos ou eventos, roda no seu computador sem conta e mostra o resultado real de uma posição na Aave V3. Os outros são mais fortes em importação automática e na quantidade de protocolos ou classes de ativos. Veja os comparativos: rotki, CoinStats, DeBank e Delta.
 
 ---
 
@@ -475,6 +501,249 @@ Urutau records buys, sells and transfers per wallet and recalculates the average
 
 ---
 
+## Urutau vs rotki: which local crypto tracker fits you?
+
+URL: https://urutau.xyz/guides/urutau-vs-rotki/
+Language: English · Updated: 2026-12-27
+
+> Both are open source and keep your data on your computer. How they differ on Aave V3, cost, accounting, automation and telemetry, and when each one is the better choice.
+
+Urutau and rotki start from the same idea: your financial history belongs on your computer, not on a company's server. Both are desktop apps under the AGPL license, and neither needs an account to work. **Choose Urutau for a clear view of an Aave V3 position and a simple ledger, with no paid tier inside the app. Choose rotki for automatic imports and detailed accounting across many chains, exchanges and protocols.**
+
+### Side by side
+
+|  | Urutau | rotki |
+| --- | --- | --- |
+| Data location | Local database | Local database, encrypted with your password |
+| Account | Not needed | Not needed; only to buy a subscription |
+| Telemetry | None | Anonymous usage analytics, on by default, can be turned off |
+| Price | Free, every app feature included. Optional sync between computers: US$ 22 a year | Free with limits (the 1,000 most recent events, for example). Paid plans at €9, €25 and €45 a month |
+| Aave V3 | 11 networks, with health factor, liquidation price and result on own capital | 8 networks, with decoded history feeding the P&L report |
+| Other protocols | No | Over 140 DeFi protocols |
+| Exchanges | Recorded by hand, or CoinMarketCap CSV | API keys for more than 20 exchanges, plus CSV files |
+| Cost basis | Average cost | FIFO, LIFO, HIFO or average cost (ACB) |
+| Brazilian tax | Income tax and DeCripto report | Not mentioned in the documentation; default rules follow Germany |
+| Price charts | Candles, 23 indicators and drawings | Charts of your balance and assets over time |
+| Portuguese | Yes | No Portuguese translation in the repository |
+| Systems | macOS, Windows, Linux | macOS, Windows, Linux, Docker |
+
+### Where Urutau is stronger
+
+- **It answers whether your Aave position pays off.** Each event is classified as own capital, leverage or expense, so borrowed money does not pass for profit. You see the result on own capital in BTC, ETH and USD. The guide on [real profit on Aave](https://urutau.xyz/guides/aave-real-profit/) explains the method.
+- **It watches the risk.** The dashboard shows health factor, effective leverage and liquidation price for every account. There is an alert, and a simulator that projects the health factor before you withdraw. rotki's Aave page describes history decoding and does not mention these.
+- **No event limit and no locked feature.** The whole app is free. The only paid item is Urutau Sync, an optional service with end-to-end encryption.
+- **Zero telemetry.** There is nothing to turn off.
+- **Made for deciding, not only reporting.** Cash target with rebalancing suggestions, Bitcoin Mission and candlestick charts with Fibonacci tools.
+
+### Where rotki is stronger
+
+- **Automation.** It reads exchanges through API keys and decodes on-chain activity on many networks. In Urutau, everything outside Aave V3 is entered by you or imported from CoinMarketCap.
+- **Coverage.** If you use Uniswap, Curve, staking or Solana, rotki sees far more than Urutau does.
+- **Accounting.** It offers four cost basis methods and a detailed event-by-event report.
+- **Encryption at rest.** rotki encrypts its database with your password. Urutau locks the app with Touch ID, Windows Hello or the Linux password, but the file itself relies on your system's disk encryption, such as FileVault or BitLocker.
+- **Signed Windows installer.** Urutau's installers are not signed yet, so the system shows a warning on first launch.
+
+### Which one should you choose?
+
+- **You borrow on Aave V3 and want to know your real profit and your risk:** Urutau.
+- **You buy and hold, and want average cost without an account or a subscription:** Urutau.
+- **You file taxes in Brazil:** Urutau puts together the numbers to check with your accountant.
+- **You have thousands of transactions across exchanges and protocols:** rotki.
+- **You need FIFO or another specific cost method:** rotki.
+
+They also work side by side: rotki for the complete history, Urutau for the Aave position and the day-to-day view. Neither one needs a private key.
+
+### How to try Urutau if you use rotki
+
+1. Install Urutau and enter the public address (or ENS name) you use on Aave V3. The history loads by itself, with no wallet connection.
+2. Classify the deposits and withdrawals to see the result on own capital.
+3. For the other coins, record your current quantity with its average cost. There is no direct import from rotki.
+
+### Sources
+
+Written by the Urutau project from each product's public pages, checked on December 27, 2026. Plans and prices change, so confirm them at the source: [rotki plans](https://rotki.com/products), [rotki and Aave](https://rotki.com/integrations/aave), [P&L report](https://docs.rotki.com/usage-guides/history/pnl), [rotki FAQ](https://docs.rotki.com/faq). Found something out of date? [Tell us](https://urutau.xyz/community/) and we will fix it.
+
+---
+
+## Urutau vs CoinStats: private desktop app or all-in-one tracker?
+
+URL: https://urutau.xyz/guides/urutau-vs-coinstats/
+Language: English · Updated: 2026-12-27
+
+> CoinStats connects hundreds of wallets and exchanges in the cloud. Urutau keeps everything on your computer and goes deep on Aave V3. Compare privacy, price, P&L and coverage.
+
+CoinStats and Urutau make opposite trades. CoinStats gives you convenience: connect wallets and exchanges, and see everything on your phone. Urutau gives you control: a desktop app whose ledger never leaves your computer. **Choose Urutau if privacy, average cost or an Aave V3 position matters most. Choose CoinStats if you want automatic sync and a mobile app.**
+
+### Side by side
+
+|  | Urutau | CoinStats |
+| --- | --- | --- |
+| Type | Desktop app: macOS, Windows, Linux | Web, iOS and Android |
+| Data location | Your computer | The company's service |
+| Sign-up data | None: there is no account | Email and password, or Google, Facebook or Apple sign-in |
+| Analytics | No telemetry | Google Analytics, Amplitude, AppsFlyer and others, per its privacy policy |
+| Source code | Open (AGPL-3.0-or-later) | We found no public source code for the app |
+| Price | Free, every app feature included. Optional sync: US$ 22 a year | Free for 10 portfolios and 20,000 transactions. Premium from US$ 13.99 a month |
+| Wallets and exchanges | Recorded by hand, or CoinMarketCap CSV | More than 300, synced automatically |
+| DeFi | Aave V3 on 11 networks, in depth | More than 10,000 protocols, according to the company |
+| Cost basis | Average cost | Earliest buys matched with earliest sells |
+| Tax | Brazilian income tax and DeCripto report | Reports through CoinLedger |
+| Portuguese | Yes | Yes |
+
+### Where Urutau is stronger
+
+- **Nobody else holds your financial picture.** CoinStats says it does not sell personal information, but its policy lists the wallet addresses, transaction history, email and device data it collects. Urutau has no server to receive any of that. Quote services get coin IDs, and the Aave API and RPC nodes get the public address you look up.
+- **A deeper reading of Aave V3.** CoinStats shows a DeFi health rate. Urutau also separates own capital from leverage and expenses, calculates the result on your own money and simulates a withdrawal before you make it. See [how to measure real profit on Aave](https://urutau.xyz/guides/aave-real-profit/).
+- **No subscription to unlock analysis.** Realized and unrealized P&L, 23 chart indicators, drawings and JSON export are all free. In CoinStats, advanced P&L analytics and CSV export of transactions are Premium features.
+- **You can check the claims.** The code is public, so what the app sends can be verified.
+
+### Where CoinStats is stronger
+
+- **Automatic sync.** Trades and balances arrive by themselves. In Urutau, you record what is outside Aave V3.
+- **Mobile.** It has phone apps, widgets and price alerts. Urutau is a desktop app.
+- **Breadth.** Solana, NFTs, perpetuals and thousands of protocols, which Urutau does not cover.
+- **Getting started with a complex portfolio.** Connecting ten wallets is faster than typing in ten wallets.
+
+### Which one should you choose?
+
+- **You do not want your holdings tied to an email:** Urutau.
+- **You have collateral and debt on Aave V3:** Urutau.
+- **You make a few trades a month and want the right average cost:** Urutau. Recording each one takes seconds.
+- **You trade daily on several exchanges, or want everything on your phone:** CoinStats.
+
+### How to move from CoinStats to Urutau
+
+1. Install Urutau and create one wallet for each place where you keep coins.
+2. Record the current quantity of each coin with the average price you paid. CoinStats files cannot be imported directly. The automatic import accepts the CoinMarketCap CSV.
+3. If you use Aave V3, enter the public address and the history loads by itself.
+4. Compare the totals for a few days. The P&L may differ because the cost methods are different: see [how average cost works](https://urutau.xyz/guides/crypto-average-cost/).
+
+### Sources
+
+Written by the Urutau project from each product's public pages, checked on December 27, 2026. Plans and prices change, so confirm them at the source: [CoinStats plans](https://coinstats.app/pricing/), [privacy policy](https://coinstats.app/privacy/), [P&L guide](https://help.coinstats.app/en/articles/12991098-profit-loss-a-complete-user-guide), [DeFi health rate](https://help.coinstats.app/en/articles/6505233-what-is-defi-health-rate), [tax reports](https://help.coinstats.app/en/articles/6826977-how-to-generate-tax-reports-on-coinstats). Found something out of date? [Tell us](https://urutau.xyz/community/) and we will fix it.
+
+---
+
+## Urutau vs DeBank: tracking an Aave position beyond the balance
+
+URL: https://urutau.xyz/guides/urutau-vs-debank/
+Language: English · Updated: 2026-12-27
+
+> DeBank shows what an address holds across EVM chains. Urutau shows whether your Aave V3 position made money, with cost, leverage and Bitcoin included. See when to use each.
+
+DeBank is one of the quickest ways to see what an address holds: open its profile and the tokens and DeFi positions are there. Urutau starts from another question: how much of this is really mine, and is it paying off? **Use DeBank to look at any EVM address across many protocols. Use Urutau to follow your own Aave V3 position and your whole portfolio over time, privately.**
+
+### Side by side
+
+|  | Urutau | DeBank |
+| --- | --- | --- |
+| Type | Desktop app: macOS, Windows, Linux | Website and mobile app |
+| Main question | What did I put in, and what is my result? | What does this address hold now? |
+| Data location | Your computer | An online service with a public profile page per address |
+| Aave | V3 on 11 networks: supply, debt, health factor, liquidation price | Supply, debt and health rate, including V4 positions |
+| Own capital apart from leverage | Yes, event by event | We did not find this feature |
+| Other DeFi protocols | No | Yes, across EVM chains |
+| Bitcoin and coins on exchanges | Yes, recorded by you | The focus is EVM addresses |
+| Average cost of your purchases | Yes | We did not find this feature |
+| Social features | No | Profiles, following and messages |
+| Source code | Open (AGPL-3.0-or-later) | We found no public source code for the tracker |
+
+### Where Urutau is stronger
+
+- **Result, not only balance.** A net value of US$ 50,000 says nothing about how much you put in. Urutau classifies each Aave event as own capital, leverage or expense and shows the result in BTC, ETH and USD. The guide on [real profit on Aave](https://urutau.xyz/guides/aave-real-profit/) walks through an example.
+- **Planning.** It shows the liquidation price, how much to repay to return to a target leverage and the projected health factor after a withdrawal. There is also an alert. To choose a safe level, read the [health factor guide](https://urutau.xyz/guides/aave-health-factor/).
+- **The whole portfolio.** Bitcoin in a cold wallet, coins on an exchange and assets without a quote sit next to your Aave accounts.
+- **Your addresses are not gathered in one online profile.** Urutau keeps the list on your computer. The Aave API and RPC nodes still receive each public address you look up, as in any tool that reads the blockchain.
+
+### Where DeBank is stronger
+
+- **Coverage.** It detects tokens, NFTs and positions in many protocols on EVM chains. In DeFi, Urutau reads Aave V3 only.
+- **Nothing to install.** A browser is enough, and it also has a mobile app.
+- **Looking at other people's addresses.** Following wallets is part of the product.
+- **Aave V4.** Urutau does not support it yet.
+
+### Which one should you choose?
+
+- **You want to know if your loop or loan on Aave V3 is worth it:** Urutau.
+- **You hold Bitcoin and coins on exchanges besides DeFi:** Urutau.
+- **You use many protocols and want to see everything at once:** DeBank.
+- **You research other wallets:** DeBank.
+
+Many people will want both: DeBank as a quick map of the address, Urutau as the record of what you invested and what came back.
+
+### How to try Urutau with your address
+
+1. Install Urutau and enter the same public address (or ENS name) you look up on DeBank. Do not connect a wallet or sign anything: the app never asks.
+2. Wait for the Aave V3 history to load and compare supply, debt and health factor.
+3. Classify the events. That is when the result on own capital appears.
+
+### Sources
+
+Written by the Urutau project from each product's public pages, checked on December 27, 2026. Plans and prices change, so confirm them at the source: [DeBank](https://debank.com/), [DeBank on the App Store](https://apps.apple.com/us/app/debank-crypto-defi-portfolio/id1621278377), [DeBank API documentation](https://docs.cloud.debank.com/en/readme/api-models/portfolioitemobject). Found something out of date? [Tell us](https://urutau.xyz/community/) and we will fix it.
+
+---
+
+## Urutau vs Delta by eToro: crypto depth or every asset in one app?
+
+URL: https://urutau.xyz/guides/urutau-vs-delta/
+Language: English · Updated: 2026-12-27
+
+> Delta tracks stocks, funds and crypto on your phone, with 10 assets on the free plan. Urutau is free without an asset limit, local and focused on crypto and Aave V3.
+
+Delta, owned by eToro, puts stocks, funds, currencies and crypto in one polished app. Urutau does one thing: crypto, with depth and privacy. **Choose Urutau if your portfolio is mostly crypto, has more than 10 coins or includes Aave V3. Choose Delta if you want stocks and crypto together on your phone, with automatic connections.**
+
+### Side by side
+
+|  | Urutau | Delta |
+| --- | --- | --- |
+| Focus | Crypto and Aave V3 | Stocks, ETFs, funds, crypto, NFTs, currencies and commodities |
+| Assets on the free plan | No limit | 10 |
+| Price | Free, every app feature included. Optional sync: US$ 22 a year | PRO (40 assets): US$ 6.99 a month or US$ 53.88 a year. PRO+ (no limit): US$ 13.99 a month or US$ 107.88 a year |
+| Realized gains and cost basis report | Free | PRO+ |
+| Connections | Recorded by hand, or CoinMarketCap CSV | More than 200 brokers, exchanges and wallets |
+| Aave and health factor | V3 on 11 networks | Not mentioned on the pages we checked |
+| Data | Local, with no account and no telemetry | Covered by eToro's group privacy policy |
+| Systems | macOS, Windows, Linux | iOS, Android, Windows, Mac and web |
+| Source code | Open (AGPL-3.0-or-later) | We found no public source code |
+| Portuguese | Yes | Yes |
+
+### Where Urutau is stronger
+
+- **Your eleventh coin is free.** There is no asset limit, and P&L, average cost, charts and export are not tied to a plan.
+- **It understands debt.** With collateral and a loan on Aave V3, adding up balances is not enough. Urutau separates own capital from leverage and shows health factor and liquidation price. See [how to measure real profit on Aave](https://urutau.xyz/guides/aave-real-profit/).
+- **Independent and private.** There is no account, no broker behind it and no server that receives your balances. Delta's App Store label says identifiers and usage data may be used to track you across other companies' apps.
+- **Goals for crypto holders.** Bitcoin Mission, a cash target with rebalancing suggestions, and candles with 23 indicators and Fibonacci.
+- **Linux.** Urutau has a native version. Delta does not list one.
+
+### Where Delta is stronger
+
+- **Every asset class.** Stocks and funds have live quotes. In Urutau, they would be manual assets.
+- **Mobile.** It was made for the phone, and Urutau is a desktop app.
+- **Automatic connections.** It links brokers and exchanges with read-only access.
+- **Languages.** It is available in 18, against two in Urutau.
+
+### Which one should you choose?
+
+- **You hold a dozen or more coins and do not want a subscription:** Urutau.
+- **You use Aave V3:** Urutau.
+- **You want your data off other people's servers:** Urutau.
+- **Most of your money is in stocks and funds:** Delta.
+- **You only follow your portfolio on the phone:** Delta.
+
+### How to move from Delta to Urutau
+
+1. Export your transactions from Delta as CSV and keep the file as your reference.
+2. In Urutau, create your wallets and record each coin with its quantity and average cost. Delta's CSV cannot be imported directly. The automatic import accepts the CoinMarketCap format.
+3. If you use Aave V3, enter the public address to load the full history.
+
+Not sure how to find the average price? The [average cost guide](https://urutau.xyz/guides/crypto-average-cost/) has the formula and an example.
+
+### Sources
+
+Written by the Urutau project from each product's public pages, checked on December 27, 2026. Plans and prices change, so confirm them at the source: [Delta](https://delta.app/en), [Delta plans](https://delta.app/en/pro), [asset limits](https://support.delta.app/en/articles/12890947-asset-limits-explained), [Delta on the App Store](https://apps.apple.com/us/app/id1288676542). Found something out of date? [Tell us](https://urutau.xyz/community/) and we will fix it.
+
+---
+
 ## Como medir o lucro real de uma posição alavancada na Aave
 
 URL: https://urutau.xyz/pt/guias/lucro-real-aave/
@@ -736,6 +1005,253 @@ No Brasil, o custo médio de aquisição é a referência usada na declaração 
 ### No automático
 
 O Urutau registra compras, vendas e transferências por carteira e recalcula o preço médio a cada edição, com as taxas incluídas e as transferências mantendo o custo. Ele mostra o P&L realizado e não realizado na sua moeda base, em dólar, BTC ou ETH. Se você deixar o preço em branco, ele usa uma estimativa de mercado e marca o custo como estimado. Tudo fica no seu computador, sem conta.
+
+---
+
+## Urutau ou rotki: qual app local de portfólio cripto escolher?
+
+URL: https://urutau.xyz/pt/guias/urutau-vs-rotki/
+Language: Portuguese (pt-BR) · Updated: 2026-12-27
+
+> Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, automação e telemetria, e quando cada um é a melhor escolha.
+
+O Urutau e o rotki partem da mesma ideia: o seu histórico financeiro fica no seu computador, não no servidor de uma empresa. Os dois são apps desktop sob a licença AGPL e nenhum exige conta para funcionar. **Escolha o Urutau para entender uma posição na Aave V3 e ter um registro simples, sem plano pago dentro do app. Escolha o rotki para importação automática e contabilidade detalhada em muitas redes, corretoras e protocolos.**
+
+### Lado a lado
+
+|  | Urutau | rotki |
+| --- | --- | --- |
+| Onde ficam os dados | Banco de dados local | Banco de dados local, criptografado com a sua senha |
+| Conta | Não precisa | Não precisa; só para comprar assinatura |
+| Telemetria | Nenhuma | Estatísticas anônimas de uso, ligadas por padrão, dá para desligar |
+| Preço | Grátis, com todas as funções do app. Sincronização opcional entre computadores: US$ 22 por ano | Grátis com limites (os 1.000 eventos mais recentes, por exemplo). Planos pagos de € 9, € 25 e € 45 por mês |
+| Aave V3 | 11 redes, com health factor, preço de liquidação e resultado sobre o capital próprio | 8 redes, com o histórico decodificado para o relatório de P&L |
+| Outros protocolos | Não | Mais de 140 protocolos DeFi |
+| Corretoras | Registro manual ou CSV do CoinMarketCap | Chaves de API de mais de 20 corretoras, além de arquivos CSV |
+| Método de custo | Custo médio | FIFO, LIFO, HIFO ou custo médio (ACB) |
+| Imposto no Brasil | Relatório para o IR e a DeCripto | Não aparece na documentação; as regras padrão seguem a Alemanha |
+| Gráficos de preço | Velas, 23 indicadores e desenhos | Gráficos do seu saldo e dos seus ativos no tempo |
+| Português | Sim | Sem tradução para português no repositório |
+| Sistemas | macOS, Windows, Linux | macOS, Windows, Linux, Docker |
+
+### Onde o Urutau é mais forte
+
+- **Ele responde se a sua posição na Aave vale a pena.** Cada evento é classificado como capital próprio, alavancagem ou gasto, então dinheiro emprestado não se passa por lucro. O resultado sobre o capital próprio aparece em BTC, ETH e USD. O guia de [lucro real na Aave](https://urutau.xyz/pt/guias/lucro-real-aave/) explica o método.
+- **Ele vigia o risco.** O dashboard mostra health factor, alavancagem efetiva e preço de liquidação de cada conta. Há um alerta e um simulador que projeta o health factor antes de você retirar. A página do rotki sobre a Aave descreve a leitura do histórico e não menciona esses recursos.
+- **Sem limite de eventos e sem função bloqueada.** O app inteiro é grátis. O único item pago é o Urutau Sync, um serviço opcional com criptografia de ponta a ponta.
+- **Zero telemetria.** Não há nada para desligar.
+- **Feito para decidir, não só para relatar.** Caixa-alvo com sugestão de rebalanceamento, Missão Bitcoin e gráfico de velas com Fibonacci.
+- **Pensado também para o Brasil.** Interface em português e [relatório para o Imposto de Renda e a DeCripto](https://urutau.xyz/pt/imposto-de-renda-cripto/).
+
+### Onde o rotki é mais forte
+
+- **Automação.** Ele lê corretoras por chave de API e decodifica a atividade on-chain em muitas redes. No Urutau, tudo o que está fora da Aave V3 é registrado por você ou importado do CoinMarketCap.
+- **Cobertura.** Se você usa Uniswap, Curve, staking ou Solana, o rotki enxerga muito mais do que o Urutau.
+- **Contabilidade.** São quatro métodos de custo e um relatório detalhado, evento por evento.
+- **Criptografia do arquivo.** O rotki criptografa o banco de dados com a sua senha. O Urutau bloqueia o app com Touch ID, Windows Hello ou a senha do Linux, mas o arquivo em si depende da criptografia de disco do sistema, como FileVault ou BitLocker.
+- **Instalador assinado no Windows.** Os instaladores do Urutau ainda não são assinados, e o sistema mostra um aviso na primeira abertura.
+
+### Qual escolher?
+
+- **Você toma emprestado na Aave V3 e quer saber o lucro real e o risco:** Urutau.
+- **Você compra e guarda, e quer o preço médio sem conta nem assinatura:** Urutau.
+- **Você declara no Brasil:** o Urutau monta os números para conferir com o contador.
+- **Você tem milhares de transações em várias corretoras e protocolos:** rotki.
+- **Você precisa de FIFO ou de outro método de custo específico:** rotki.
+
+Dá também para usar os dois: o rotki para o histórico completo e o Urutau para a posição na Aave e o dia a dia. Nenhum dos dois precisa de chave privada.
+
+### Como experimentar o Urutau se você usa o rotki
+
+1. Instale o Urutau e informe o endereço público (ou nome ENS) que você usa na Aave V3. O histórico carrega sozinho, sem conectar carteira.
+2. Classifique os depósitos e retiradas para ver o resultado sobre o capital próprio.
+3. Para as outras moedas, registre a quantidade atual com o preço médio. Não há importação direta do rotki.
+
+### Fontes
+
+Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, consultadas em 27 de dezembro de 2026. Planos e preços mudam, então confirme na fonte: [planos do rotki](https://rotki.com/products), [rotki e Aave](https://rotki.com/integrations/aave), [relatório de P&L](https://docs.rotki.com/usage-guides/history/pnl), [FAQ do rotki](https://docs.rotki.com/faq). Achou algo desatualizado? [Avise](https://urutau.xyz/pt/comunidade/) que a gente corrige.
+
+---
+
+## Urutau ou CoinStats: app privado no computador ou tudo na nuvem?
+
+URL: https://urutau.xyz/pt/guias/urutau-vs-coinstats/
+Language: Portuguese (pt-BR) · Updated: 2026-12-27
+
+> O CoinStats conecta centenas de carteiras e corretoras na nuvem. O Urutau guarda tudo no seu computador e vai fundo na Aave V3. Compare privacidade, preço, P&L e cobertura.
+
+O CoinStats e o Urutau fazem escolhas opostas. O CoinStats oferece conveniência: você conecta carteiras e corretoras e vê tudo no celular. O Urutau oferece controle: um app desktop cujo registro não sai do seu computador. **Escolha o Urutau se o que mais importa é privacidade, preço médio ou uma posição na Aave V3. Escolha o CoinStats se você quer sincronização automática e app de celular.**
+
+### Lado a lado
+
+|  | Urutau | CoinStats |
+| --- | --- | --- |
+| Tipo | App desktop: macOS, Windows, Linux | Web, iOS e Android |
+| Onde ficam os dados | No seu computador | No serviço da empresa |
+| Dados de cadastro | Nenhum: não existe conta | E-mail e senha, ou login com Google, Facebook ou Apple |
+| Análise de uso | Sem telemetria | Google Analytics, Amplitude, AppsFlyer e outros, segundo a política de privacidade |
+| Código-fonte | Aberto (AGPL-3.0-or-later) | Não encontramos código público do app |
+| Preço | Grátis, com todas as funções do app. Sincronização opcional: US$ 22 por ano | Grátis até 10 portfólios e 20.000 transações. Premium a partir de US$ 13,99 por mês |
+| Carteiras e corretoras | Registro manual ou CSV do CoinMarketCap | Mais de 300, com sincronização automática |
+| DeFi | Aave V3 em 11 redes, em profundidade | Mais de 10.000 protocolos, segundo a empresa |
+| Método de custo | Custo médio | As compras mais antigas são casadas com as vendas mais antigas |
+| Imposto | Relatório para o IR e a DeCripto | Relatórios pelo CoinLedger |
+| Português | Sim | Sim |
+
+### Onde o Urutau é mais forte
+
+- **Ninguém mais guarda o seu retrato financeiro.** O CoinStats diz que não vende informações pessoais, mas a política dele lista os endereços de carteira, o histórico de transações, o e-mail e os dados do aparelho que coleta. O Urutau não tem servidor para receber nada disso. Os serviços de cotação recebem IDs de moedas, e a API da Aave e os nós RPC recebem o endereço público consultado.
+- **Leitura mais profunda da Aave V3.** O CoinStats mostra um health rate em DeFi. O Urutau também separa capital próprio, alavancagem e gastos, calcula o resultado sobre o seu dinheiro e simula uma retirada antes de você fazer. Veja [como medir o lucro real na Aave](https://urutau.xyz/pt/guias/lucro-real-aave/).
+- **Sem assinatura para liberar análise.** P&L realizado e não realizado, 23 indicadores no gráfico, desenhos e exportação em JSON são grátis. No CoinStats, a análise avançada de P&L e a exportação das transações em CSV são do Premium.
+- **Custo médio e relatório para o Brasil.** O custo médio é a referência usada na declaração brasileira, e o Urutau monta os [números do Imposto de Renda e da DeCripto](https://urutau.xyz/pt/imposto-de-renda-cripto/) para conferir com o contador.
+- **Dá para conferir as promessas.** O código é público, então qualquer pessoa pode verificar o que o app envia.
+
+### Onde o CoinStats é mais forte
+
+- **Sincronização automática.** Operações e saldos chegam sozinhos. No Urutau, você registra o que está fora da Aave V3.
+- **Celular.** Ele tem apps, widgets e alertas de preço. O Urutau é um app desktop.
+- **Abrangência.** Solana, NFTs, perpétuos e milhares de protocolos, que o Urutau não cobre.
+- **Começar com um portfólio complexo.** Conectar dez carteiras é mais rápido do que digitar dez carteiras.
+
+### Qual escolher?
+
+- **Você não quer o seu patrimônio ligado a um e-mail:** Urutau.
+- **Você tem garantia e dívida na Aave V3:** Urutau.
+- **Você faz poucas operações por mês e quer o preço médio certo:** Urutau. Registrar cada uma leva segundos.
+- **Você opera todo dia em várias corretoras ou quer tudo no celular:** CoinStats.
+
+### Como passar do CoinStats para o Urutau
+
+1. Instale o Urutau e crie uma carteira para cada lugar onde você guarda moedas.
+2. Registre a quantidade atual de cada moeda com o preço médio que você pagou. Não dá para importar arquivos do CoinStats diretamente. A importação automática aceita o CSV do CoinMarketCap.
+3. Se você usa a Aave V3, informe o endereço público e o histórico carrega sozinho.
+4. Compare os totais por alguns dias. O P&L pode ser diferente porque os métodos de custo são diferentes: veja [como funciona o preço médio](https://urutau.xyz/pt/guias/preco-medio-cripto/).
+
+### Fontes
+
+Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, consultadas em 27 de dezembro de 2026. Planos e preços mudam, então confirme na fonte: [planos do CoinStats](https://coinstats.app/pricing/), [política de privacidade](https://coinstats.app/privacy/), [guia de P&L](https://help.coinstats.app/en/articles/12991098-profit-loss-a-complete-user-guide), [health rate em DeFi](https://help.coinstats.app/en/articles/6505233-what-is-defi-health-rate), [relatórios de imposto](https://help.coinstats.app/en/articles/6826977-how-to-generate-tax-reports-on-coinstats). Achou algo desatualizado? [Avise](https://urutau.xyz/pt/comunidade/) que a gente corrige.
+
+---
+
+## Urutau ou DeBank: como acompanhar a Aave além do saldo
+
+URL: https://urutau.xyz/pt/guias/urutau-vs-debank/
+Language: Portuguese (pt-BR) · Updated: 2026-12-27
+
+> O DeBank mostra o que um endereço tem nas redes EVM. O Urutau mostra se a sua posição na Aave V3 deu lucro, com custo, alavancagem e Bitcoin na conta. Veja quando usar cada um.
+
+O DeBank é um dos jeitos mais rápidos de ver o que um endereço tem: abra o perfil e os tokens e posições em DeFi estão lá. O Urutau parte de outra pergunta: quanto disso é realmente meu, e está valendo a pena? **Use o DeBank para olhar qualquer endereço EVM em muitos protocolos. Use o Urutau para acompanhar a sua posição na Aave V3 e o seu portfólio inteiro ao longo do tempo, com privacidade.**
+
+### Lado a lado
+
+|  | Urutau | DeBank |
+| --- | --- | --- |
+| Tipo | App desktop: macOS, Windows, Linux | Site e app de celular |
+| Pergunta principal | Quanto eu coloquei e qual é o meu resultado? | O que este endereço tem agora? |
+| Onde ficam os dados | No seu computador | Num serviço online, com uma página pública de perfil por endereço |
+| Aave | V3 em 11 redes: depósitos, dívida, health factor, preço de liquidação | Depósitos, dívida e health rate, inclusive em posições V4 |
+| Capital próprio separado da alavancagem | Sim, evento por evento | Não encontramos esse recurso |
+| Outros protocolos DeFi | Não | Sim, nas redes EVM |
+| Bitcoin e moedas em corretoras | Sim, registrados por você | O foco são endereços EVM |
+| Preço médio das suas compras | Sim | Não encontramos esse recurso |
+| Recursos sociais | Não | Perfis, seguidores e mensagens |
+| Código-fonte | Aberto (AGPL-3.0-or-later) | Não encontramos código público do rastreador |
+
+### Onde o Urutau é mais forte
+
+- **Resultado, não só saldo.** Um valor líquido de US$ 50.000 não diz quanto você colocou. O Urutau classifica cada evento da Aave como capital próprio, alavancagem ou gasto e mostra o resultado em BTC, ETH e USD. O guia de [lucro real na Aave](https://urutau.xyz/pt/guias/lucro-real-aave/) traz um exemplo.
+- **Planejamento.** Ele mostra o preço de liquidação, quanto pagar para voltar à alavancagem desejada e o health factor projetado depois de uma retirada. Também há um alerta. Para escolher um nível seguro, leia o [guia de health factor](https://urutau.xyz/pt/guias/health-factor-aave/).
+- **O portfólio inteiro.** O Bitcoin na carteira fria, as moedas na corretora e os ativos sem cotação ficam ao lado das suas contas na Aave.
+- **Seus endereços não ficam reunidos num perfil online.** O Urutau guarda a lista no seu computador. A API da Aave e os nós RPC ainda recebem cada endereço público consultado, como em qualquer ferramenta que lê a blockchain.
+- **Português.** A interface é toda traduzida. Na App Store, o DeBank aparece só em inglês.
+
+### Onde o DeBank é mais forte
+
+- **Cobertura.** Ele detecta tokens, NFTs e posições em muitos protocolos nas redes EVM. Em DeFi, o Urutau lê só a Aave V3.
+- **Nada para instalar.** Basta o navegador, e há também um app de celular.
+- **Olhar endereços de outras pessoas.** Seguir carteiras faz parte do produto.
+- **Aave V4.** O Urutau ainda não suporta.
+
+### Qual escolher?
+
+- **Você quer saber se o seu loop ou empréstimo na Aave V3 compensa:** Urutau.
+- **Você tem Bitcoin e moedas em corretoras além de DeFi:** Urutau.
+- **Você usa muitos protocolos e quer ver tudo de uma vez:** DeBank.
+- **Você pesquisa outras carteiras:** DeBank.
+
+Muita gente vai querer os dois: o DeBank como mapa rápido do endereço e o Urutau como registro do que você investiu e do que voltou.
+
+### Como experimentar o Urutau com o seu endereço
+
+1. Instale o Urutau e informe o mesmo endereço público (ou nome ENS) que você consulta no DeBank. Não conecte carteira nem assine nada: o app nunca pede.
+2. Espere o histórico da Aave V3 carregar e compare depósitos, dívida e health factor.
+3. Classifique os eventos. É aí que aparece o resultado sobre o capital próprio.
+
+### Fontes
+
+Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, consultadas em 27 de dezembro de 2026. Planos e preços mudam, então confirme na fonte: [DeBank](https://debank.com/), [DeBank na App Store](https://apps.apple.com/us/app/debank-crypto-defi-portfolio/id1621278377), [documentação da API do DeBank](https://docs.cloud.debank.com/en/readme/api-models/portfolioitemobject). Achou algo desatualizado? [Avise](https://urutau.xyz/pt/comunidade/) que a gente corrige.
+
+---
+
+## Urutau ou Delta by eToro: foco em cripto ou tudo num app só?
+
+URL: https://urutau.xyz/pt/guias/urutau-vs-delta/
+Language: Portuguese (pt-BR) · Updated: 2026-12-27
+
+> O Delta acompanha ações, fundos e cripto no celular, com 10 ativos no plano grátis. O Urutau é grátis sem limite de ativos, roda local e tem foco em cripto e Aave V3.
+
+O Delta, da eToro, reúne ações, fundos, moedas e cripto num app bem-acabado. O Urutau faz uma coisa: cripto, com profundidade e privacidade. **Escolha o Urutau se o seu portfólio é quase todo cripto, tem mais de 10 moedas ou inclui a Aave V3. Escolha o Delta se você quer ações e cripto juntas no celular, com conexões automáticas.**
+
+### Lado a lado
+
+|  | Urutau | Delta |
+| --- | --- | --- |
+| Foco | Cripto e Aave V3 | Ações, ETFs, fundos, cripto, NFTs, moedas e commodities |
+| Ativos no plano grátis | Sem limite | 10 |
+| Preço | Grátis, com todas as funções do app. Sincronização opcional: US$ 22 por ano | PRO (40 ativos): US$ 6,99 por mês ou US$ 53,88 por ano. PRO+ (sem limite): US$ 13,99 por mês ou US$ 107,88 por ano |
+| Relatório de ganho realizado e custo | Grátis | PRO+ |
+| Conexões | Registro manual ou CSV do CoinMarketCap | Mais de 200 corretoras, exchanges e carteiras |
+| Aave e health factor | V3 em 11 redes | Não aparece nas páginas consultadas |
+| Dados | Locais, sem conta e sem telemetria | Seguem a política de privacidade do grupo eToro |
+| Sistemas | macOS, Windows, Linux | iOS, Android, Windows, Mac e web |
+| Código-fonte | Aberto (AGPL-3.0-or-later) | Não encontramos código público |
+| Português | Sim | Sim |
+
+### Onde o Urutau é mais forte
+
+- **A décima primeira moeda é grátis.** Não há limite de ativos, e P&L, preço médio, gráficos e exportação não dependem de plano.
+- **Ele entende dívida.** Com garantia e empréstimo na Aave V3, somar saldos não basta. O Urutau separa capital próprio de alavancagem e mostra health factor e preço de liquidação. Veja [como medir o lucro real na Aave](https://urutau.xyz/pt/guias/lucro-real-aave/).
+- **Independente e privado.** Não há conta, corretora por trás nem servidor que receba os seus saldos. A ficha do Delta na App Store diz que identificadores e dados de uso podem servir para rastrear você em apps de outras empresas.
+- **Metas para quem tem cripto.** Missão Bitcoin, caixa-alvo com sugestão de rebalanceamento e velas com 23 indicadores e Fibonacci.
+- **Imposto no Brasil.** O Urutau monta o [relatório para o Imposto de Renda e a DeCripto](https://urutau.xyz/pt/imposto-de-renda-cripto/), para conferir com o contador.
+- **Linux.** O Urutau tem versão nativa. O Delta não lista uma.
+
+### Onde o Delta é mais forte
+
+- **Todas as classes de ativos.** Ações e fundos têm cotação ao vivo. No Urutau, seriam ativos manuais.
+- **Celular.** Ele foi feito para o telefone, e o Urutau é um app desktop.
+- **Conexões automáticas.** Ele liga corretoras e exchanges com acesso somente leitura.
+- **Idiomas.** São 18, contra dois do Urutau.
+
+### Qual escolher?
+
+- **Você tem uma dúzia de moedas ou mais e não quer assinatura:** Urutau.
+- **Você usa a Aave V3:** Urutau.
+- **Você quer os seus dados fora do servidor dos outros:** Urutau.
+- **A maior parte do seu dinheiro está em ações e fundos:** Delta.
+- **Você só acompanha o portfólio pelo celular:** Delta.
+
+### Como passar do Delta para o Urutau
+
+1. Exporte as transações do Delta em CSV e guarde o arquivo como referência.
+2. No Urutau, crie as suas carteiras e registre cada moeda com a quantidade e o preço médio. Não dá para importar o CSV do Delta diretamente. A importação automática aceita o formato do CoinMarketCap.
+3. Se você usa a Aave V3, informe o endereço público para carregar o histórico completo.
+
+Não sabe como achar o preço médio? O [guia de preço médio](https://urutau.xyz/pt/guias/preco-medio-cripto/) tem a fórmula e um exemplo.
+
+### Fontes
+
+Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, consultadas em 27 de dezembro de 2026. Planos e preços mudam, então confirme na fonte: [Delta](https://delta.app/en), [planos do Delta](https://delta.app/en/pro), [limites de ativos](https://support.delta.app/en/articles/12890947-asset-limits-explained), [Delta na App Store](https://apps.apple.com/us/app/id1288676542). Achou algo desatualizado? [Avise](https://urutau.xyz/pt/comunidade/) que a gente corrige.
 
 ---
 

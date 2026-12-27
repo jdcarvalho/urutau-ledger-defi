@@ -11,7 +11,8 @@
 //
 // Guides: site-src/guides/en/*.html and site-src/guides/pt/*.html. Each starts with a JSON
 // comment: <!-- {"id": "...", "slug": "...", "title": "...", "description": "...",
-// "date": "YYYY-MM-DD"} -->. The same id pairs the English and Portuguese versions.
+// "date": "YYYY-MM-DD"} -->. The same id pairs the English and Portuguese versions. The optional
+// "group": "compare" marks a comparison with another product: listed apart from the practical guides.
 //
 // Output, all static so search engines and agents read it without running JavaScript:
 //   site/index.html, site/pt/index.html          landing page in English and Portuguese
@@ -72,6 +73,10 @@ for (const g of GUIDES.pt) {
   if (!GUIDES.en.some((p) => p.id === g.id)) throw new Error(`guide ${g.id}: no English version`);
 }
 const ORDER = GUIDES.en.map((g) => g.id);
+const isCompare = (g) => g.group === "compare";
+for (const g of GUIDES.en) {
+  if (isCompare(g) !== isCompare(GUIDES.pt.find((p) => p.id === g.id))) throw new Error(`guide ${g.id}: "group" differs between languages`);
+}
 const guide = (lang, id) => GUIDES[lang].find((g) => g.id === id);
 const guidesIndexPath = (lang) => (lang === "pt" ? "pt/guias/" : "guides/");
 const guidePath = (g) => `${guidesIndexPath(g.lang)}${g.slug}/`;
@@ -90,7 +95,7 @@ function faqHtml() {
 }
 
 function guideCardsHtml() {
-  return ORDER.map((id) => {
+  return ORDER.filter((id) => !isCompare(guide("en", id))).map((id) => {
     const en = guide("en", id);
     const pt = guide("pt", id);
     return (
@@ -272,11 +277,13 @@ const T = {
       "Urutau is free and open source, for macOS, Windows and Linux. It runs entirely on your computer: no account, no server, and it never asks for a private key.",
     ctaButton: "Download Urutau",
     more: "More guides",
+    compareTitle: "Comparisons",
+    compareLead: "Urutau next to other portfolio trackers: what each one does better and when to choose it.",
     indexTitle: "Guides",
     indexLead:
-      "Practical guides on tracking a crypto portfolio and Aave V3 positions: real profit, health factor and privacy.",
+      "Practical guides on tracking a crypto portfolio and Aave V3 positions: real profit, health factor and privacy, plus comparisons with other trackers.",
     indexDescription:
-      "Practical guides on tracking a crypto portfolio and Aave V3 positions: real profit on leveraged positions, health factor and keeping your data private.",
+      "Practical guides on tracking a crypto portfolio and Aave V3 positions: real profit on leveraged positions, health factor, privacy, and comparisons with rotki, CoinStats, DeBank and Delta.",
     license: "Free software under the AGPL-3.0-or-later license.",
     source: "Source code",
     breadcrumbHome: "Urutau",
@@ -300,11 +307,13 @@ const T = {
       "O Urutau é gratuito e de código aberto, para macOS, Windows e Linux. Roda inteiro no seu computador: sem conta, sem servidor, e nunca pede chave privada.",
     ctaButton: "Baixar o Urutau",
     more: "Mais guias",
+    compareTitle: "Comparativos",
+    compareLead: "O Urutau ao lado de outros apps de portfólio: o que cada um faz melhor e quando escolher.",
     indexTitle: "Guias",
     indexLead:
-      "Guias práticos para acompanhar um portfólio cripto e posições na Aave V3: lucro real, health factor e privacidade.",
+      "Guias práticos para acompanhar um portfólio cripto e posições na Aave V3: lucro real, health factor e privacidade, além de comparativos com outros apps.",
     indexDescription:
-      "Guias práticos para acompanhar um portfólio cripto e posições na Aave V3: lucro real em posições alavancadas, health factor e privacidade dos seus dados.",
+      "Guias práticos para acompanhar um portfólio cripto e posições na Aave V3: lucro real em posições alavancadas, health factor, privacidade e comparativos com rotki, CoinStats, DeBank e Delta.",
     license: "Software livre sob a licença AGPL-3.0-or-later.",
     source: "Código-fonte",
     breadcrumbHome: "Urutau",
@@ -409,7 +418,9 @@ function readingMinutes(html) {
 function guidePage(g) {
   const t = T[g.lang];
   const other = guide(g.lang === "pt" ? "en" : "pt", g.id);
-  const related = GUIDES[g.lang].filter((x) => x.id !== g.id);
+  // Same kind first: a reader of a comparison most likely wants the other ones.
+  const others = GUIDES[g.lang].filter((x) => x.id !== g.id);
+  const related = [...others.filter((x) => isCompare(x) === isCompare(g)), ...others.filter((x) => isCompare(x) !== isCompare(g))];
   const path = guidePath(g);
   const ld = {
     "@context": "https://schema.org",
@@ -464,6 +475,16 @@ ${related.map((r) => `            <li><a href="/${guidePath(r)}">${r.title}</a><
 
 function guidesIndex(lang) {
   const t = T[lang];
+  const cards = (gs, tag) =>
+    gs
+      .map(
+        (g) => `          <a class="guide-card" href="/${guidePath(g)}">
+            <${tag}>${g.title}</${tag}>
+            <p>${g.description}</p>
+            <span class="more">${t.read(readingMinutes(g.body))} →</span>
+          </a>`,
+      )
+      .join("\n");
   const path = guidesIndexPath(lang);
   const ld = {
     "@context": "https://schema.org",
@@ -479,15 +500,12 @@ function guidesIndex(lang) {
         <h1>${t.indexTitle}</h1>
         <p class="article-lead">${t.indexLead}</p>
         <div class="guide-list">
-${GUIDES[lang]
-  .map(
-    (g) => `          <a class="guide-card" href="/${guidePath(g)}">
-            <h2>${g.title}</h2>
-            <p>${g.description}</p>
-            <span class="more">${t.read(readingMinutes(g.body))} →</span>
-          </a>`,
-  )
-  .join("\n")}
+${cards(GUIDES[lang].filter((g) => !isCompare(g)), "h2")}
+        </div>
+        <h2 class="guide-group" id="compare">${t.compareTitle}</h2>
+        <p class="article-lead">${t.compareLead}</p>
+        <div class="guide-list">
+${cards(GUIDES[lang].filter(isCompare), "h3")}
         </div>
       </section>`;
   return shell({
@@ -675,11 +693,13 @@ ${PAGES.map(single).join("\n")}
 `;
 }
 
-const llmsGuides = ORDER.map((id) => {
+const llmsList = (ids) => ids.map((id) => {
   const en = guide("en", id);
   const pt = guide("pt", id);
   return `- [${en.title}](${SITE}${guidePath(en)}): ${en.description} ([Português](${SITE}${guidePath(pt)}))`;
 }).join("\n");
+const llmsGuides = llmsList(ORDER.filter((id) => !isCompare(guide("en", id))));
+const llmsCompare = llmsList(ORDER.filter((id) => isCompare(guide("en", id))));
 
 const llmsFaq = FAQ.map((f) => `- **${strip(f.q.en)}** ${strip(f.a.en)}`).join("\n");
 
@@ -688,6 +708,7 @@ const fromTemplate = (p) =>
     .replaceAll("{{SITE}}", SITE)
     .replaceAll("{{REPO}}", REPO)
     .replaceAll("{{GUIDES}}", llmsGuides)
+    .replaceAll("{{COMPARISONS}}", llmsCompare)
     .replaceAll("{{FAQ}}", llmsFaq);
 
 /** The guides' HTML as Markdown: headings, paragraphs, lists, tables, bold and links. */
