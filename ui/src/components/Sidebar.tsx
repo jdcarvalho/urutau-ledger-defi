@@ -3,15 +3,78 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { Wallet } from "../bindings/Wallet";
 import { taxReportEnabled } from "../screens/TaxReport";
-import { ChainIcons } from "./ChainIcon";
+import { ChainIcon, ChainIcons } from "./ChainIcon";
+import { NavIcon } from "./NavIcon";
+import { SidebarFrame } from "./SidebarFrame";
 import { useApp } from "../store";
 
+interface NavItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  collapsed: boolean;
+  label: string;
+  /** All that is left of the item when the sidebar is collapsed; the label becomes its tooltip. */
+  icon: React.ReactNode;
+  active?: boolean;
+  count?: number;
+}
+
+function NavItem({
+  collapsed,
+  label,
+  icon,
+  active,
+  count = 0,
+  className = "",
+  children,
+  ...rest
+}: NavItemProps) {
+  const name = count > 0 ? `${label} (${count})` : label;
+  return (
+    <button
+      {...rest}
+      className={`nav-item ${className} ${active ? "active" : ""}`}
+      aria-current={active ? "page" : undefined}
+      {...(collapsed ? { "aria-label": name, title: name } : {})}
+    >
+      {collapsed ? icon : children}
+      {count > 0 && <span className="badge count">{count}</span>}
+    </button>
+  );
+}
+
+/** A wallet as an icon: its emoji, or the first letter of its name, over its color. */
+function WalletMark({ wallet }: { wallet: Wallet }) {
+  return (
+    <span
+      className="wallet-mark"
+      style={{ "--mark": wallet.color } as React.CSSProperties}
+      aria-hidden="true"
+    >
+      {wallet.icon || (Array.from(wallet.name.trim())[0] ?? "?").toUpperCase()}
+    </span>
+  );
+}
+
+/** The first network of an account, with how many more it has. */
+function AccountMark({ chains }: { chains: string[] }) {
+  if (!chains.length) return <span className="wallet-mark">V3</span>;
+  return (
+    <span className="account-mark">
+      <ChainIcon chain={chains[0]} size={28} />
+      {chains.length > 1 && <span className="more">+{chains.length - 1}</span>}
+    </span>
+  );
+}
+
 export function Sidebar() {
+  return <SidebarFrame>{(collapsed) => <SidebarItems collapsed={collapsed} />}</SidebarFrame>;
+}
+
+function SidebarItems({ collapsed }: { collapsed: boolean }) {
   const { t } = useTranslation();
   const { state, settings, route, navigate, openDialog, run, reload } = useApp();
   const [showArchived, setShowArchived] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
-  if (!state) return <nav className="sidebar" />;
+  if (!state) return null;
 
   const active = state.wallets.filter((w) => !w.archived).sort((a, b) => a.order - b.order);
   const archived = state.wallets.filter((w) => w.archived);
@@ -34,11 +97,13 @@ export function Sidebar() {
       onDragOver={(e) => draggable && e.preventDefault()}
       onDrop={() => void onDrop(w)}
       className={dragId === w.id ? "dragging" : ""}
-      title={draggable ? t("sidebar.reorderHint") : undefined}
+      title={draggable && !collapsed ? t("sidebar.reorderHint") : undefined}
     >
-      <button
-        className={`nav-item ${isWallet(w.id) ? "active" : ""}`}
-        aria-current={isWallet(w.id) ? "page" : undefined}
+      <NavItem
+        collapsed={collapsed}
+        label={w.name}
+        icon={<WalletMark wallet={w} />}
+        active={isWallet(w.id)}
         onClick={() => navigate({ kind: "portfolio", walletId: w.id })}
         onDoubleClick={() => openDialog({ kind: "wallet", wallet: w })}
       >
@@ -46,7 +111,7 @@ export function Sidebar() {
         {w.icon && <span aria-hidden="true">{w.icon}</span>}
         <span className="grow ellipsis">{w.name}</span>
         {w.excludeFromTotal && <span className="badge subtle">∅</span>}
-      </button>
+      </NavItem>
       <button
         className="icon-btn nav-edit"
         aria-label={t("sidebar.editWallet", { name: w.name })}
@@ -58,27 +123,25 @@ export function Sidebar() {
   );
 
   return (
-    <nav className="sidebar" aria-label={t("sidebar.wallets")}>
+    <>
       <ul className="nav-list">
         <li>
-          <button
-            className={`nav-item dashboard-link ${isWallet(null) ? "active" : ""}`}
-            aria-current={isWallet(null) ? "page" : undefined}
+          <NavItem
+            collapsed={collapsed}
+            label={t("sidebar.dashboard")}
+            icon={<NavIcon name="dashboard" />}
+            className="dashboard-link"
+            active={isWallet(null)}
             onClick={() => navigate({ kind: "portfolio", walletId: null })}
           >
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="1.5" y="1.5" width="5.5" height="7" rx="1.2" />
-              <rect x="9" y="1.5" width="5.5" height="4" rx="1.2" />
-              <rect x="1.5" y="10.5" width="5.5" height="4" rx="1.2" />
-              <rect x="9" y="7.5" width="5.5" height="7" rx="1.2" />
-            </svg>
+            <NavIcon name="dashboard" />
             <span className="grow">{t("sidebar.dashboard")}</span>
-          </button>
+          </NavItem>
         </li>
       </ul>
       <h3 className="nav-title">{t("sidebar.wallets")}</h3>
       <ul className="nav-list">{active.map((w) => walletItem(w, true))}</ul>
-      {archived.length > 0 && (
+      {archived.length > 0 && !collapsed && (
         <>
           <button
             className="nav-title link"
@@ -97,15 +160,18 @@ export function Sidebar() {
       <ul className="nav-list nav-protocol-list">
         {state.defiAccounts.map((a) => (
           <li key={a.id}>
-            <button
-              className={`nav-item ${route.kind === "defi" && route.accountId === a.id ? "active" : ""}`}
+            <NavItem
+              collapsed={collapsed}
+              label={`${a.label} · Aave V3`}
+              icon={<AccountMark chains={a.chains} />}
+              active={route.kind === "defi" && route.accountId === a.id}
               onClick={() => navigate({ kind: "defi", accountId: a.id })}
               onDoubleClick={() => openDialog({ kind: "defi", account: a })}
             >
               <ChainIcons chains={a.chains} />
               <span className="badge aave">V3</span>
               <span className="grow ellipsis">{a.label}</span>
-            </button>
+            </NavItem>
             <button
               className="icon-btn nav-edit"
               aria-label={t("sidebar.editAave", { name: a.label })}
@@ -116,49 +182,75 @@ export function Sidebar() {
           </li>
         ))}
         <li>
-          <button
-            className={`nav-item ${route.kind === "deposits" ? "active" : ""}`}
+          <NavItem
+            collapsed={collapsed}
+            label={t("sidebar.newDeposits")}
+            icon={<NavIcon name="deposits" />}
+            active={route.kind === "deposits"}
+            count={state.newDeposits}
             onClick={() => navigate({ kind: "deposits" })}
           >
             <span className="grow">{t("sidebar.newDeposits")}</span>
-            {state.newDeposits > 0 && <span className="badge count">{state.newDeposits}</span>}
-          </button>
+          </NavItem>
         </li>
         <li>
-          <button className="nav-item add" onClick={() => openDialog({ kind: "defi", account: null })}>
+          <NavItem
+            collapsed={collapsed}
+            label={t("sidebar.newAave")}
+            icon={<NavIcon name="addAccount" />}
+            className="add"
+            onClick={() => openDialog({ kind: "defi", account: null })}
+          >
             + {t("sidebar.newAave")}
-          </button>
+          </NavItem>
         </li>
       </ul>
 
       <div className="sidebar-foot">
-        <button className="nav-item add" onClick={() => openDialog({ kind: "wallet", wallet: null })}>
+        <NavItem
+          collapsed={collapsed}
+          label={t("sidebar.newWallet")}
+          icon={<NavIcon name="addWallet" />}
+          className="add"
+          onClick={() => openDialog({ kind: "wallet", wallet: null })}
+        >
           + {t("sidebar.newWallet")}
-        </button>
+        </NavItem>
         {settings && taxReportEnabled(settings) && (
-          <button
-            className={`nav-item ${route.kind === "tax" ? "active" : ""}`}
-            aria-current={route.kind === "tax" ? "page" : undefined}
+          <NavItem
+            collapsed={collapsed}
+            label={t("tax.menu")}
+            icon={<NavIcon name="tax" />}
+            active={route.kind === "tax"}
             onClick={() => navigate({ kind: "tax" })}
           >
             🧾 {t("tax.menu")}
-          </button>
+          </NavItem>
         )}
-        <button
-          className={`nav-item ${route.kind === "preferences" ? "active" : ""}`}
+        <NavItem
+          collapsed={collapsed}
+          label={t("sidebar.preferences")}
+          icon={<NavIcon name="preferences" />}
+          active={route.kind === "preferences"}
           onClick={() => navigate({ kind: "preferences" })}
         >
           ⚙ {t("sidebar.preferences")}
-        </button>
-        <button className="nav-item donate-link" onClick={() => openDialog({ kind: "donate" })}>
+        </NavItem>
+        <NavItem
+          collapsed={collapsed}
+          label={t("donate.menu")}
+          icon={<NavIcon name="donate" />}
+          className="donate-link"
+          onClick={() => openDialog({ kind: "donate" })}
+        >
           ♥ {t("donate.menu")}
-        </button>
-        {state?.appVersion && (
+        </NavItem>
+        {state.appVersion && !collapsed && (
           <span className="app-version muted" title={state.appCommit || undefined}>
             v{state.appVersion}
           </span>
         )}
       </div>
-    </nav>
+    </>
   );
 }

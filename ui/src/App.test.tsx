@@ -117,6 +117,36 @@ describe("App (mock backend)", () => {
     expect(document.body.textContent).toContain("Aave principal");
   });
 
+  it("collapses the sidebar to icons, resizes it and remembers both", async () => {
+    localStorage.removeItem("urutau.sidebar");
+    const root = await mount();
+    const frame = () => document.querySelector<HTMLElement>(".sidebar-frame")!;
+    expect(frame().style.width).toBe("220px");
+
+    const edge = document.querySelector(".sidebar-edge")!;
+    const pointer = (type: string, clientX: number) =>
+      act(async () => void edge.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientX })));
+    await pointer("pointerdown", 220);
+    await pointer("pointermove", 300);
+    await pointer("pointerup", 300);
+    expect(frame().style.width).toBe("300px");
+
+    await click(document.querySelector(".sidebar-toggle"));
+    expect(frame().classList.contains("collapsed")).toBe(true);
+    expect(frame().textContent).not.toContain("Binance");
+    // The icons still say what they are and still navigate.
+    await click(document.querySelector('.sidebar [aria-label="Binance"]'));
+    expect(document.querySelector(".cashbar")).toBeTruthy();
+
+    await act(async () => root.unmount());
+    host.remove();
+    await mount();
+    expect(frame().classList.contains("collapsed")).toBe(true);
+    await click(document.querySelector(".sidebar-toggle"));
+    expect(frame().style.width).toBe("300px");
+    localStorage.removeItem("urutau.sidebar");
+  });
+
   it("opens a wallet with cash bar and rebalance suggestion", async () => {
     await mount();
     await click(byText("Binance"));

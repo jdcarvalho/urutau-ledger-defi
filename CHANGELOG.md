@@ -9,6 +9,8 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 ### Added
 - Website: comparisons with rotki, CoinStats, DeBank and Delta, in English and Portuguese, listed in
   the guides page, the FAQ, the sitemap and `llms.txt`.
+- **Resizable sidebar**: drag its edge to change the width (double-click resets it). A button collapses
+  it to larger icons, with the names as tooltips. Each computer keeps its own size.
 
 ### Changed
 - Sidebar: **DeFi** now groups the accounts by protocol, with **Aave** as the first one and only the
