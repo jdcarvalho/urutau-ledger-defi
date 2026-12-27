@@ -215,6 +215,39 @@ describe("App (mock backend)", () => {
     expect(years()).toContain(String(lastYear));
   });
 
+  it("pages the Aave timeline by 50 events", async () => {
+    const original = api.getDefiPosition;
+    const spy = vi.spyOn(api, "getDefiPosition").mockImplementation(async (id) => {
+      const view = await original(id);
+      const events = Array.from({ length: 120 }, (_, i) => ({
+        ...view.events[0],
+        id: `ev-${i}`,
+        amount: `${i + 1}`,
+      }));
+      return { ...view, events };
+    });
+    try {
+      await mount();
+      await click(byText("Aave principal"));
+      const items = () => document.querySelectorAll(".timeline > li").length;
+      const pagers = () => Array.from(document.querySelectorAll(".pager"));
+      const button = (pager: Element, text: string) =>
+        Array.from(pager.querySelectorAll("button")).find((b) => b.textContent!.includes(text))!;
+      expect(items()).toBe(50);
+      expect(pagers()).toHaveLength(2);
+      expect(pagers()[0].textContent).toContain("1–50 de 120");
+      expect(button(pagers()[0], "Anterior").disabled).toBe(true);
+      await click(button(pagers()[1], "Próxima"));
+      expect(pagers()[0].textContent).toContain("Página 2 de 3");
+      await click(button(pagers()[0], "Próxima"));
+      expect(items()).toBe(20);
+      expect(pagers()[0].textContent).toContain("101–120 de 120");
+      expect(button(pagers()[0], "Próxima").disabled).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("charts an asset in USD candles, by interval, with the base currency as an option", async () => {
     localStorage.clear();
     await mount();

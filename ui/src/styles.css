@@ -2265,6 +2265,27 @@ p.draw-editor {
   color: inherit;
   font-weight: inherit;
 }
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.timeline + .pager {
+  margin-top: 14px;
+}
+.timeline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.timeline-head .card-title {
+  margin-bottom: 0;
+}
 /* Header of the transactions card: title and the year filter side by side. */
 .txs-head {
   display: flex;

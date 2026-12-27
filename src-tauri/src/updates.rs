@@ -24,7 +24,9 @@ const ALLOWED_PREFIXES: [&str; 5] = [
 ];
 
 /// Automatic checks reuse the last answer for this long (GitHub allows 60 anonymous calls/hour).
-const CACHE_FOR: Duration = Duration::from_secs(6 * 60 * 60);
+/// Well below the interval between them (3 h, in the UI's `UpdateBanner`): with the same value, the
+/// timer fired just before the answer expired and every other check was skipped.
+const CACHE_FOR: Duration = Duration::from_secs(60 * 60);
 
 static LAST: Mutex<Option<(Instant, Option<UpdateInfo>)>> = Mutex::new(None);
 

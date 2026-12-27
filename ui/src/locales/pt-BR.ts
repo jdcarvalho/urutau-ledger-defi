@@ -42,6 +42,13 @@ const ptBR = {
     editWallet: "Editar carteira {{name}}",
     editAave: "Editar conta Aave V3 {{name}}",
   },
+  pager: {
+    label: "Páginas",
+    range: "{{from}}–{{to}} de {{total}}",
+    page: "Página {{page}} de {{pages}}",
+    previous: "Anterior",
+    next: "Próxima",
+  },
   toolbar: {
     refresh: "Atualizar",
     refreshing: "Atualizando…",

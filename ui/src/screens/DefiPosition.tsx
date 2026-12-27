@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { Classification } from "../bindings/Classification";
@@ -12,6 +12,7 @@ import { Change, Signed } from "../components/Change";
 import { errorText } from "../errors";
 import * as D from "../lib/decimal";
 import { ChainIcons } from "../components/ChainIcon";
+import { Pager } from "../components/Pager";
 import { shortAddress } from "../lib/format";
 import { leverageView } from "../lib/leverage";
 import { confirmAction } from "../files";
@@ -676,6 +677,9 @@ function WithdrawSimulator({ accountId, supplies }: { accountId: string; supplie
   );
 }
 
+/** Events per page of the timeline: an active account has hundreds of them. */
+const EVENTS_PER_PAGE = 50;
+
 function Timeline({ view, onChanged }: { view: DefiPositionView; onChanged: () => void }) {
   const { t } = useTranslation();
   const f = useFmt();
@@ -690,14 +694,25 @@ function Timeline({ view, onChanged }: { view: DefiPositionView; onChanged: () =
     }
   };
   const splits = Object.fromEntries(view.report.splits.map((s) => [s.eventId, s]));
+  const [picked, setPicked] = useState(0);
+  const card = useRef<HTMLElement>(null);
+  const total = view.events.length;
+  // The list may have shrunk since the page was picked.
+  const page = Math.min(picked, Math.max(0, Math.ceil(total / EVENTS_PER_PAGE) - 1));
+  const pager = (onPage: (p: number) => void) => (
+    <Pager page={page} pageSize={EVENTS_PER_PAGE} total={total} onPage={onPage} />
+  );
   return (
-    <section className="card">
-      <h3 className="card-title">{t("defi.events")}</h3>
+    <section className="card" ref={card}>
+      <div className="timeline-head">
+        <h3 className="card-title">{t("defi.events")}</h3>
+        {pager(setPicked)}
+      </div>
       {view.events.length === 0 ? (
         <p className="muted">{t("defi.noEvents")}</p>
       ) : (
         <ol className="timeline">
-          {view.events.map((e) => (
+          {view.events.slice(page * EVENTS_PER_PAGE, (page + 1) * EVENTS_PER_PAGE).map((e) => (
             <li
               key={e.id}
               className={`ev ev-${e.type} ${e.ignored ? "ignored" : e.reviewed ? "" : "unreviewed"}`}
@@ -750,6 +765,10 @@ function Timeline({ view, onChanged }: { view: DefiPositionView; onChanged: () =
           ))}
         </ol>
       )}
+      {pager((p) => {
+        setPicked(p);
+        card.current?.scrollIntoView?.({ block: "start" });
+      })}
     </section>
   );
 }
