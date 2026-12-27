@@ -73,48 +73,103 @@
         </div>
 
         <div class="wrap shot">
-          <div class="win" role="img" aria-label="⟦Urutau window: wallets in the sidebar, balance tiles and the positions table, with sample data⟧⟦Janela do Urutau: carteiras na barra lateral, caixas de saldo e a tabela de posições, com dados de exemplo⟧">
+          <div class="win" role="img" aria-label="⟦Urutau Dashboard: wallets in the sidebar, balance tiles, the Aave account with its health factor and liquidation price, and the positions table, with sample data⟧⟦Dashboard do Urutau: carteiras na barra lateral, caixas de saldo, a conta Aave com health factor e preço de liquidação e a tabela de posições, com dados de exemplo⟧">
             <div class="bar">
               <span class="dot"></span><span class="dot"></span><span class="dot"></span><b>Urutau</b><span class="sp"></span>
-              <span class="tb" data-t>⟦Updated 2 min ago⟧⟦Atualizado há 2 min⟧</span><span class="bbtn" data-t>⟦Refresh ⌘R⟧⟦Atualizar ⌘R⟧</span>
+              <span class="act" data-t>⟦+ New transaction⟧⟦+ Nova transação⟧</span><span class="act" data-t>⟦Import ▾⟧⟦Importar ▾⟧</span><span class="act" data-t>⟦Export⟧⟦Exportar⟧</span><svg class="wico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.9"/></svg>
+              <span class="tb" data-t>⟦Updated 2 min ago⟧⟦Atualizado há 2 min⟧</span><span class="bbtn"><span data-t>⟦⟳ Refresh⟧⟦⟳ Atualizar⟧</span> <em>⌘R</em></span>
             </div>
             <div class="app">
-              <nav class="side">
-                <a class="on"><i style="background: #3861fb"></i><span data-t>⟦All⟧⟦Todas⟧</span></a>
+              <div class="side">
+                <a class="on"><svg class="wico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="7" rx="1.2"/><rect x="9" y="1.5" width="5.5" height="4" rx="1.2"/><rect x="1.5" y="10.5" width="5.5" height="4" rx="1.2"/><rect x="9" y="7.5" width="5.5" height="7" rx="1.2"/></svg>Dashboard</a>
                 <small data-t>⟦Wallets⟧⟦Carteiras⟧</small>
                 <a><i style="background: #f7931a"></i>HODL</a>
                 <a><i style="background: #16c784"></i><span data-t>⟦Exchange⟧⟦Corretora⟧</span></a>
                 <a><i style="background: #8a94a8"></i>Cold wallet</a>
                 <small>DeFi</small>
-                <a><span class="tag aave">Aave V3</span><span data-t>⟦Main · Arbitrum⟧⟦Principal · Arbitrum⟧</span></a>
-                <a><span class="tag aave">Aave V3</span><span data-t>⟦Main · Base⟧⟦Principal · Base⟧</span></a>
-                <small data-t>⟦Review⟧⟦Revisão⟧</small>
-                <a data-t>⟦New deposits⟧⟦Novos depósitos⟧</a>
-              </nav>
+                <small class="sub">Aave</small>
+                <a class="sub"><svg class="chain" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#213147"/><g fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4.6 12.2 8 3.8l3.4 8.4" stroke="#28a0f0"/><path d="M6.3 8.6 8.9 12.2" stroke="#fff"/></g></svg><span class="tag aave">V3</span><span data-t>⟦Main⟧⟦Principal⟧</span></a>
+                <a class="sub"><span data-t>⟦New deposits⟧⟦Novos depósitos⟧</span><em>1</em></a>
+                <a class="sub add" data-t>⟦+ Aave V3 account⟧⟦+ Conta Aave V3⟧</a>
+                <div class="side-end">
+                  <a class="add" data-t>⟦+ New wallet⟧⟦+ Nova carteira⟧</a>
+                  <a><svg class="wico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 4.5h6.4M12 4.5h2.2M1.8 11.5H4M7.8 11.5h6.4"/><circle cx="10.1" cy="4.5" r="1.9"/><circle cx="5.9" cy="11.5" r="1.9"/></svg><span data-t>⟦Preferences⟧⟦Preferências⟧</span></a>
+                  <a class="dim"><svg class="wico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.8 2.6 8.4a3.4 3.4 0 0 1 4.8-4.8l.6.6.6-.6a3.4 3.4 0 0 1 4.8 4.8z"/></svg><span data-t>⟦Support Urutau⟧⟦Apoiar o Urutau⟧</span></a>
+                </div>
+              </div>
               <div class="main">
+                <b class="scr">Dashboard</b>
                 <div class="kpis">
                   <div class="kpi hero-k"><span data-t>⟦Total balance⟧⟦Saldo total⟧</span><b data-t>⟦$84,312.40⟧⟦US$ 84.312,40⟧</b></div>
-                  <div class="kpi"><span data-t>⟦24h change⟧⟦Variação 24h⟧</span><b class="up" data-t>⟦▲ +$1,250.18⟧⟦▲ +US$ 1.250,18⟧</b><span class="pill" data-t>⟦▲ +1.51%⟧⟦▲ +1,51%⟧</span></div>
-                  <div class="kpi"><span data-t>⟦Total P&amp;L⟧⟦P&amp;L total⟧</span><b class="up" data-t>⟦▲ +$21,904.62⟧⟦▲ +US$ 21.904,62⟧</b><span class="pill" data-t>⟦▲ +35.10%⟧⟦▲ +35,10%⟧</span></div>
+                  <div class="kpi"><span data-t>⟦24h change⟧⟦Variação 24h⟧</span><b class="up" data-t>⟦▲ +$1,399.72⟧⟦▲ +US$ 1.399,72⟧</b><span class="pill" data-t>⟦▲ +1.69%⟧⟦▲ +1,69%⟧</span></div>
+                  <div class="kpi"><span data-t>⟦Total P&amp;L⟧⟦P&amp;L total⟧</span><b class="up" data-t>⟦▲ +$21,904.62⟧⟦▲ +US$ 21.904,62⟧</b><span class="pill" data-t>⟦▲ +35.10%⟧⟦▲ +35,10%⟧</span><small data-t>⟦Total cost: $62,407.78⟧⟦Custo total: US$ 62.407,78⟧</small></div>
                   <div class="kpi hide-s">
                     <span data-t>⟦Balance in other units⟧⟦Saldo em outras unidades⟧</span>
                     <ul class="units">
                       <li><span data-t>⟦0.88712542⟧⟦0,88712542⟧</span> <em>BTC</em></li>
-                      <li><span data-t>⟦463,718.20⟧⟦463.718,20⟧</span> <em>BRL</em></li>
+                      <li><span data-t>⟦R$463,718.20⟧⟦R$ 463.718,20⟧</span> <em>BRL</em></li>
                     </ul>
                   </div>
                 </div>
+                <div class="aave-card">
+                  <b data-t>⟦Aave accounts⟧⟦Contas Aave⟧</b>
+                  <div class="aave-line">
+                    <div class="who"><b><svg class="chain" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#213147"/><g fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4.6 12.2 8 3.8l3.4 8.4" stroke="#28a0f0"/><path d="M6.3 8.6 8.9 12.2" stroke="#fff"/></g></svg><span data-t>⟦Main⟧⟦Principal⟧</span></b><small>AaveV3Arbitrum · Arbitrum</small></div>
+                    <div class="risk"><small data-t>⟦Health factor⟧⟦Health factor⟧</small><b data-t>⟦1.92⟧⟦1,92⟧</b></div>
+                    <div><small data-t>⟦Leverage⟧⟦Alavancagem⟧</small><b data-t>⟦1.69x⟧⟦1,69x⟧</b></div>
+                    <div><small data-t>⟦Drop to liquidation⟧⟦Queda até a liquidação⟧</small><b data-t>⟦47.85%⟧⟦47,85%⟧</b></div>
+                    <div><small data-t>⟦WBTC price⟧⟦Preço do WBTC⟧</small><b data-t>⟦$95,010.00⟧⟦US$ 95.010,00⟧</b></div>
+                    <div><small data-t>⟦Liquidation price⟧⟦Preço de liquidação⟧</small><b data-t>⟦$49,548.21⟧⟦US$ 49.548,21⟧</b></div>
+                    <div><small data-t>⟦Net worth⟧⟦Patrimônio líquido⟧</small><b data-t>⟦$14,090.60⟧⟦US$ 14.090,60⟧</b></div>
+                  </div>
+                </div>
                 <div class="tbl">
+                  <div class="tools"><span class="find" data-t>⟦Filter assets⟧⟦Filtrar ativos⟧</span><i></i><span data-t>⟦Hide small balances⟧⟦Ocultar saldos pequenos⟧</span></div>
                   <table>
                     <thead>
-                      <tr><th data-t>⟦Asset⟧⟦Ativo⟧</th><th data-t>⟦Price⟧⟦Preço⟧</th><th class="hide-s">24h</th><th class="hide-s" data-t>⟦Amount⟧⟦Quantidade⟧</th><th data-t>⟦Value⟧⟦Valor⟧</th><th class="hide-s" data-t>⟦% wallet⟧⟦% cart.⟧</th></tr>
+                      <tr><th data-t>⟦Asset⟧⟦Ativo⟧</th><th data-t>⟦Price⟧⟦Preço⟧</th><th class="hide-m">1h</th><th class="hide-s">24h</th><th class="hide-m">7d</th><th class="hide-s" data-t>⟦Quantity⟧⟦Quantidade⟧</th><th data-t>⟦Value ▼⟧⟦Valor ▼⟧</th><th class="hide-s" data-t>⟦% wallet⟧⟦% cart.⟧</th></tr>
                     </thead>
                     <tbody>
-                      <tr><td><span class="coin"><i style="background: #f7931a"></i><b>BTC</b></span></td><td class="price" data-t>⟦$95,040.00⟧⟦US$ 95.040,00⟧</td><td class="up hide-s" data-t>⟦▲ +2.35%⟧⟦▲ +2,35%⟧</td><td class="hide-s" data-t>⟦0.52 BTC⟧⟦0,52 BTC⟧</td><td data-t>⟦$49,420.80⟧⟦US$ 49.420,80⟧</td><td class="hide-s"><span data-t>⟦58.6%⟧⟦58,6%⟧</span><span class="meter"><s style="width: 59%"></s></span></td></tr>
-                      <tr><td><span class="coin"><i style="background: #f5b300"></i><b>WBTC</b> <span class="tag aave">Aave V3</span></span></td><td class="price" data-t>⟦$95,010.00⟧⟦US$ 95.010,00⟧</td><td class="up hide-s" data-t>⟦▲ +2.31%⟧⟦▲ +2,31%⟧</td><td class="hide-s" data-t>⟦0.25 WBTC⟧⟦0,25 WBTC⟧</td><td data-t>⟦$23,752.50⟧⟦US$ 23.752,50⟧</td><td class="hide-s"><span data-t>⟦28.2%⟧⟦28,2%⟧</span><span class="meter"><s style="width: 28%"></s></span></td></tr>
-                      <tr><td><span class="coin"><i style="background: #627eea"></i><b>ETH</b></span></td><td class="price" data-t>⟦$3,610.00⟧⟦US$ 3.610,00⟧</td><td class="down hide-s" data-t>⟦▼ −1.80%⟧⟦▼ −1,80%⟧</td><td class="hide-s" data-t>⟦4.1 ETH⟧⟦4,1 ETH⟧</td><td data-t>⟦$14,801.00⟧⟦US$ 14.801,00⟧</td><td class="hide-s"><span data-t>⟦17.6%⟧⟦17,6%⟧</span><span class="meter"><s style="width: 18%"></s></span></td></tr>
-                      <tr><td><span class="coin"><i style="background: #26a17b"></i><b>USDT</b> <span class="tag cash" data-t>⟦cash⟧⟦caixa⟧</span></span></td><td class="price" data-t>⟦$1.00⟧⟦US$ 1,00⟧</td><td class="hide-s" data-t>⟦0.00%⟧⟦0,00%⟧</td><td class="hide-s" data-t>⟦6,000 USDT⟧⟦6.000 USDT⟧</td><td data-t>⟦$6,000.00⟧⟦US$ 6.000,00⟧</td><td class="hide-s"><span data-t>⟦7.1%⟧⟦7,1%⟧</span><span class="meter"><s style="width: 7%"></s></span></td></tr>
-                      <tr class="debt"><td><span class="coin"><i style="background: #2775ca"></i><b>USDC</b> <span class="tag debt" data-t>⟦debt⟧⟦dívida⟧</span></span></td><td class="price" data-t>⟦$1.00⟧⟦US$ 1,00⟧</td><td class="hide-s" data-t>⟦0.00%⟧⟦0,00%⟧</td><td class="hide-s" data-t>⟦−9,661.90 USDC⟧⟦−9.661,90 USDC⟧</td><td class="down" data-t>⟦−$9,661.90⟧⟦−US$ 9.661,90⟧</td><td class="hide-s" data-t>⟦−11.5%⟧⟦−11,5%⟧</td></tr>
+                      <tr>
+                        <td><span class="coin"><i style="background: #f7931a">₿</i><b>BTC</b> <span class="nm">Bitcoin</span></span></td>
+                        <td class="price" data-t>⟦$95,040.00⟧⟦US$ 95.040,00⟧</td>
+                        <td class="up hide-m" data-t>⟦▲ +0.21%⟧⟦▲ +0,21%⟧</td><td class="up hide-s" data-t>⟦▲ +2.35%⟧⟦▲ +2,35%⟧</td><td class="up hide-m" data-t>⟦▲ +6.10%⟧⟦▲ +6,10%⟧</td>
+                        <td class="hide-s"><span data-t>⟦0.52⟧⟦0,52⟧</span> <span class="nm">BTC</span></td>
+                        <td data-t>⟦$49,420.80⟧⟦US$ 49.420,80⟧</td>
+                        <td class="hide-s"><span data-t>⟦58.6%⟧⟦58,6%⟧</span><span class="meter"><s style="width: 59%"></s></span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="coin"><i style="background: #f5b300">₿</i><b>WBTC</b> <span class="nm">Wrapped BTC</span> <span class="tag aave">Aave V3</span></span></td>
+                        <td class="price" data-t>⟦$95,010.00⟧⟦US$ 95.010,00⟧</td>
+                        <td class="up hide-m" data-t>⟦▲ +0.20%⟧⟦▲ +0,20%⟧</td><td class="up hide-s" data-t>⟦▲ +2.31%⟧⟦▲ +2,31%⟧</td><td class="up hide-m" data-t>⟦▲ +6.05%⟧⟦▲ +6,05%⟧</td>
+                        <td class="hide-s"><span data-t>⟦0.25⟧⟦0,25⟧</span> <span class="nm">WBTC</span></td>
+                        <td data-t>⟦$23,752.50⟧⟦US$ 23.752,50⟧</td>
+                        <td class="hide-s"><span data-t>⟦28.2%⟧⟦28,2%⟧</span><span class="meter"><s style="width: 28%"></s></span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="coin"><i style="background: #627eea">Ξ</i><b>ETH</b> <span class="nm">Ethereum</span></span></td>
+                        <td class="price" data-t>⟦$3,610.00⟧⟦US$ 3.610,00⟧</td>
+                        <td class="down hide-m" data-t>⟦▼ −0.12%⟧⟦▼ −0,12%⟧</td><td class="down hide-s" data-t>⟦▼ −1.80%⟧⟦▼ −1,80%⟧</td><td class="up hide-m" data-t>⟦▲ +3.20%⟧⟦▲ +3,20%⟧</td>
+                        <td class="hide-s"><span data-t>⟦4.1⟧⟦4,1⟧</span> <span class="nm">ETH</span></td>
+                        <td data-t>⟦$14,801.00⟧⟦US$ 14.801,00⟧</td>
+                        <td class="hide-s"><span data-t>⟦17.6%⟧⟦17,6%⟧</span><span class="meter"><s style="width: 18%"></s></span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="coin"><i style="background: #26a17b">₮</i><b>USDT</b> <span class="nm">Tether</span> <span class="tag cash" data-t>⟦cash⟧⟦caixa⟧</span></span></td>
+                        <td class="price" data-t>⟦$1.00⟧⟦US$ 1,00⟧</td>
+                        <td class="flat hide-m" data-t>⟦0.00%⟧⟦0,00%⟧</td><td class="flat hide-s" data-t>⟦0.00%⟧⟦0,00%⟧</td><td class="flat hide-m" data-t>⟦0.00%⟧⟦0,00%⟧</td>
+                        <td class="hide-s"><span data-t>⟦6,000⟧⟦6.000⟧</span> <span class="nm">USDT</span></td>
+                        <td data-t>⟦$6,000.00⟧⟦US$ 6.000,00⟧</td>
+                        <td class="hide-s"><span data-t>⟦7.1%⟧⟦7,1%⟧</span><span class="meter"><s style="width: 7%"></s></span></td>
+                      </tr>
+                      <tr class="debt">
+                        <td><span class="coin"><i style="background: #2775ca">$</i><b>USDC</b> <span class="nm">USD Coin</span> <span class="tag aave">Aave V3</span> <span class="tag debt" data-t>⟦debt⟧⟦dívida⟧</span></span></td>
+                        <td class="price" data-t>⟦$1.00⟧⟦US$ 1,00⟧</td>
+                        <td class="flat hide-m" data-t>⟦0.00%⟧⟦0,00%⟧</td><td class="flat hide-s" data-t>⟦0.00%⟧⟦0,00%⟧</td><td class="flat hide-m" data-t>⟦0.00%⟧⟦0,00%⟧</td>
+                        <td class="hide-s"><span data-t>⟦−9,661.90⟧⟦−9.661,90⟧</span> <span class="nm">USDC</span></td>
+                        <td class="down" data-t>⟦−$9,661.90⟧⟦−US$ 9.661,90⟧</td>
+                        <td class="hide-s"><span data-t>⟦−11.5%⟧⟦−11,5%⟧</span></td>
+                      </tr>
                     </tbody>
                   </table>
                 </div>
@@ -312,7 +367,7 @@
               <ul>
                 <li data-t>⟦1h, 24h and 7d change for the whole portfolio in a single request⟧⟦Variação de 1h, 24h e 7d de todo o portfólio numa só consulta⟧</li>
                 <li data-t>⟦CoinGecko or CoinMarketCap, with Binance as a fallback⟧⟦CoinGecko ou CoinMarketCap, com a Binance como reserva⟧</li>
-                <li data-t>⟦Refresh with <kbd>⌘R</kbd> or automatically every 5, 15 or 60 minutes⟧⟦Atualização com <kbd>⌘R</kbd> ou automática a cada 5, 15 ou 60 minutos⟧</li>
+                <li data-t>⟦Refresh with <em>⌘R</em> or automatically every 5, 15 or 60 minutes⟧⟦Atualização com <em>⌘R</em> ou automática a cada 5, 15 ou 60 minutos⟧</li>
                 <li data-t>⟦Local cache so the app opens instantly⟧⟦Cache local para o app abrir na hora⟧</li>
               </ul>
             </article>
