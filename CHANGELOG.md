@@ -6,6 +6,8 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+## [1.23.2] — 2026-12-27
+
 ### Changed
 - **Aave timeline in pages** of 50 transactions, with the buttons above and below the list.
 - With the app open, new versions are looked for every 3 hours instead of 6.
