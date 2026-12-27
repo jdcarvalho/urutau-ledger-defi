@@ -29,6 +29,7 @@ const ptBR = {
     dashboard: "Dashboard",
     archived: "Arquivadas",
     defi: "DeFi",
+    aave: "Aave",
     newDeposits: "Novos depósitos",
     newWallet: "Nova carteira",
     newAave: "Conta Aave V3",

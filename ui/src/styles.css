@@ -192,6 +192,13 @@ code,
   font-weight: 600;
   text-align: left;
 }
+/* One level below the section title: a protocol and its accounts. */
+.nav-title.nav-protocol {
+  margin: 4px 8px 4px 16px;
+}
+.nav-list.nav-protocol-list {
+  padding-left: 8px;
+}
 .nav-title.link {
   background: none;
   border: 0;

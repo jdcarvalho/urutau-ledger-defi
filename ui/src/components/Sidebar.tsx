@@ -91,8 +91,10 @@ export function Sidebar() {
         </>
       )}
 
+      {/* DeFi groups one block per protocol; Aave is the only one for now. */}
       <h3 className="nav-title">{t("sidebar.defi")}</h3>
-      <ul className="nav-list">
+      <h4 className="nav-title nav-protocol">{t("sidebar.aave")}</h4>
+      <ul className="nav-list nav-protocol-list">
         {state.defiAccounts.map((a) => (
           <li key={a.id}>
             <button
@@ -101,7 +103,7 @@ export function Sidebar() {
               onDoubleClick={() => openDialog({ kind: "defi", account: a })}
             >
               <ChainIcons chains={a.chains} />
-              <span className="badge aave">Aave V3</span>
+              <span className="badge aave">V3</span>
               <span className="grow ellipsis">{a.label}</span>
             </button>
             <button

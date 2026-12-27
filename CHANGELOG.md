@@ -10,6 +10,10 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 - Website: comparisons with rotki, CoinStats, DeBank and Delta, in English and Portuguese, listed in
   the guides page, the FAQ, the sitemap and `llms.txt`.
 
+### Changed
+- Sidebar: **DeFi** now groups the accounts by protocol, with **Aave** as the first one and only the
+  version (V3) beside each account.
+
 ### Fixed
 - The Aave timeline and **New deposits** now list the latest transactions first.
 

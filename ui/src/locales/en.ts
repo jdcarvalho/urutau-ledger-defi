@@ -33,6 +33,7 @@ const en: Shape<Messages> = {
     dashboard: "Dashboard",
     archived: "Archived",
     defi: "DeFi",
+    aave: "Aave",
     newDeposits: "New deposits",
     newWallet: "New wallet",
     newAave: "Aave V3 account",
