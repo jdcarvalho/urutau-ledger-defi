@@ -9,7 +9,38 @@ permissions:
   contents: write
 
 jobs:
+  # One draft for all platforms, created before the builds. Left to tauri-action, each job looks
+  # for a draft and creates one when there is none: two jobs finishing together made two drafts,
+  # and the published one lacked the other platforms' installers (v1.23.2).
+  draft:
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.draft.outputs.release_id }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Find or create the draft release
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          MAC_SIGNED: ${{ secrets.APPLE_CERTIFICATE != '' && '1' || '' }}
+          WIN_SIGNED: ${{ secrets.WINDOWS_CERTIFICATE != '' && '1' || '' }}
+        run: |
+          node scripts/release-notes.mjs "$TAG" > "$RUNNER_TEMP/notes.md"
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == env.TAG) | .id')
+          if [ "$(printf '%s' "$ids" | grep -c .)" -gt 1 ]; then
+            echo "::error::more than one release for $TAG: delete the extra drafts and run again"
+            exit 1
+          fi
+          if [ -z "$ids" ]; then
+            ids=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$TAG" \
+              -f name="Urutau $TAG" -F body=@"$RUNNER_TEMP/notes.md" -F draft=true --jq .id)
+          fi
+          echo "release_id=$ids" >> "$GITHUB_OUTPUT"
+
   release:
+    needs: draft
     strategy:
       fail-fast: false
       matrix:
@@ -116,6 +147,8 @@ jobs:
           URUTAU_BUILD_COMMIT: ${{ github.sha }}
           # Updater and Apple signing variables come from the prepare step, only when set.
         with:
+          releaseId: ${{ needs.draft.outputs.release_id }}
+          # With releaseId set, the tag is only used for the download URLs in latest.json.
           tagName: ${{ github.ref_name }}
           releaseName: "Urutau ${{ github.ref_name }}"
           releaseBody: ${{ steps.prep.outputs.notes }}
@@ -123,3 +156,40 @@ jobs:
           prerelease: false
           includeUpdaterJson: ${{ steps.prep.outputs.updater == 'true' }}
           args: ${{ matrix.args }}
+
+  # Fails when an installer or an updater entry is missing, so an incomplete draft is not published.
+  # latest.json is read, merged and uploaded by each build job, so entries can also be lost there.
+  verify:
+    needs: [draft, release]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the draft has every platform
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.draft.outputs.release_id }}
+          HAS_UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' && '1' || '' }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/releases"
+          assets=$(gh api "$api/$RELEASE_ID/assets?per_page=100")
+          missing=0
+          for ext in .dmg -setup.exe .msi .AppImage .deb; do
+            if ! jq -e --arg e "$ext" 'any(.[]; .name | endswith($e))' <<< "$assets" > /dev/null; then
+              echo "::error::the release has no *$ext file"
+              missing=1
+            fi
+          done
+          if [ -n "$HAS_UPDATER_KEY" ]; then
+            id=$(jq -r '.[] | select(.name == "latest.json") | .id' <<< "$assets")
+            if [ -z "$id" ]; then
+              echo "::error::the release has no latest.json"
+              exit 1
+            fi
+            latest=$(gh api -H "Accept: application/octet-stream" "$api/assets/$id")
+            for p in darwin-aarch64 darwin-x86_64 windows-x86_64 linux-x86_64; do
+              if ! jq -e --arg p "$p" '.platforms[$p].signature' <<< "$latest" > /dev/null; then
+                echo "::error::latest.json has no $p entry"
+                missing=1
+              fi
+            done
+          fi
+          exit "$missing"
