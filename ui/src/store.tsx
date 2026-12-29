@@ -16,6 +16,7 @@ import type { RefreshResult } from "./bindings/RefreshResult";
 import type { Settings } from "./bindings/Settings";
 import type { Transaction } from "./bindings/Transaction";
 import type { Wallet } from "./bindings/Wallet";
+import { rememberLanguage } from "./components/DatabaseGate";
 import { errorText } from "./errors";
 import { onBackendEvent } from "./events";
 import { notify } from "./files";
@@ -184,6 +185,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     applyTheme(settings.theme);
     if (i18n.language !== settings.language) void i18n.changeLanguage(settings.language);
     document.documentElement.lang = settings.language;
+    rememberLanguage(settings.language);
   }, [settings]);
 
   const saveSettings = useCallback(

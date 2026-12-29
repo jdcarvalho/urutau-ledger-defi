@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { DatabaseGate } from "./components/DatabaseGate";
 import { LockGate } from "./components/LockGate";
 import { Sidebar } from "./components/Sidebar";
 import { Toasts } from "./components/Toasts";
@@ -135,8 +136,10 @@ function Gate() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <Gate />
-    </AppProvider>
+    <DatabaseGate>
+      <AppProvider>
+        <Gate />
+      </AppProvider>
+    </DatabaseGate>
   );
 }

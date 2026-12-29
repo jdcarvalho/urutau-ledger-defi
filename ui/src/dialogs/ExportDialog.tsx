@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import { Modal } from "../components/Modal";
@@ -19,6 +19,13 @@ export function ExportDialog() {
   const walletId = route.kind === "portfolio" ? route.walletId : null;
   const wallet = walletId ? state?.wallets.find((w) => w.id === walletId) : null;
   const [scope, setScope] = useState<"all" | "wallet">("all");
+  const [encrypted, setEncrypted] = useState(false);
+  useEffect(() => {
+    api.databaseInfo().then(
+      (d) => setEncrypted(d.encrypted),
+      () => undefined,
+    );
+  }, []);
 
   const doExport = async () => {
     const date = new Date().toISOString().slice(0, 10);
@@ -66,6 +73,7 @@ export function ExportDialog() {
           </label>
         )}
       </fieldset>
+      {encrypted && <p className="callout">{t("io.exportPlain")}</p>}
     </Modal>
   );
 }

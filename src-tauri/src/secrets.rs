@@ -14,6 +14,16 @@ pub fn get(provider: &str) -> Option<String> {
         .filter(|k| !k.is_empty())
 }
 
+/// Like [`get`], telling a key that isn't there (`None`) from a vault that can't be read or whose
+/// access was denied (`Err`).
+pub fn read(name: &str) -> Result<Option<String>, String> {
+    match entry(name).ok_or("keyring unavailable")?.get_password() {
+        Ok(k) => Ok(Some(k).filter(|k| !k.is_empty())),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 pub fn set(provider: &str, key: Option<&str>) -> Result<(), String> {
     let e = entry(provider).ok_or("keyring unavailable")?;
     match key.map(str::trim).filter(|k| !k.is_empty()) {

@@ -448,23 +448,28 @@ pub fn apply(store: &mut Store, file: &PortfolioFile, mode: ImportMode) -> IoRes
 
 // ---------------- backups ----------------
 
-/// Exports the full state to `dir/backup-YYYYMMDD-HHMMSS.json` and keeps the last 10.
+/// Saves the full state to `dir/backup-YYYYMMDD-HHMMSS.json` and keeps the last 10. When the
+/// database is encrypted the backup is a copy of it instead (`.db`), encrypted with the same key.
 pub fn backup(store: &Store, dir: &Path, app_version: &str) -> IoResult<PathBuf> {
     fs::create_dir_all(dir)?;
-    let file = export(store, app_version, None)?;
+    let ext = if store.is_encrypted() { "db" } else { "json" };
     let mut path = dir.join(format!(
-        "backup-{}.json",
+        "backup-{}.{ext}",
         Utc::now().format("%Y%m%d-%H%M%S%.3f")
     ));
     let mut n = 1;
     while path.exists() {
         path = dir.join(format!(
-            "backup-{}-{n}.json",
+            "backup-{}-{n}.{ext}",
             Utc::now().format("%Y%m%d-%H%M%S%.3f")
         ));
         n += 1;
     }
-    write_file(&path, &file)?;
+    if store.is_encrypted() {
+        store.copy_to(&path)?;
+    } else {
+        write_file(&path, &export(store, app_version, None)?)?;
+    }
     prune_backups(dir, MAX_BACKUPS)?;
     Ok(path)
 }
@@ -477,7 +482,8 @@ pub fn list_backups(dir: &Path) -> IoResult<Vec<BackupInfo>> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         let name = entry.file_name().to_string_lossy().to_string();
-        if name.starts_with("backup-") && name.ends_with(".json") {
+        let encrypted = name.ends_with(".db");
+        if name.starts_with("backup-") && (encrypted || name.ends_with(".json")) {
             let meta = entry.metadata()?;
             let created: DateTime<Utc> = meta
                 .modified()
@@ -487,12 +493,23 @@ pub fn list_backups(dir: &Path) -> IoResult<Vec<BackupInfo>> {
                 path: entry.path().to_string_lossy().to_string(),
                 created_at: created,
                 size_bytes: meta.len(),
+                encrypted,
             });
         }
     }
     // Names sort chronologically.
     v.sort_by(|a, b| b.path.cmp(&a.path));
     Ok(v)
+}
+
+/// Deletes the readable (`.json`) automatic backups and says how many they were.
+pub fn delete_plain_backups(dir: &Path) -> IoResult<u32> {
+    let mut n = 0;
+    for b in list_backups(dir)?.into_iter().filter(|b| !b.encrypted) {
+        fs::remove_file(b.path)?;
+        n += 1;
+    }
+    Ok(n)
 }
 
 fn prune_backups(dir: &Path, keep: usize) -> IoResult<()> {

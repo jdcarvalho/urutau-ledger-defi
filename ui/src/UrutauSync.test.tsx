@@ -8,6 +8,7 @@ vi.mock("./components/EChart", () => ({
 }));
 
 import App from "./App";
+import { appLoaded } from "./test-app";
 import "./i18n";
 import { MOCK_SYNC_ACCOUNT, MOCK_SYNC_KEY, openedUrls, resetMock } from "./mock/backend";
 import { formatAccount, keyBody } from "./screens/UrutauSyncCard";
@@ -36,6 +37,7 @@ async function openApp() {
   host = document.createElement("div");
   document.body.appendChild(host);
   await act(async () => createRoot(host).render(<App />));
+  await appLoaded(host);
   await flush();
   await flush();
   await flush();

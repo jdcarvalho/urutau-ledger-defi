@@ -6,6 +6,19 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Added
+- **Encrypted database** (optional, in Preferences → Database): encrypts the file that holds all
+  your data, and the automatic backups with it. No password to create: the key is random and stays
+  in the system vault. A **recovery key** opens the database and its backups on any computer.
+  - An optional **password** takes the key out of the vault: the app asks for it when it opens.
+  - When the key isn't available the app says so and asks for the recovery key. It never starts
+    with an empty database in the place of yours.
+  - Encrypted backups are restored from the list in Preferences. Urutau Sync is turned off on that
+    computer by a restore, or the service would undo it.
+  - Existing data needs nothing: after the update the database opens as before, and turning
+    encryption on converts it in place, checking every value before the old file is deleted.
+  - Earlier versions can't open an encrypted database: update every computer that uses the file.
+
 ### Fixed
 - **Health factor** is now truncated to 2 decimals, like on Aave's site, instead of rounded: 1.479
   shows as 1.47, not 1.48. Applies to the Dashboard, the account screen, the leverage plan, the

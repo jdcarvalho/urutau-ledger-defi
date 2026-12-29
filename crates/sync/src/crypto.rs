@@ -22,6 +22,10 @@ use crate::{SyncError, SyncResult};
 pub const KEY_LEN: usize = 32;
 const NONCE_LEN: usize = 24;
 const KEYFILE_VERSION: u32 = 1;
+const PHRASE_AAD: &[u8] = b"urutau-sync/keyfile/v1";
+const PASSWORD_AAD: &[u8] = b"urutau-db/keyfile/v1";
+/// Shortest password accepted for the local database.
+pub const MIN_PASSWORD: usize = 8;
 
 #[derive(Clone, Zeroize, ZeroizeOnDrop)]
 pub struct Key([u8; KEY_LEN]);
@@ -93,12 +97,12 @@ pub struct KeyFile {
     pub wrapped: String,
 }
 
-fn phrase_key(phrase: &str, salt: &[u8], kdf: KdfParams) -> SyncResult<Key> {
+fn stretch(secret: &[u8], salt: &[u8], kdf: KdfParams) -> SyncResult<Key> {
     let params = Params::new(kdf.m_kib, kdf.t, kdf.p, Some(KEY_LEN))
         .map_err(|e| SyncError::Invalid(format!("kdf params: {e}")))?;
     let mut out = [0u8; KEY_LEN];
     Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
-        .hash_password_into(normalize_phrase(phrase).as_bytes(), salt, &mut out)
+        .hash_password_into(secret, salt, &mut out)
         .map_err(|e| SyncError::Invalid(format!("kdf: {e}")))?;
     Ok(Key(out))
 }
@@ -118,10 +122,22 @@ impl KeyFile {
         if normalize_phrase(phrase).len() < 16 {
             return Err(SyncError::Invalid("recovery phrase too short".into()));
         }
+        Self::wrap_with(master, normalize_phrase(phrase).as_bytes(), PHRASE_AAD, kdf)
+    }
+
+    /// Wraps the key of the local database with a password, taken exactly as typed.
+    pub fn wrap_password(master: &Key, password: &str, kdf: KdfParams) -> SyncResult<Self> {
+        if password.chars().count() < MIN_PASSWORD {
+            return Err(SyncError::Invalid("password too short".into()));
+        }
+        Self::wrap_with(master, password.as_bytes(), PASSWORD_AAD, kdf)
+    }
+
+    fn wrap_with(master: &Key, secret: &[u8], aad: &[u8], kdf: KdfParams) -> SyncResult<Self> {
         let mut salt = [0u8; 16];
         fill_random(&mut salt)?;
-        let wrap_key = phrase_key(phrase, &salt, kdf)?;
-        let sealed = seal(&wrap_key, master.bytes(), b"urutau-sync/keyfile/v1")?;
+        let wrap_key = stretch(secret, &salt, kdf)?;
+        let sealed = seal(&wrap_key, master.bytes(), aad)?;
         let (nonce, wrapped) = sealed.split_at(NONCE_LEN);
         Ok(KeyFile {
             v: KEYFILE_VERSION,
@@ -134,6 +150,15 @@ impl KeyFile {
 
     /// The master key, or [`SyncError::WrongPassphrase`].
     pub fn unwrap_key(&self, phrase: &str) -> SyncResult<Key> {
+        self.unwrap_with(normalize_phrase(phrase).as_bytes(), PHRASE_AAD)
+    }
+
+    /// The database key, or [`SyncError::WrongPassphrase`].
+    pub fn unwrap_password(&self, password: &str) -> SyncResult<Key> {
+        self.unwrap_with(password.as_bytes(), PASSWORD_AAD)
+    }
+
+    fn unwrap_with(&self, secret: &[u8], aad: &[u8]) -> SyncResult<Key> {
         if self.v != KEYFILE_VERSION {
             return Err(SyncError::Version(self.v));
         }
@@ -141,9 +166,8 @@ impl KeyFile {
         let salt = dec(&self.salt)?;
         let mut sealed = dec(&self.nonce)?;
         sealed.extend(dec(&self.wrapped)?);
-        let wrap_key = phrase_key(phrase, &salt, self.kdf)?;
-        let mut raw = open(&wrap_key, &sealed, b"urutau-sync/keyfile/v1")
-            .map_err(|_| SyncError::WrongPassphrase)?;
+        let wrap_key = stretch(secret, &salt, self.kdf)?;
+        let mut raw = open(&wrap_key, &sealed, aad).map_err(|_| SyncError::WrongPassphrase)?;
         let key: [u8; KEY_LEN] = raw
             .as_slice()
             .try_into()
@@ -248,6 +272,24 @@ mod tests {
     fn short_phrases_are_refused() {
         let master = Key::random().unwrap();
         assert!(KeyFile::wrap(&master, "curta", KdfParams::insecure_for_tests()).is_err());
+    }
+
+    #[test]
+    fn passwords_are_taken_exactly_as_typed() {
+        let master = Key::random().unwrap();
+        let kdf = KdfParams::insecure_for_tests();
+        let kf = KeyFile::wrap_password(&master, "Senha  Boa", kdf).unwrap();
+        assert_eq!(
+            kf.unwrap_password("Senha  Boa").unwrap().bytes(),
+            master.bytes()
+        );
+        for wrong in ["senha  boa", "Senha Boa", "Senha  Boa "] {
+            assert!(matches!(
+                kf.unwrap_password(wrong),
+                Err(SyncError::WrongPassphrase)
+            ));
+        }
+        assert!(KeyFile::wrap_password(&master, "curta", kdf).is_err());
     }
 
     #[test]

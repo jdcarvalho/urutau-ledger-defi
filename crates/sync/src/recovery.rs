@@ -7,12 +7,43 @@
 //!   file, and the app never asks for a wallet's seed.
 //! - Typing is forgiving: any case, spaces or dashes, with or without the `URUTAU-` prefix, and the
 //!   look-alikes O→0 and I/L→1.
+//!
+//! The key of the encrypted local database has the same shape under another prefix
+//! (`URUTAU-DB-…`) and its own check characters, so one key pasted in place of the other is
+//! recognized and refused with a clear error ([`SyncError::RecoveryKeyKind`]).
 
 use sha2::{Digest, Sha256};
 
 use crate::{SyncError, SyncResult};
 
 pub const PREFIX: &str = "URUTAU";
+const DATABASE: &str = "DB";
+
+/// What a key opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// The Urutau Sync account.
+    Sync,
+    /// The encrypted local database.
+    Database,
+}
+
+impl Kind {
+    fn domain(self) -> &'static [u8] {
+        match self {
+            Kind::Sync => b"urutau-recovery-key:",
+            Kind::Database => b"urutau-db-key:",
+        }
+    }
+
+    fn other(self) -> Kind {
+        match self {
+            Kind::Sync => Kind::Database,
+            Kind::Database => Kind::Sync,
+        }
+    }
+}
+
 const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 /// Random characters.
 const DATA: usize = 26;
@@ -22,8 +53,8 @@ const CHECK: usize = 2;
 pub const LEN: usize = DATA + CHECK;
 const GROUP: usize = 4;
 
-fn check(data: &[u8]) -> [u8; CHECK] {
-    let h = Sha256::digest([b"urutau-recovery-key:".as_slice(), data].concat());
+fn check(kind: Kind, data: &[u8]) -> [u8; CHECK] {
+    let h = Sha256::digest([kind.domain(), data].concat());
     let bits = (u16::from(h[0]) << 2) | u16::from(h[1] >> 6);
     [
         ALPHABET[usize::from(bits >> 5)],
@@ -31,28 +62,41 @@ fn check(data: &[u8]) -> [u8; CHECK] {
     ]
 }
 
-fn display(chars: &[u8]) -> String {
+fn display(kind: Kind, chars: &[u8]) -> String {
     let groups: Vec<&str> = chars
         .chunks(GROUP)
         .map(|g| std::str::from_utf8(g).expect("ascii"))
         .collect();
-    format!("{PREFIX}-{}", groups.join("-"))
+    match kind {
+        Kind::Sync => format!("{PREFIX}-{}", groups.join("-")),
+        Kind::Database => format!("{PREFIX}-{DATABASE}-{}", groups.join("-")),
+    }
 }
 
-/// A new random key, in its display form.
+/// A new random Urutau Sync key, in its display form.
 pub fn generate() -> SyncResult<String> {
+    generate_for(Kind::Sync)
+}
+
+/// A new random key of a kind, in its display form.
+pub fn generate_for(kind: Kind) -> SyncResult<String> {
     let mut raw = [0u8; DATA];
     getrandom::getrandom(&mut raw).map_err(|e| SyncError::Invalid(format!("random: {e}")))?;
     // A byte's low 5 bits are uniform: no bias.
     let mut chars: Vec<u8> = raw.iter().map(|b| ALPHABET[usize::from(b & 31)]).collect();
-    let c = check(&chars);
+    let c = check(kind, &chars);
     chars.extend_from_slice(&c);
-    Ok(display(&chars))
+    Ok(display(kind, &chars))
 }
 
 /// The key in its display form, from what the user typed. Errors say what is wrong: how many
 /// characters there are, which one doesn't exist, or that the key has a typo somewhere.
 pub fn parse(input: &str) -> SyncResult<String> {
+    parse_for(Kind::Sync, input)
+}
+
+/// Like [`parse`], for a kind of key.
+pub fn parse_for(kind: Kind, input: &str) -> SyncResult<String> {
     let mut s: String = input
         .chars()
         .filter(|c| !c.is_whitespace() && *c != '-' && *c != '_')
@@ -61,6 +105,10 @@ pub fn parse(input: &str) -> SyncResult<String> {
     // `U` is not in the alphabet, so a leading URUTAU is always the prefix.
     if s.starts_with(PREFIX) {
         s.drain(..PREFIX.len());
+    }
+    // `DB` could also start the key itself, so it is the prefix only when the length says so.
+    if s.starts_with(DATABASE) && s.chars().count() != LEN {
+        s.drain(..DATABASE.len());
     }
     let chars: Vec<u8> = s
         .chars()
@@ -81,10 +129,15 @@ pub fn parse(input: &str) -> SyncResult<String> {
     if chars.len() != LEN {
         return Err(SyncError::RecoveryKeyLength(chars.len()));
     }
-    if check(&chars[..DATA]) != chars[DATA..] {
-        return Err(SyncError::RecoveryKeyTypo);
+    let (data, typed) = chars.split_at(DATA);
+    if check(kind, data) != typed {
+        return Err(if check(kind.other(), data) == typed {
+            SyncError::RecoveryKeyKind
+        } else {
+            SyncError::RecoveryKeyTypo
+        });
     }
-    Ok(display(&chars))
+    Ok(display(kind, &chars))
 }
 
 #[cfg(test)]
@@ -116,6 +169,37 @@ mod tests {
         // Look-alikes.
         let with_zero = key.replace('0', "O").replace('1', "l");
         assert_eq!(parse(&with_zero).unwrap(), key);
+    }
+
+    #[test]
+    fn the_two_kinds_are_not_interchangeable() {
+        let db = generate_for(Kind::Database).unwrap();
+        assert!(db.starts_with("URUTAU-DB-"));
+        assert_eq!(parse_for(Kind::Database, &db).unwrap(), db);
+        let bare = db.trim_start_matches("URUTAU-DB-").to_lowercase();
+        assert_eq!(parse_for(Kind::Database, &bare).unwrap(), db);
+        let sync = generate().unwrap();
+        assert!(matches!(parse(&db), Err(SyncError::RecoveryKeyKind)));
+        assert!(matches!(
+            parse_for(Kind::Database, &sync),
+            Err(SyncError::RecoveryKeyKind)
+        ));
+        assert!(matches!(
+            parse_for(Kind::Database, "URUTAU-DB-ABCD"),
+            Err(SyncError::RecoveryKeyLength(4))
+        ));
+    }
+
+    #[test]
+    fn a_key_that_itself_starts_with_db_is_read_whole() {
+        for kind in [Kind::Sync, Kind::Database] {
+            let mut chars = b"DB0123456789ABCDEFGHJKMNPQ".to_vec();
+            chars.extend_from_slice(&check(kind, &chars));
+            let key = display(kind, &chars);
+            assert_eq!(parse_for(kind, &key).unwrap(), key);
+            let bare = std::str::from_utf8(&chars).unwrap();
+            assert_eq!(parse_for(kind, bare).unwrap(), key);
+        }
     }
 
     #[test]

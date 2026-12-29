@@ -15,11 +15,14 @@ use portfolio_core::defi::{BorrowRound, DefiAccount, DefiEvent};
 use portfolio_core::model::{Asset, Transaction, Wallet};
 use portfolio_core::quote::{CatalogCoin, FxTable, Quote};
 use portfolio_core::settings::Settings;
+use portfolio_sync::crypto::Key;
 use rusqlite::{params, Connection, OptionalExtension};
 use rust_decimal::Decimal;
 use serde::{de::DeserializeOwned, Serialize};
 
+mod encryption;
 mod sync;
+pub use encryption::{discard_replaced, file_state, recover, sibling, FileState};
 pub use sync::ApplyReport;
 
 #[derive(Debug, thiserror::Error)]
@@ -32,6 +35,18 @@ pub enum StoreError {
     NotFound(String),
     #[error("sync: {0}")]
     Sync(String),
+    /// Encrypted with another key, opened without one, or not a database at all.
+    #[error("the key does not open this database")]
+    WrongKey,
+    #[error("file error: {0}")]
+    File(#[from] std::io::Error),
+    /// The converted copy is not identical to the original: the original stays in use.
+    #[error("the copy does not match the original: {0}")]
+    Mismatch(String),
+    /// The database could not be opened again after a failed replacement. The file on disk is
+    /// right, but this process has no database: the app has to restart.
+    #[error("the database has to be opened again: {0}")]
+    Reopen(String),
 }
 
 pub type StoreResult<T> = Result<T, StoreError>;
@@ -92,6 +107,8 @@ pub(crate) const CHART_INDICATOR: &str = "chart.indicator.";
 
 pub struct Store {
     conn: Connection,
+    /// Set when the file is encrypted.
+    key: Option<Key>,
 }
 
 fn to_json<T: Serialize>(v: &T) -> StoreResult<String> {
@@ -104,11 +121,11 @@ fn from_json<T: DeserializeOwned>(s: &str) -> StoreResult<T> {
 
 impl Store {
     pub fn open(path: &Path) -> StoreResult<Self> {
-        let conn = Connection::open(path)?;
-        Self::init(conn)
+        Self::init(Connection::open(path)?, None)
     }
 
-    /// Writes a consistent copy of the whole database to `path` (which must not exist).
+    /// Writes a consistent copy of the whole database to `path` (which must not exist), encrypted
+    /// with the same key when the database is.
     pub fn copy_to(&self, path: &Path) -> StoreResult<()> {
         self.conn
             .execute("VACUUM INTO ?1", [path.to_string_lossy().as_ref()])?;
@@ -116,14 +133,14 @@ impl Store {
     }
 
     pub fn in_memory() -> StoreResult<Self> {
-        Self::init(Connection::open_in_memory()?)
+        Self::init(Connection::open_in_memory()?, None)
     }
 
-    fn init(conn: Connection) -> StoreResult<Self> {
+    fn init(conn: Connection, key: Option<Key>) -> StoreResult<Self> {
         conn.execute_batch(
             "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;",
         )?;
-        let mut s = Store { conn };
+        let mut s = Store { conn, key };
         s.migrate()?;
         Ok(s)
     }
@@ -282,6 +299,12 @@ impl Store {
             "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             params![key, to_json(v)?],
         )?;
+        Ok(())
+    }
+
+    pub fn delete_kv(&self, key: &str) -> StoreResult<()> {
+        self.conn
+            .execute("DELETE FROM settings WHERE key = ?1", [key])?;
         Ok(())
     }
 

@@ -5,7 +5,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use portfolio_store::Store;
+use portfolio_store::{recover, Store};
 use serde::{Deserialize, Serialize};
 
 pub const DB_FILE: &str = "portfolio.db";
@@ -27,6 +27,13 @@ pub fn resolve(data_dir: &Path) -> (PathBuf, Option<PathBuf>) {
         .ok()
         .and_then(|s| serde_json::from_str::<Config>(&s).ok())
         .map(|c| c.path);
+    // First of all: a replacement interrupted halfway may have left the database under another
+    // name, and it must not look like a missing one.
+    for p in configured.iter().chain([&default_path(data_dir)]) {
+        if let Err(e) = recover(p) {
+            eprintln!("recover {}: {e}", p.display());
+        }
+    }
     match configured {
         Some(p) if p.exists() => (p, None),
         Some(p) => (default_path(data_dir), Some(p)),
@@ -49,6 +56,18 @@ pub fn remember(data_dir: &Path, db: &Path) -> std::io::Result<()> {
     let tmp = data_dir.join(format!("{CONFIG_FILE}.tmp"));
     fs::write(&tmp, json)?;
     fs::rename(tmp, file)
+}
+
+/// A copy of `backup` beside the database, out of reach of the backups' clean-up.
+pub fn hold(backup: &Path, db: &Path) -> std::io::Result<PathBuf> {
+    let copy = portfolio_store::sibling(db, ".backup");
+    fs::copy(backup, &copy)?;
+    Ok(copy)
+}
+
+/// Key file of a database opened by password, beside it.
+pub fn key_file(db: &Path) -> PathBuf {
+    portfolio_store::sibling(db, ".key")
 }
 
 /// Removes a database file and its WAL companions.
@@ -86,20 +105,34 @@ pub fn move_to(
     store
         .copy_to(&target)
         .map_err(|e| ("db.copy_failed", e.to_string()))?;
-    let new_store = match Store::open(&target).and_then(|s| s.settings().map(|_| s)) {
-        Ok(s) => s,
-        Err(e) => {
+    // The password's key file goes along. One already there belongs to no database.
+    let (old_key, new_key) = (key_file(current), key_file(&target));
+    let _ = fs::remove_file(&new_key);
+    if old_key.exists() {
+        if let Err(e) = fs::copy(&old_key, &new_key) {
             remove_db_files(&target);
+            let _ = fs::remove_file(&new_key);
             return Err(("db.copy_failed", e.to_string()));
         }
-    };
+    }
+    let new_store =
+        match Store::open_with_key(&target, store.key()).and_then(|s| s.settings().map(|_| s)) {
+            Ok(s) => s,
+            Err(e) => {
+                remove_db_files(&target);
+                let _ = fs::remove_file(&new_key);
+                return Err(("db.copy_failed", e.to_string()));
+            }
+        };
     if let Err(e) = remember(data_dir, &target) {
         drop(new_store);
         remove_db_files(&target);
+        let _ = fs::remove_file(&new_key);
         return Err(("db.config_failed", e.to_string()));
     }
     *store = new_store;
     remove_db_files(current);
+    let _ = fs::remove_file(&old_key);
     Ok(target)
 }
 
@@ -125,6 +158,46 @@ mod tests {
         remember(&dir, &default_path(&dir)).unwrap();
         assert!(!dir.join(CONFIG_FILE).exists());
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_database_left_under_another_name_is_not_a_missing_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let (data, other) = (dir.path().join("data"), dir.path().join("other"));
+        fs::create_dir_all(&data).unwrap();
+        fs::create_dir_all(&other).unwrap();
+        let moved = other.join(DB_FILE);
+        remember(&data, &moved).unwrap();
+        fs::write(other.join("portfolio.db.old"), b"x").unwrap();
+        assert_eq!(resolve(&data), (moved.clone(), None));
+        assert!(moved.exists());
+    }
+
+    #[test]
+    fn moves_an_encrypted_database_with_its_key_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let (data, other) = (dir.path().join("data"), dir.path().join("other"));
+        fs::create_dir_all(&data).unwrap();
+        fs::create_dir_all(&other).unwrap();
+        let current = default_path(&data);
+        let mut store = Store::open(&current).unwrap();
+        store.set_kv("marker", &"42".to_string()).unwrap();
+        let key = portfolio_sync::crypto::Key::random().unwrap();
+        let new = portfolio_store::sibling(&current, ".new");
+        store.export_to(&new, Some(&key)).unwrap();
+        store.replace_with(&current, &new, Some(&key)).unwrap();
+        fs::write(key_file(&current), b"wrapped").unwrap();
+
+        let target = move_to(&mut store, &current, &other, &data).unwrap();
+        assert!(store.is_encrypted());
+        assert_eq!(fs::read(key_file(&target)).unwrap(), b"wrapped");
+        assert!(!key_file(&current).exists() && !current.exists());
+        drop(store);
+        let again = Store::open_with_key(&target, Some(&key)).unwrap();
+        assert_eq!(
+            again.get_kv::<String>("marker").unwrap().as_deref(),
+            Some("42")
+        );
     }
 
     #[test]

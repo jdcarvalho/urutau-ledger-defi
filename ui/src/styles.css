@@ -1838,6 +1838,14 @@ p.draw-editor {
   align-items: center;
   justify-content: center;
 }
+.unlock-box {
+  width: 100%;
+}
+.db-crypt {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
 .lock-box {
   display: flex;
   flex-direction: column;
@@ -1846,6 +1854,9 @@ p.draw-editor {
   text-align: center;
   max-width: 360px;
   padding: 24px;
+}
+.lock-box.unlock-box {
+  max-width: 460px;
 }
 .lock-icon {
   font-size: 40px;

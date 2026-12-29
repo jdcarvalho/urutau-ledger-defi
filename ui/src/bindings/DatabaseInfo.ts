@@ -7,4 +7,12 @@ export type DatabaseInfo = { path: string, defaultPath: string, isDefault: boole
 /**
  * Moved database not found at startup: the default one was opened instead.
  */
-missingPath: string | null, };
+missingPath: string | null, encrypted: boolean, 
+/**
+ * Opened with a password (otherwise the key is in the OS vault).
+ */
+password: boolean, 
+/**
+ * Automatic backups still readable by anyone (JSON).
+ */
+plainBackups: number, };

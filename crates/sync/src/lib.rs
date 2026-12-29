@@ -9,6 +9,7 @@
 
 pub mod batch;
 pub mod crypto;
+pub mod db_key;
 pub mod engine;
 pub mod hlc;
 pub mod merge;
@@ -38,6 +39,9 @@ pub enum SyncError {
     /// The check characters don't match: a typo somewhere.
     #[error("the recovery key has a typo")]
     RecoveryKeyTypo,
+    /// A database key where the Urutau Sync key goes, or the other way around.
+    #[error("this recovery key is for something else")]
+    RecoveryKeyKind,
     #[error("invalid data: {0}")]
     Invalid(String),
     /// Creating a sync where one already exists (key file present, account number taken).
