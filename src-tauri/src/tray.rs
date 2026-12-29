@@ -20,6 +20,12 @@ struct Labels {
     can_lock: bool,
 }
 
+/// Health factor with 2 decimals, truncated like Aave's own site (1.479 → 1.47), so the risk never
+/// looks lower than it is.
+fn hf_text(h: Decimal) -> String {
+    format!("{:.2}", h.trunc_with_scale(2))
+}
+
 fn labels(ctx: &Ctx) -> Labels {
     let store = ctx.store();
     let settings = store.settings().unwrap_or_default();
@@ -61,7 +67,7 @@ fn labels(ctx: &Ctx) -> Labels {
             } else {
                 ""
             };
-            let s = format!("{:.2}{alert}", h.round_dp(2));
+            let s = format!("{}{alert}", hf_text(h));
             if pt {
                 s.replace('.', ",")
             } else {
@@ -209,4 +215,16 @@ pub fn update(app: &AppHandle) {
     #[cfg(target_os = "macos")]
     let _ = tray.set_title(Some(&l.title));
     let _ = l.title;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn health_factor_is_truncated() {
+        assert_eq!(hf_text(Decimal::new(14789, 4)), "1.47");
+        assert_eq!(hf_text(Decimal::new(1196, 3)), "1.19");
+        assert_eq!(hf_text(Decimal::new(15, 1)), "1.50");
+    }
 }

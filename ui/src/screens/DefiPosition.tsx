@@ -172,10 +172,10 @@ export function DefiPosition({ accountId }: { accountId: string }) {
         <section className={`card hf ${view.healthFactorAlert ? "alert" : ""}`} aria-live="polite">
           <span className="stat-label">{t("defi.healthFactor")}</span>
           <span className="stat-value big num">
-            {view.minHealthFactor ? f.num(view.minHealthFactor, 2) : t("defi.hfNone")}
+            {view.minHealthFactor ? f.hf(view.minHealthFactor) : t("defi.hfNone")}
           </span>
           {view.healthFactorAlert && (
-            <strong className="down">⚠ {t("defi.hfAlert", { limit: f.num(hfLimit, 2) })}</strong>
+            <strong className="down">⚠ {t("defi.hfAlert", { limit: f.hf(hfLimit) })}</strong>
           )}
         </section>
         <section className="card">
@@ -264,7 +264,7 @@ export function DefiPosition({ accountId }: { accountId: string }) {
                     <td
                       className={`num ${m.healthFactor && D.cmp(m.healthFactor, hfLimit) < 0 ? "down" : ""}`}
                     >
-                      {m.healthFactor ? f.num(m.healthFactor, 2) : "∞"}
+                      {m.healthFactor ? f.hf(m.healthFactor) : "∞"}
                     </td>
                     <td className="num">{f.fiat(m.totalCollateralUsd, "USD")}</td>
                     <td className="num">{f.fiat(m.totalDebtUsd, "USD")}</td>
@@ -538,7 +538,7 @@ function LeveragePlan({ account, markets }: { account: DefiAccount; markets: Mar
                   </span>
                   <span className="stat-sub">
                     {repay && `${t("defi.plan.repayDebt")} · `}
-                    {t("defi.plan.targetHf", { hf: f.num(v.target.healthFactor, 2) })}
+                    {t("defi.plan.targetHf", { hf: f.hf(v.target.healthFactor) })}
                   </span>
                 </div>
               )}
@@ -665,8 +665,8 @@ function WithdrawSimulator({ accountId, supplies }: { accountId: string; supplie
         {res && (
           <span className={res.belowAlert ? "down" : ""}>
             {t("defi.projectedHf", {
-              current: res.current ? f.num(res.current, 2) : "∞",
-              projected: res.projected ? f.num(res.projected, 2) : "∞",
+              current: res.current ? f.hf(res.current) : "∞",
+              projected: res.projected ? f.hf(res.projected) : "∞",
             })}
             {res.belowAlert && <strong> ⚠ {t("defi.projectedBelow")}</strong>}
           </span>

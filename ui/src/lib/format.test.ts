@@ -4,6 +4,7 @@ import {
   direction,
   formatCrypto,
   formatFiat,
+  formatHealthFactor,
   formatPct,
   formatPrice,
   formatSignedFiat,
@@ -71,6 +72,16 @@ describe("signed values always carry sign and arrow", () => {
     expect(direction("0.000000000000000001")).toBe("up");
     expect(direction("-0.0")).toBe("flat");
     expect(direction("-3")).toBe("down");
+  });
+});
+
+describe("health factor", () => {
+  it("is truncated, never rounded up, like on Aave", () => {
+    expect(formatHealthFactor("1.478912510926917734", "pt-BR")).toBe("1,47");
+    expect(formatHealthFactor("1.196", "en")).toBe("1.19");
+    expect(formatHealthFactor("0.99999", "en")).toBe("0.99");
+    expect(formatHealthFactor("1.5", "en")).toBe("1.50");
+    expect(formatHealthFactor(null, "en")).toBe("—");
   });
 });
 

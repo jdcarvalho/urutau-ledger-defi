@@ -6,6 +6,11 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+### Fixed
+- **Health factor** is now truncated to 2 decimals, like on Aave's site, instead of rounded: 1.479
+  shows as 1.47, not 1.48. Applies to the Dashboard, the account screen, the leverage plan, the
+  withdrawal simulator and the menu bar.
+
 ## [1.23.3] — 2026-12-27
 
 ### Added
