@@ -12,6 +12,8 @@ use portfolio_core::quote::CatalogCoin;
 use portfolio_core::settings::Settings;
 use tauri::{AppHandle, Emitter, State};
 
+use crate::boot::{self, Boot};
+use crate::db_crypt;
 use crate::services as svc;
 use crate::state::{CmdError, CmdResult, Ctx};
 use crate::{db_location, secrets, tray};
@@ -88,8 +90,8 @@ pub fn log_ui_error(message: String) {
 }
 
 #[tauri::command]
-pub fn take_pending_file(ctx: State<'_, Ctx>) -> Option<String> {
-    ctx.pending_file.lock().unwrap().take()
+pub fn take_pending_file(boot: State<'_, Boot>) -> Option<String> {
+    boot.pending_file.lock().unwrap().take()
 }
 
 // ---------- wallets ----------
@@ -894,7 +896,14 @@ pub fn create_adjustment(
 fn database_info_of(ctx: &Ctx) -> DatabaseInfo {
     let path = ctx.db_path.lock().unwrap().clone();
     let default = db_location::default_path(&ctx.data_dir);
+    let encrypted = ctx.store().is_encrypted();
+    let plain = portfolio_io::list_backups(&ctx.backups_dir())
+        .map(|v| v.iter().filter(|b| !b.encrypted).count())
+        .unwrap_or(0);
     DatabaseInfo {
+        encrypted,
+        password: encrypted && db_location::key_file(&path).exists(),
+        plain_backups: plain as u32,
         path: path.to_string_lossy().into(),
         default_path: default.to_string_lossy().into(),
         is_default: path == default,
@@ -936,6 +945,199 @@ pub fn move_database(
     db_location::remove_db_files(&current);
     changed(&app);
     Ok(database_info_of(&ctx))
+}
+
+// ---------- database encryption ----------
+//
+// `async` in the attribute: they run off the main thread, which has to stay free for the system's
+// prompts and the menu.
+
+/// Whether the database is open and, if not, what opens it. Works with the database closed, like
+/// the next two.
+#[tauri::command(async)]
+pub fn database_status(app: AppHandle) -> DatabaseStatus {
+    boot::status(&app)
+}
+
+/// Opens the encrypted database: with the password, with the recovery key or, with neither, with
+/// the key in the OS vault.
+#[tauri::command(async)]
+pub fn open_database(
+    app: AppHandle,
+    password: Option<String>,
+    recovery_key: Option<String>,
+) -> CmdResult<DatabaseStatus> {
+    let given = db_crypt::Given {
+        password,
+        recovery_key,
+    };
+    boot::open(&app, &given)?;
+    Ok(boot::status(&app))
+}
+
+/// Uses the database of another folder instead of the one that doesn't open.
+#[tauri::command(async)]
+pub fn use_other_database(app: AppHandle, dir: String, create: bool) -> CmdResult<DatabaseStatus> {
+    boot::use_other(&app, dir.trim().as_ref(), create)?;
+    Ok(boot::status(&app))
+}
+
+/// A recovery key to show; nothing is stored until `encrypt_database`.
+#[tauri::command]
+pub fn new_database_key() -> CmdResult<String> {
+    db_crypt::new_recovery_key()
+}
+
+/// Saves the recovery key as text. Not in the database's folder: whoever got one would get both.
+#[tauri::command(async)]
+pub fn save_database_key(ctx: State<'_, Ctx>, path: String, recovery_key: String) -> CmdResult<()> {
+    let p = PathBuf::from(&path);
+    let folder = |p: &std::path::Path| p.parent().and_then(|d| d.canonicalize().ok());
+    let db = ctx.db_path.lock().unwrap().clone();
+    if folder(&p).is_some() && folder(&p) == folder(&db) {
+        return Err(CmdError::new("db.key_beside_db", path));
+    }
+    std::fs::write(&p, format!("{recovery_key}\n"))
+        .map_err(|e| CmdError::new("db.key_not_saved", e.to_string()))
+}
+
+/// Asks the system authentication before something only the owner should do. A computer without
+/// any goes on: there is nothing to ask.
+async fn confirm_identity(ctx: &Ctx) -> CmdResult<()> {
+    let (_, _, pt) = lock_settings(ctx);
+    ctx.lock.lock().unwrap().prompting(true);
+    let r = crate::lock::authenticate(pt).await;
+    ctx.lock.lock().unwrap().prompting(false);
+    match r {
+        Err(e) if e.code != "lock.unavailable" => Err(e),
+        _ => Ok(()),
+    }
+}
+
+/// After the database file was replaced. `db.reopen` means this process was left without a
+/// database (the file on disk is right): only starting again is safe.
+fn replaced(app: &AppHandle, result: CmdResult<()>) -> CmdResult<()> {
+    if result.as_ref().is_err_and(|e| e.code == "db.reopen") {
+        eprintln!("restarting: {:?}", result);
+        app.restart();
+    }
+    result
+}
+
+/// Encrypts the database with `recovery_key`, opened by a password or, without one, by the vault.
+#[tauri::command(async)]
+pub fn encrypt_database(
+    app: AppHandle,
+    boot: State<'_, Boot>,
+    ctx: State<'_, Ctx>,
+    recovery_key: String,
+    password: Option<String>,
+) -> CmdResult<DatabaseInfo> {
+    let path = ctx.db_path.lock().unwrap().clone();
+    let result = db_crypt::encrypt(
+        // Held until the switch, so no write lands in the old file after the copy.
+        &mut ctx.store(),
+        &path,
+        &boot.vault,
+        &recovery_key,
+        password.as_deref(),
+        portfolio_sync::crypto::KdfParams::default(),
+    );
+    replaced(&app, result)?;
+    Ok(database_info_of(&ctx))
+}
+
+#[tauri::command]
+pub async fn decrypt_database(
+    app: AppHandle,
+    boot: State<'_, Boot>,
+    ctx: State<'_, Ctx>,
+) -> CmdResult<DatabaseInfo> {
+    confirm_identity(&ctx).await?;
+    let path = ctx.db_path.lock().unwrap().clone();
+    let result = db_crypt::decrypt(&mut ctx.store(), &path, &boot.vault);
+    replaced(&app, result)?;
+    Ok(database_info_of(&ctx))
+}
+
+/// Sets or changes the password, or removes it (`None`: the key goes back to the vault).
+#[tauri::command]
+pub async fn set_database_password(
+    boot: State<'_, Boot>,
+    ctx: State<'_, Ctx>,
+    password: Option<String>,
+) -> CmdResult<DatabaseInfo> {
+    if let Some(p) = &password {
+        db_crypt::check_password(p)?;
+    }
+    confirm_identity(&ctx).await?;
+    let path = ctx.db_path.lock().unwrap().clone();
+    db_crypt::set_password(
+        &ctx.store(),
+        &path,
+        &boot.vault,
+        password.as_deref(),
+        portfolio_sync::crypto::KdfParams::default(),
+    )?;
+    Ok(database_info_of(&ctx))
+}
+
+/// Shows the recovery key again.
+#[tauri::command]
+pub async fn database_recovery_key(ctx: State<'_, Ctx>) -> CmdResult<String> {
+    confirm_identity(&ctx).await?;
+    let key = db_crypt::recovery_key(&ctx.store())?;
+    Ok(key)
+}
+
+/// Deletes the JSON automatic backups, readable by anyone. Returns how many they were.
+#[tauri::command(async)]
+pub fn delete_plain_backups(ctx: State<'_, Ctx>) -> CmdResult<u32> {
+    Ok(portfolio_io::delete_plain_backups(&ctx.backups_dir())?)
+}
+
+/// Restores an encrypted automatic backup. `recovery_key` is for one made with another key.
+#[tauri::command]
+pub async fn restore_backup(
+    app: AppHandle,
+    ctx: State<'_, Ctx>,
+    path: String,
+    recovery_key: Option<String>,
+) -> CmdResult<()> {
+    let known = portfolio_io::list_backups(&ctx.backups_dir())?;
+    if !known.iter().any(|b| b.encrypted && b.path == path) {
+        return Err(CmdError::new(
+            "db.restore_failed",
+            "not an automatic backup",
+        ));
+    }
+    // A sync halfway through would write its result into the restored database.
+    let _sync = ctx.urutau_sync_lock.lock().await;
+    let _refresh = ctx.refresh_lock.lock().await;
+    let db = ctx.db_path.lock().unwrap().clone();
+    let result = {
+        let mut store = ctx.store();
+        // The backup being restored may be the oldest one, dropped to make room for this.
+        let kept = db_location::hold(&PathBuf::from(&path), &db)
+            .map_err(|e| CmdError::new("db.restore_failed", e.to_string()))?;
+        let r = portfolio_io::backup(&store, &ctx.backups_dir(), &ctx.version)
+            .map_err(CmdError::from)
+            .and_then(|_| db_crypt::restore(&mut store, &db, &kept, recovery_key.as_deref()));
+        let _ = std::fs::remove_file(&kept);
+        r
+    };
+    replaced(&app, result)?;
+    ctx.reconfigure();
+    ctx.notified.lock().unwrap().clear();
+    ctx.history_prefetched.lock().unwrap().clear();
+    // Sync is off now: its card in Preferences follows.
+    let status = svc::urutau_sync::status(&ctx.store()).ok();
+    let _ = app.emit(
+        "urutau-synced",
+        serde_json::json!({ "status": status, "run": null }),
+    );
+    changed(&app);
+    Ok(())
 }
 
 fn lock_settings(ctx: &Ctx) -> (bool, std::time::Duration, bool) {

@@ -403,6 +403,8 @@ pub struct BackupInfo {
     pub created_at: DateTime<Utc>,
     #[ts(type = "number")]
     pub size_bytes: u64,
+    /// A copy of the encrypted database, not a JSON file.
+    pub encrypted: bool,
 }
 
 // ---------- DeFi ----------
@@ -562,6 +564,32 @@ pub struct DatabaseInfo {
     pub is_default: bool,
     /// Moved database not found at startup: the default one was opened instead.
     pub missing_path: Option<String>,
+    pub encrypted: bool,
+    /// Opened with a password (otherwise the key is in the OS vault).
+    pub password: bool,
+    /// Automatic backups still readable by anyone (JSON).
+    pub plain_backups: u32,
+}
+
+/// What opens the encrypted database.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum DatabaseUnlock {
+    /// The key kept in the OS vault, with nothing to type.
+    Vault,
+    Password,
+}
+
+/// Whether the database is open. While it isn't, no other command works.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct DatabaseStatus {
+    pub open: bool,
+    pub path: String,
+    /// Set while the database is closed.
+    pub unlock: Option<DatabaseUnlock>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

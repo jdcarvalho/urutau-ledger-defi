@@ -42,6 +42,7 @@ impl From<SyncError> for CmdError {
             SyncError::RecoveryKeyLength(_) => "sync.key_length",
             SyncError::RecoveryKeyChar(_) => "sync.key_char",
             SyncError::RecoveryKeyTypo => "sync.key_typo",
+            SyncError::RecoveryKeyKind => "sync.key_kind",
             SyncError::Decrypt => "sync.decrypt",
             SyncError::Version(_) => "sync.version",
             SyncError::Clock(_) => "sync.clock",

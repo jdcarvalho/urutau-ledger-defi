@@ -66,6 +66,7 @@ vi.mock("./components/CandleChart", () => ({
 }));
 
 import App from "./App";
+import { appLoaded } from "./test-app";
 import { emitLocal } from "./events";
 import { api } from "./api";
 import type { ChartDrawing } from "./bindings/ChartDrawing";
@@ -97,6 +98,7 @@ async function mount() {
   document.body.appendChild(host);
   const root = createRoot(host);
   await act(async () => root.render(<App />));
+  await appLoaded(host);
   await flush();
   await flush();
   return root;

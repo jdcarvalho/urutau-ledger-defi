@@ -8,6 +8,7 @@ vi.mock("./components/EChart", () => ({
 }));
 
 import App from "./App";
+import { appLoaded } from "./test-app";
 import { donateUrl } from "./dialogs/DonateDialog";
 import "./i18n";
 import { openedUrls, resetMock } from "./mock/backend";
@@ -39,6 +40,7 @@ describe("Support Urutau", () => {
     host = document.createElement("div");
     document.body.appendChild(host);
     await act(async () => createRoot(host).render(<App />));
+    await appLoaded(host);
     await flush();
     await flush();
 

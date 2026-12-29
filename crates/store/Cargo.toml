@@ -7,12 +7,21 @@ license.workspace = true
 [dependencies]
 portfolio-core.workspace = true
 portfolio-sync.workspace = true
-rusqlite = { version = "0.32", features = ["bundled"] }
 serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
 rust_decimal.workspace = true
 thiserror.workspace = true
+zeroize = "1"
+
+# SQLite with SQLCipher, for the optional encryption of the database file. Without a key it reads
+# and writes plain SQLite files, as before. Apple systems use Security.framework; the others build
+# their own OpenSSL, so nothing has to be installed.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+rusqlite = { version = "0.32", features = ["bundled-sqlcipher"] }
+
+[target.'cfg(not(target_vendor = "apple"))'.dependencies]
+rusqlite = { version = "0.32", features = ["bundled-sqlcipher-vendored-openssl"] }
 
 [dev-dependencies]
 portfolio-sync = { workspace = true, features = ["folder"] }

@@ -6,6 +6,7 @@ import type { AppState } from "./bindings/AppState";
 import type { Asset } from "./bindings/Asset";
 import type { AssetInput } from "./bindings/AssetInput";
 import type { DatabaseInfo } from "./bindings/DatabaseInfo";
+import type { DatabaseStatus } from "./bindings/DatabaseStatus";
 import type { BackupInfo } from "./bindings/BackupInfo";
 import type { BuySimulation } from "./bindings/BuySimulation";
 import type { CatalogCoin } from "./bindings/CatalogCoin";
@@ -116,6 +117,30 @@ export const api = {
   // SQLite database location (Preferences)
   databaseInfo: () => invoke<DatabaseInfo>("database_info"),
   moveDatabase: (destDir: string) => invoke<DatabaseInfo>("move_database", { destDir }),
+  // Database encryption. The first three are the only commands that work with the database closed.
+  databaseStatus: () => invoke<DatabaseStatus>("database_status"),
+  /** With neither, uses the key in the system vault. */
+  openDatabase: (password: string | null, recoveryKey: string | null) =>
+    invoke<DatabaseStatus>("open_database", { password, recoveryKey }),
+  /** Another folder's database instead of the one that doesn't open; `create` makes a new one. */
+  useOtherDatabase: (dir: string, create: boolean) =>
+    invoke<DatabaseStatus>("use_other_database", { dir, create }),
+  /** A recovery key to show; nothing is stored until `encryptDatabase`. */
+  newDatabaseKey: () => invoke<string>("new_database_key"),
+  saveDatabaseKey: (path: string, recoveryKey: string) =>
+    invoke<void>("save_database_key", { path, recoveryKey }),
+  encryptDatabase: (recoveryKey: string, password: string | null) =>
+    invoke<DatabaseInfo>("encrypt_database", { recoveryKey, password }),
+  // These three ask the system authentication first.
+  decryptDatabase: () => invoke<DatabaseInfo>("decrypt_database"),
+  /** null goes back to the key in the system vault. */
+  setDatabasePassword: (password: string | null) =>
+    invoke<DatabaseInfo>("set_database_password", { password }),
+  databaseRecoveryKey: () => invoke<string>("database_recovery_key"),
+  deletePlainBackups: () => invoke<number>("delete_plain_backups"),
+  /** `recoveryKey` is for a backup made with another key (`db.backup_key_needed`). */
+  restoreBackup: (path: string, recoveryKey: string | null) =>
+    invoke<void>("restore_backup", { path, recoveryKey }),
   /** File opened by double-click before the UI was listening (consumed once). */
   takePendingFile: () => invoke<string | null>("take_pending_file"),
 

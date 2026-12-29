@@ -8,6 +8,7 @@ vi.mock("./components/EChart", () => ({
 }));
 
 import App from "./App";
+import { appLoaded } from "./test-app";
 import "./i18n";
 import { installedUpdates, openedUrls, resetMock } from "./mock/backend";
 
@@ -36,6 +37,7 @@ async function start() {
   host = document.createElement("div");
   document.body.appendChild(host);
   await act(async () => createRoot(host).render(<App />));
+  await appLoaded(host);
   await flush();
   await act(async () => vi.advanceTimersByTime(5000));
   await flush();

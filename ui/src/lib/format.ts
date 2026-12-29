@@ -1,6 +1,6 @@
 // Display formatting. Values arrive as decimal strings; Intl formats strings exactly where the
 // engine supports it (Intl.NumberFormat v3) and only for display otherwise.
-import { sign } from "./decimal";
+import { isDecimal, sign, trunc } from "./decimal";
 
 export const MASK = "••••";
 const FIATS = new Set(["BRL", "USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "ARS", "MXN"]);
@@ -81,10 +81,18 @@ export function formatCrypto(v: Num, locale: string, maxDecimals = 8): string {
   return fixMinus(fmt(nf(locale, { minimumFractionDigits: 0, maximumFractionDigits: maxDecimals }), v));
 }
 
-/** Plain number with a fixed number of decimals (percent shares, health factor). */
+/** Plain number with a fixed number of decimals (percent shares, leverage). */
 export function formatNumber(v: Num, locale: string, decimals = 2): string {
   if (v === null || v === undefined || v === "") return "—";
   return fixMinus(fmt(nf(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }), v));
+}
+
+/**
+ * Health factor with 2 decimals, truncated like Aave's own site: 1.479 is "1.47". A risk number
+ * must never look safer than it is.
+ */
+export function formatHealthFactor(v: string | null | undefined, locale: string): string {
+  return formatNumber(isDecimal(v) ? trunc(v, 2) : null, locale, 2);
 }
 
 export type Direction = "up" | "down" | "flat";

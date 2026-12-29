@@ -82,6 +82,12 @@ export function mul(a: string, b: string): string {
   return fromScaled((toScaled(a) * toScaled(b)) / ONE);
 }
 
+/** Cuts to `dp` decimal places, toward zero (never rounds up). */
+export function trunc(a: string, dp: number): string {
+  const unit = 10n ** BigInt(SCALE - dp);
+  return fromScaled((toScaled(a) / unit) * unit);
+}
+
 /** Rounds to `dp` decimal places (half away from zero). */
 export function round(a: string, dp: number): string {
   const v = toScaled(a);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import { downloadPageUrl, openProjectPage, type UpdateInfo } from "../updates";
@@ -7,11 +7,12 @@ import type { DatabaseInfo } from "../bindings/DatabaseInfo";
 import type { Settings } from "../bindings/Settings";
 import { UnitChips } from "../components/UnitChips";
 import { CHAINS } from "../dialogs/DefiAccountDialog";
-import { errorText } from "../errors";
+import { errorText, toUiError } from "../errors";
 import { confirmAction, pickFolder } from "../files";
 import * as D from "../lib/decimal";
 import { useApp, useFmt } from "../store";
 import { taxReportEnabled } from "./TaxReport";
+import { DatabaseEncryption } from "./DatabaseEncryption";
 import { UrutauSyncCard } from "./UrutauSyncCard";
 
 export const CURRENCIES = ["BRL", "USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "ARS", "MXN"];
@@ -33,7 +34,7 @@ function normalize(d: Settings): Settings {
 
 export function Preferences() {
   const { t } = useTranslation();
-  const { state, settings, saveSettings, run, openDialog, toast } = useApp();
+  const { state, settings, saveSettings, run, openDialog, toast, bump } = useApp();
   const f = useFmt();
   const [draft, setDraft] = useState<Settings | null>(settings);
   const [hasKey, setHasKey] = useState(false);
@@ -41,6 +42,9 @@ export function Preferences() {
   const [backups, setBackups] = useState<BackupInfo[]>([]);
   const [db, setDb] = useState<DatabaseInfo | null>(null);
   const [moving, setMoving] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  // An encrypted backup made with another recovery key, waiting for it.
+  const [otherKey, setOtherKey] = useState<{ backup: BackupInfo; typed: string } | null>(null);
 
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
   // What the last autosave sent, to tell our own save coming back from a change made elsewhere.
@@ -96,12 +100,13 @@ export function Preferences() {
       .then(setDb)
       .catch(() => setDb(null));
   }, []);
-  useEffect(() => {
+  const loadBackups = useCallback(() => {
     api
       .listBackups()
       .then((b) => setBackups(b.slice(0, 10)))
       .catch(() => setBackups([]));
   }, []);
+  useEffect(loadBackups, [loadBackups]);
 
   if (!draft) return null;
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => {
@@ -122,6 +127,27 @@ export function Preferences() {
       toast(errorText(e), "error");
     } finally {
       setMoving(false);
+    }
+  };
+
+  /** An encrypted backup replaces the whole database; a JSON one goes through the import dialog. */
+  const restore = async (backup: BackupInfo, recoveryKey: string | null) => {
+    // Already confirmed when it comes back with the key.
+    if (!recoveryKey && !(await confirmAction(t("crypt.restoreConfirm", { date: f.date(backup.createdAt) }))))
+      return;
+    setRestoring(true);
+    try {
+      await api.restoreBackup(backup.path, recoveryKey);
+      setOtherKey(null);
+      toast(t("crypt.restored"), "success");
+      bump();
+      loadBackups();
+      setDb(await api.databaseInfo());
+    } catch (e) {
+      if (toUiError(e).code === "db.backup_key_needed") setOtherKey({ backup, typed: "" });
+      else toast(errorText(e), "error");
+    } finally {
+      setRestoring(false);
     }
   };
 
@@ -156,7 +182,10 @@ export function Preferences() {
         <section className="card">
           <h3 className="card-title">{t("prefs.database")}</h3>
           <p className="muted">{t("prefs.dbHint")}</p>
-          <p className="muted small">{t("prefs.dbSharedFolder")}</p>
+          <p className="muted small">
+            {t("prefs.dbSharedFolder")}
+            {!db.encrypted && ` ${t("prefs.dbNotEncrypted")}`}
+          </p>
           <code className="db-path" title={db.path}>
             {db.path}
           </code>
@@ -180,6 +209,13 @@ export function Preferences() {
               </button>
             )}
           </div>
+          <DatabaseEncryption
+            db={db}
+            onChange={(d) => {
+              setDb(d);
+              loadBackups();
+            }}
+          />
         </section>
       )}
 
@@ -417,7 +453,14 @@ export function Preferences() {
           <ul className="backup-list">
             {backups.map((b) => (
               <li key={b.path}>
-                <button className="link" onClick={() => openDialog({ kind: "import", path: b.path })}>
+                <button
+                  className="link"
+                  disabled={restoring}
+                  onClick={() =>
+                    b.encrypted ? void restore(b, null) : openDialog({ kind: "import", path: b.path })
+                  }
+                >
+                  {b.encrypted && "🔒 "}
                   {f.date(b.createdAt)}
                 </button>
                 <span className="muted num">{(Number(b.sizeBytes) / 1024).toFixed(1)} KB</span>
@@ -425,6 +468,36 @@ export function Preferences() {
               </li>
             ))}
           </ul>
+        )}
+        {otherKey && (
+          <form
+            className="form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void restore(otherKey.backup, otherKey.typed);
+            }}
+          >
+            <label className="field">
+              <span>{t("crypt.backupKey", { date: f.date(otherKey.backup.createdAt) })}</span>
+              <input
+                className="input sync-key-input"
+                autoComplete="off"
+                spellCheck={false}
+                autoFocus
+                placeholder="URUTAU-DB-XXXX-XXXX-…"
+                value={otherKey.typed}
+                onChange={(e) => setOtherKey({ ...otherKey, typed: e.target.value })}
+              />
+            </label>
+            <div className="row-actions">
+              <button className="btn primary" type="submit" disabled={restoring || !otherKey.typed.trim()}>
+                {t("crypt.restore")}
+              </button>
+              <button className="btn" type="button" disabled={restoring} onClick={() => setOtherKey(null)}>
+                {t("common.cancel")}
+              </button>
+            </div>
+          </form>
         )}
       </section>
 

@@ -1,6 +1,8 @@
 //! Tauri shell: wires the crates, the commands, the native menu, the tray and file opening.
 
+mod boot;
 mod commands;
+mod db_crypt;
 mod db_location;
 mod lock;
 mod scheduler;
@@ -13,6 +15,7 @@ mod updates;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, Wry};
 
+use boot::Boot;
 use state::Ctx;
 
 /// A `.json` given on the command line (Windows/Linux double-click) or by the OS (macOS).
@@ -34,16 +37,15 @@ pub fn version_label(app: &AppHandle) -> String {
 
 fn open_file(app: &AppHandle, path: String) {
     // Kept until the UI asks for it (it may not be listening yet), and emitted for a running UI.
-    *app.state::<Ctx>().pending_file.lock().unwrap() = Some(path.clone());
+    *app.state::<Boot>().pending_file.lock().unwrap() = Some(path.clone());
     let _ = app.emit("open-file", path);
     tray::show_main(app);
 }
 
-fn app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+pub(crate) fn app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let pt = app
-        .state::<Ctx>()
-        .store()
-        .settings()
+        .try_state::<Ctx>()
+        .and_then(|ctx| ctx.store().settings().ok())
         .map(|s| s.language.starts_with("pt"))
         .unwrap_or(true);
     let t = |pt_s: &'static str, en: &'static str| if pt { pt_s } else { en };
@@ -176,27 +178,17 @@ pub fn run() {
         })
         .setup(|app| {
             // PORTFOLIO_DATA_DIR overrides the data folder (E2E tests, portable installs).
-            let dir = match std::env::var_os("PORTFOLIO_DATA_DIR") {
+            let custom_dir = std::env::var_os("PORTFOLIO_DATA_DIR");
+            let overridden = custom_dir.is_some();
+            let dir = match custom_dir {
                 Some(d) => std::path::PathBuf::from(d),
                 None => app.path().app_data_dir()?,
             };
             std::fs::create_dir_all(&dir)?;
-            let (db_path, db_missing) = db_location::resolve(&dir);
-            let mut store = portfolio_store::Store::open(&db_path).map_err(|e| e.to_string())?;
-            // One network per Aave account: split accounts saved with several.
-            if let Err(e) = services::split_multichain_accounts(&mut store) {
-                eprintln!("split_multichain_accounts: {e:?}");
-            }
-            // Aave events get the id every device computes the same way (Urutau Sync).
-            if let Err(e) = store.rekey_defi_events() {
-                eprintln!("rekey_defi_events: {e:?}");
-            }
-            let ctx = Ctx::new(store, dir, app.package_info().version.to_string());
-            *ctx.db_path.lock().unwrap() = db_path;
-            *ctx.db_missing.lock().unwrap() = db_missing;
+            let boot = Boot::new(dir, overridden);
             let args: Vec<String> = std::env::args().collect();
-            *ctx.pending_file.lock().unwrap() = json_arg(&args);
-            app.manage(ctx);
+            *boot.pending_file.lock().unwrap() = json_arg(&args);
+            app.manage(boot);
 
             let handle = app.handle().clone();
             app.set_menu(app_menu(&handle)?)?;
@@ -218,8 +210,8 @@ pub fn run() {
                     let _ = app.emit("menu", id);
                 }
             });
-            tray::create(&handle)?;
-            scheduler::start(handle);
+            // Tray and background jobs start with the database, now or once it is unlocked.
+            boot::start(&handle)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -231,6 +223,17 @@ pub fn run() {
             commands::authenticate_user,
             commands::lock_now,
             commands::move_database,
+            commands::database_status,
+            commands::open_database,
+            commands::use_other_database,
+            commands::new_database_key,
+            commands::save_database_key,
+            commands::encrypt_database,
+            commands::decrypt_database,
+            commands::set_database_password,
+            commands::database_recovery_key,
+            commands::delete_plain_backups,
+            commands::restore_backup,
             commands::get_portfolio_view,
             commands::take_pending_file,
             commands::log_ui_error,

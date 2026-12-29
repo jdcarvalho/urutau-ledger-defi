@@ -8,6 +8,8 @@ import type { AllocationSlice } from "../bindings/AllocationSlice";
 import type { AppState } from "../bindings/AppState";
 import type { Asset } from "../bindings/Asset";
 import type { AssetInput } from "../bindings/AssetInput";
+import type { DatabaseStatus } from "../bindings/DatabaseStatus";
+import type { DatabaseUnlock } from "../bindings/DatabaseUnlock";
 import type { BackupInfo } from "../bindings/BackupInfo";
 import type { CmcChoice } from "../bindings/CmcChoice";
 import type { CmcImportResult } from "../bindings/CmcImportResult";
@@ -55,7 +57,33 @@ import * as D from "../lib/decimal";
 import { CATALOG, FX_BRL, seed, type MockDb } from "./data";
 
 const MOCK_DB = "/mock/Library/Application Support/portfolio/portfolio.db";
-const dbInfo: DatabaseInfo = { path: MOCK_DB, defaultPath: MOCK_DB, isDefault: true, missingPath: null };
+const freshDbInfo = (): DatabaseInfo => ({
+  path: MOCK_DB,
+  defaultPath: MOCK_DB,
+  isDefault: true,
+  missingPath: null,
+  encrypted: false,
+  password: false,
+  plainBackups: 1,
+});
+let dbInfo = freshDbInfo();
+export const MOCK_DB_KEY = "URUTAU-DB-K7QM-4XRT-9BWD-2HNE-6YCP-3FA8-GMZ1";
+/** A backup made with this key asks for it. */
+export const MOCK_OLD_DB_KEY = "URUTAU-DB-0000-1111-2222-3333-4444-5555-6666";
+/**
+ * Database closed at startup (tests). In the browser preview, localStorage.mockDatabase =
+ * "password" or "vault" starts with it closed; the password is "senha-mock".
+ */
+let closedDb: DatabaseUnlock | null = null;
+let mockPassword = "senha-mock";
+export function closeMockDatabase(unlock: DatabaseUnlock): void {
+  closedDb = unlock;
+}
+const dbStatus = (): DatabaseStatus => ({ open: !closedDb, path: dbInfo.path, unlock: closedDb });
+if (typeof localStorage !== "undefined") {
+  const v = localStorage.getItem("mockDatabase");
+  if (v === "password" || v === "vault") closedDb = v;
+}
 let db: MockDb = seed();
 
 /** Resets the mock database (tests). */
@@ -66,6 +94,9 @@ export function resetMock(): void {
   drawings = [];
   indicators = {};
   db = seed();
+  dbInfo = freshDbInfo();
+  closedDb = null;
+  mockPassword = "senha-mock";
   urutauSync = syncOff();
 }
 
@@ -1190,15 +1221,68 @@ const handlers: Record<string, Handler> = {
     };
   },
   list_backups: (): BackupInfo[] => [
+    ...(dbInfo.encrypted
+      ? [
+          {
+            path: "/mock/backups/backup-2026-12-20.db",
+            createdAt: new Date(Date.now() - 86_400_000).toISOString(),
+            sizeBytes: 262144,
+            encrypted: true,
+          },
+        ]
+      : []),
     {
       path: "/mock/backups/backup-2026-12-01.json",
       createdAt: new Date(Date.now() - 4 * 86_400_000).toISOString(),
       sizeBytes: 18432,
+      encrypted: false,
     },
   ],
 
   take_pending_file: () => null,
   database_info: (): DatabaseInfo => ({ ...dbInfo }),
+  database_status: (): DatabaseStatus => dbStatus(),
+  open_database: ({ password, recoveryKey }): DatabaseStatus => {
+    if (recoveryKey) {
+      if (syncKey(recoveryKey) !== syncKey(MOCK_DB_KEY)) fail("db.wrong_key");
+    } else if (password) {
+      if (password !== mockPassword) fail("db.wrong_password");
+    } else if (closedDb) fail(closedDb === "vault" ? "db.no_key" : "db.password_needed");
+    closedDb = null;
+    return dbStatus();
+  },
+  use_other_database: ({ create }): DatabaseStatus => {
+    if (!create) fail("db.none_in_folder");
+    closedDb = null;
+    return dbStatus();
+  },
+  new_database_key: () => MOCK_DB_KEY,
+  save_database_key: () => null,
+  encrypt_database: ({ password }): DatabaseInfo => {
+    dbInfo = { ...dbInfo, encrypted: true, password: !!password };
+    if (password) mockPassword = String(password);
+    return { ...dbInfo };
+  },
+  decrypt_database: (): DatabaseInfo => {
+    dbInfo = { ...dbInfo, encrypted: false, password: false };
+    return { ...dbInfo };
+  },
+  set_database_password: ({ password }): DatabaseInfo => {
+    dbInfo = { ...dbInfo, password: !!password };
+    if (password) mockPassword = String(password);
+    return { ...dbInfo };
+  },
+  database_recovery_key: () => MOCK_DB_KEY,
+  delete_plain_backups: () => {
+    const n = dbInfo.plainBackups;
+    dbInfo = { ...dbInfo, plainBackups: 0 };
+    return n;
+  },
+  restore_backup: ({ recoveryKey }) => {
+    if (!recoveryKey) fail("db.backup_key_needed");
+    if (syncKey(recoveryKey) !== syncKey(MOCK_OLD_DB_KEY)) fail("db.wrong_key");
+    return null;
+  },
   // Dev aid: localStorage.mockLocked = "1" starts the browser preview locked; "hold" also
   // makes the authentication fail as canceled, to keep the lock screen up.
   lock_status: () => typeof localStorage !== "undefined" && !!localStorage.getItem("mockLocked"),

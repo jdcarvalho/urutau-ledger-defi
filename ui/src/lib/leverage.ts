@@ -100,7 +100,7 @@ export function leverageView(i: LeverageInput): LeverageView | null {
     dropToLiquidation: dropTo(v, debt, lt),
     target: target
       ? {
-          healthFactor: D.round(D.div(D.mul(target, lt), D.sub(target, "1")) ?? "0", 2),
+          healthFactor: D.trunc(D.div(D.mul(target, lt), D.sub(target, "1")) ?? "0", 2),
           repay: D.round(repay, 2),
         }
       : null,

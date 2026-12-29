@@ -16,6 +16,7 @@ import type { RefreshResult } from "./bindings/RefreshResult";
 import type { Settings } from "./bindings/Settings";
 import type { Transaction } from "./bindings/Transaction";
 import type { Wallet } from "./bindings/Wallet";
+import { rememberLanguage } from "./components/DatabaseGate";
 import { errorText } from "./errors";
 import { onBackendEvent } from "./events";
 import { notify } from "./files";
@@ -113,6 +114,7 @@ export function useFmt() {
       unit: (v: string | null | undefined, unit: string) => m(fmt.formatUnit(v, unit, locale)),
       signedUnit: (v: string | null | undefined, unit: string) => m(fmt.formatSignedUnit(v, unit, locale)),
       num: (v: string | null | undefined, d = 2) => fmt.formatNumber(v, locale, d),
+      hf: (v: string | null | undefined) => fmt.formatHealthFactor(v, locale),
       compact: (v: string | null | undefined, cur = base) => fmt.formatCompact(v, cur, locale),
       date: (v: string | null | undefined, withTime = true) => fmt.formatDate(v, locale, withTime),
       dir: fmt.direction,
@@ -183,6 +185,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     applyTheme(settings.theme);
     if (i18n.language !== settings.language) void i18n.changeLanguage(settings.language);
     document.documentElement.lang = settings.language;
+    rememberLanguage(settings.language);
   }, [settings]);
 
   const saveSettings = useCallback(

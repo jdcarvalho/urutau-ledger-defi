@@ -45,6 +45,9 @@ impl From<portfolio_store::StoreError> for CmdError {
     fn from(e: portfolio_store::StoreError) -> Self {
         match e {
             portfolio_store::StoreError::NotFound(what) => CmdError::new("not_found", what),
+            e @ portfolio_store::StoreError::WrongKey => {
+                CmdError::new("db.wrong_key", e.to_string())
+            }
             other => CmdError::new("store.error", other.to_string()),
         }
     }
@@ -97,7 +100,6 @@ pub struct Ctx {
     /// Interface lock (system authentication to show the app).
     pub lock: crate::lock::SharedLock,
     pub version: String,
-    pub pending_file: Mutex<Option<String>>,
     pub refresh_lock: tokio::sync::Mutex<()>,
     /// One Urutau Sync at a time (scheduler and "sync now").
     pub urutau_sync_lock: tokio::sync::Mutex<()>,
@@ -121,7 +123,6 @@ impl Ctx {
             lock: Mutex::new(crate::lock::AppLock::new(settings.app_lock)),
             data_dir,
             version,
-            pending_file: Mutex::new(None),
             refresh_lock: tokio::sync::Mutex::new(()),
             urutau_sync_lock: tokio::sync::Mutex::new(()),
             notified: Mutex::new(HashMap::new()),

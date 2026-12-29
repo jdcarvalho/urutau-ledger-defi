@@ -83,7 +83,7 @@ export function AaveOverview() {
                 <span className="aave-cell">
                   <small className="muted">{t("defi.healthFactor")}</small>
                   <span className={`num aave-hf${alert ? " down" : ""}`}>
-                    {hf && D.isDecimal(hf) ? f.num(hf, 2) : "∞"}
+                    {hf && D.isDecimal(hf) ? f.hf(hf) : "∞"}
                   </span>
                 </span>
                 <span className="aave-cell">
