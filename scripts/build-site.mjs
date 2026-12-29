@@ -191,6 +191,7 @@ function landingLd(lang) {
           "Caixa-alvo com sugestão de rebalanceamento",
           "Cotações do CoinGecko ou CoinMarketCap com Binance de reserva",
           "Bloqueio com Touch ID, Windows Hello ou senha do Linux",
+          "Criptografia opcional do banco de dados e dos backups automáticos (SQLCipher), com chave de recuperação",
           "Exportação e importação em JSON documentado",
         ]
       : [
@@ -206,6 +207,7 @@ function landingLd(lang) {
           "Cash target with rebalancing suggestions",
           "Quotes from CoinGecko or CoinMarketCap with Binance fallback",
           "Lock with Touch ID, Windows Hello or the Linux password",
+          "Optional encryption of the database and automatic backups (SQLCipher), with a recovery key",
           "Export and import as documented JSON",
         ],
     sameAs: [REPO],

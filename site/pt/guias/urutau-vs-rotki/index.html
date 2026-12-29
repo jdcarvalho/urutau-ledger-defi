@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>Urutau ou rotki: qual app local de portfólio cripto escolher? · Urutau</title>
-    <meta name="description" content="Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, automação e telemetria, e quando cada um é a melhor escolha." />
+    <meta name="description" content="Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, criptografia e telemetria, e quando cada um é a melhor escolha." />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="https://urutau.xyz/pt/guias/urutau-vs-rotki/" />
     <link rel="alternate" type="text/plain" title="llms.txt" href="https://urutau.xyz/llms.txt" />
@@ -18,7 +18,7 @@
     <meta property="og:url" content="https://urutau.xyz/pt/guias/urutau-vs-rotki/" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:title" content="Urutau ou rotki: qual app local de portfólio cripto escolher?" />
-    <meta property="og:description" content="Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, automação e telemetria, e quando cada um é a melhor escolha." />
+    <meta property="og:description" content="Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, criptografia e telemetria, e quando cada um é a melhor escolha." />
     <meta property="og:image" content="https://urutau.xyz/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/icon.png?v=d1f5fff901" />
@@ -31,10 +31,10 @@
     {
       "@type": "Article",
       "headline": "Urutau ou rotki: qual app local de portfólio cripto escolher?",
-      "description": "Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, automação e telemetria, e quando cada um é a melhor escolha.",
+      "description": "Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, criptografia e telemetria, e quando cada um é a melhor escolha.",
       "inLanguage": "pt-BR",
       "datePublished": "2026-12-27",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-29",
       "mainEntityOfPage": "https://urutau.xyz/pt/guias/urutau-vs-rotki/",
       "image": "https://urutau.xyz/og.png",
       "author": {
@@ -108,8 +108,8 @@
       <article class="article wrap-narrow">
         <nav class="crumbs" aria-label="Breadcrumb"><a href="/pt/">Urutau</a> › <a href="/pt/guias/">Guias</a></nav>
         <h1>Urutau ou rotki: qual app local de portfólio cripto escolher?</h1>
-        <p class="article-lead">Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, automação e telemetria, e quando cada um é a melhor escolha.</p>
-        <p class="article-meta">Atualizado em <time datetime="2026-12-27">27 de dez. de 2026</time> · 4 min de leitura</p>
+        <p class="article-lead">Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, criptografia e telemetria, e quando cada um é a melhor escolha.</p>
+        <p class="article-meta">Atualizado em <time datetime="2026-12-29">29 de dez. de 2026</time> · 5 min de leitura</p>
         <div class="prose">
 <p>O Urutau e o rotki partem da mesma ideia: o seu histórico financeiro fica no seu computador, não no servidor de uma empresa. Os dois são apps desktop sob a licença AGPL e nenhum exige conta para funcionar. <strong>Escolha o Urutau para entender uma posição na Aave V3 e ter um registro simples, sem plano pago dentro do app. Escolha o rotki para importação automática e contabilidade detalhada em muitas redes, corretoras e protocolos.</strong></p>
 
@@ -119,7 +119,9 @@
     <tr><th scope="col"></th><th scope="col">Urutau</th><th scope="col">rotki</th></tr>
   </thead>
   <tbody>
-    <tr><th scope="row">Onde ficam os dados</th><td>Banco de dados local</td><td>Banco de dados local, criptografado com a sua senha</td></tr>
+    <tr><th scope="row">Onde ficam os dados</th><td>Banco de dados local</td><td>Banco de dados local</td></tr>
+    <tr><th scope="row">Criptografia do banco</th><td>Sim (SQLCipher), opcional. Chave no cofre do sistema, ou senha, se você preferir</td><td>Sim (SQLCipher), com a senha que você cria para o perfil</td></tr>
+    <tr><th scope="row">Se você perder a senha</th><td>Uma chave de recuperação abre o banco e os backups automáticos em qualquer computador</td><td>Não encontramos chave de recuperação na documentação</td></tr>
     <tr><th scope="row">Conta</th><td>Não precisa</td><td>Não precisa; só para comprar assinatura</td></tr>
     <tr><th scope="row">Telemetria</th><td>Nenhuma</td><td>Estatísticas anônimas de uso, ligadas por padrão, dá para desligar</td></tr>
     <tr><th scope="row">Preço</th><td>Grátis, com todas as funções do app. Sincronização opcional entre computadores: US$&nbsp;22 por ano</td><td>Grátis com limites (os 1.000 eventos mais recentes, por exemplo). Planos pagos de €&nbsp;9, €&nbsp;25 e €&nbsp;45 por mês</td></tr>
@@ -140,6 +142,7 @@
   <li><strong>Ele vigia o risco.</strong> O dashboard mostra health factor, alavancagem efetiva e preço de liquidação de cada conta. Há um alerta e um simulador que projeta o health factor antes de você retirar. A página do rotki sobre a Aave descreve a leitura do histórico e não menciona esses recursos.</li>
   <li><strong>Sem limite de eventos e sem função bloqueada.</strong> O app inteiro é grátis. O único item pago é o Urutau Sync, um serviço opcional com criptografia de ponta a ponta.</li>
   <li><strong>Zero telemetria.</strong> Não há nada para desligar.</li>
+  <li><strong>Criptografia com caminho de volta.</strong> Dá para criptografar o banco sem criar senha, e uma chave de recuperação o abre se o cofre ou a senha se perder.</li>
   <li><strong>Feito para decidir, não só para relatar.</strong> Caixa-alvo com sugestão de rebalanceamento, Missão Bitcoin e gráfico de velas com Fibonacci.</li>
   <li><strong>Pensado também para o Brasil.</strong> Interface em português e <a href="/pt/imposto-de-renda-cripto/">relatório para o Imposto de Renda e a DeCripto</a>.</li>
 </ul>
@@ -149,9 +152,16 @@
   <li><strong>Automação.</strong> Ele lê corretoras por chave de API e decodifica a atividade on-chain em muitas redes. No Urutau, tudo o que está fora da Aave V3 é registrado por você ou importado do CoinMarketCap.</li>
   <li><strong>Cobertura.</strong> Se você usa Uniswap, Curve, staking ou Solana, o rotki enxerga muito mais do que o Urutau.</li>
   <li><strong>Contabilidade.</strong> São quatro métodos de custo e um relatório detalhado, evento por evento.</li>
-  <li><strong>Criptografia do arquivo.</strong> O rotki criptografa o banco de dados com a sua senha. O Urutau bloqueia o app com Touch ID, Windows Hello ou a senha do Linux, mas o arquivo em si depende da criptografia de disco do sistema, como FileVault ou BitLocker.</li>
   <li><strong>Instalador assinado no Windows.</strong> Os instaladores do Urutau ainda não são assinados, e o sistema mostra um aviso na primeira abertura.</li>
 </ul>
+
+<h2>O banco de dados é criptografado?</h2>
+<p><strong>Nos dois, sim, com a mesma tecnologia: SQLCipher.</strong> O que muda é como você liga e quem guarda a chave.</p>
+<ul>
+  <li><strong>O rotki</strong> pede uma senha ao criar o perfil, e essa senha criptografa os dados desde o início. A documentação avisa para não esquecê-la.</li>
+  <li><strong>O Urutau</strong>, a partir da versão 1.24.0, criptografa o banco e os backups automáticos quando você liga a opção em Preferências. A chave é aleatória e fica no cofre do sistema (Keychain, Credential Manager ou Secret Service), então não é preciso criar senha. Se você quiser uma, a chave sai do cofre e o app pede a senha ao abrir.</li>
+</ul>
+<p>A criptografia protege o arquivo se ele for copiado, sincronizado numa pasta na nuvem ou estiver num disco roubado. No Urutau sem senha, ela não protege de quem já está usando a sua sessão no sistema; para isso, crie a senha. Os arquivos que você exporta em JSON não são criptografados.</p>
 
 <h2>Qual escolher?</h2>
 <ul>
@@ -171,7 +181,7 @@
 </ol>
 
 <h2>Fontes</h2>
-<p>Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, consultadas em 27 de dezembro de 2026. Planos e preços mudam, então confirme na fonte: <a href="https://rotki.com/products" rel="noopener">planos do rotki</a>, <a href="https://rotki.com/integrations/aave" rel="noopener">rotki e Aave</a>, <a href="https://docs.rotki.com/usage-guides/history/pnl" rel="noopener">relatório de P&amp;L</a>, <a href="https://docs.rotki.com/faq" rel="noopener">FAQ do rotki</a>. Achou algo desatualizado? <a href="/pt/comunidade/">Avise</a> que a gente corrige.</p>
+<p>Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, consultadas em 27 de dezembro de 2026 (criptografia em 29 de dezembro). Planos e preços mudam, então confirme na fonte: <a href="https://rotki.com/products" rel="noopener">planos do rotki</a>, <a href="https://rotki.com/integrations/aave" rel="noopener">rotki e Aave</a>, <a href="https://docs.rotki.com/usage-guides/history/pnl" rel="noopener">relatório de P&amp;L</a>, <a href="https://docs.rotki.com/faq" rel="noopener">FAQ do rotki</a>, <a href="https://docs.rotki.com/usage-guides/" rel="noopener">perfil e senha no rotki</a>, <a href="https://rotki.com/" rel="noopener">rotki e SQLCipher</a>. Achou algo desatualizado? <a href="/pt/comunidade/">Avise</a> que a gente corrige.</p>
         </div>
         <aside class="cta-box">
           <img src="/icon.png?v=d1f5fff901" alt="" width="56" height="56" />

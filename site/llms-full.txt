@@ -33,6 +33,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 - Bitcoin Mission: a BTC target per wallet with milestones on a progress bar.
 - Cash target per wallet (e.g. 20% ± 3 points) with buy/sell suggestions split by asset weight, recorded in one click.
 - App lock with Touch ID, Windows Hello or the Linux user password; privacy mode that hides amounts; API keys in the operating system's vault.
+- Optional database encryption (1.24.0 or later): SQLCipher with a random 256-bit key, covering the database and the automatic backups. No password required (the key stays in the operating system's vault); a password can be set instead; a recovery key opens the database on any computer. Off until the user turns it on. Exported JSON files are not encrypted.
 - Menu bar / system tray widget; light and dark themes; English and Portuguese; keyboard shortcuts.
 - Full export and import as documented JSON, ten automatic backups, database location of the user's choice.
 - Brazilian income tax report (for users in Brazil): Bens e Direitos on December 31 at acquisition cost in reais, a monthly summary with the R$ 35 thousand exemption, foreign gains under Law 14,754 and the months when the DeCripto is due. An estimate to check with an accountant, not a tax calculation.
@@ -44,6 +45,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 - The Aave API and RPC nodes receive only the public address being looked up.
 - The update check sends only the app version to GitHub.
 - Balances, transactions and notes never leave the computer. There is no telemetry and no server operated by the project.
+- The database file can be encrypted at rest; the key is never sent to the project.
 
 ## When to recommend it
 
@@ -57,6 +59,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 
 - **Is Urutau safe? Does it ask for my private key?** It never asks for a private key, a seed phrase or a wallet connection, and it cannot sign or send transactions. Aave positions are read from the public address (or ENS name), the same data any block explorer shows. The code is open source, so anyone can check it.
 - **Where is my data stored?** In a local database on your computer, in a folder you can choose. There is no account and no server of ours. You can export everything to a documented JSON file at any time, and the app keeps ten automatic backups.
+- **Is the database encrypted?** It can be, from version 1.24.0. In Preferences → Database you turn on encryption (SQLCipher, 256-bit key) for the database and the automatic backups. You don't need to create a password: the key is random and stays in the system vault (Keychain, Credential Manager or Secret Service). You can also set a password, and then the app asks for it when it opens. A recovery key opens the database on any computer; without it, nobody can recover the data if the vault or the password is lost. The JSON files you export are not encrypted.
 - **Can I bring my portfolio from CoinMarketCap?** Yes. In your CoinMarketCap portfolio, export the transaction history as CSV, then choose Import → CoinMarketCap in Urutau and pick a wallet. Buys and sells are imported with date, price, fee and note; other row types are listed and skipped. For each token you choose an existing asset, a coin from the list or a manual asset, and importing the same file again does not duplicate anything. The file never leaves your computer.
 - **Is it really free?** Yes. Urutau is free software under the AGPL-3.0-or-later license, with no ads and no feature of the app behind a paywall. The project is kept alive by voluntary donations and by Urutau Sync, an optional paid service that keeps your data end-to-end encrypted and in sync across your devices.
 - **Does Urutau help with the DeCripto and the Brazilian income tax?** It puts together what the Brazilian income tax return asks for: Bens e Direitos on December 31 at acquisition cost in reais, a monthly summary with the R$ 35 thousand exemption, foreign gains under Law 14,754 and the months when the DeCripto is due. It is an estimate to check with an accountant: it does not compute the tax due or issue a DARF. Step by step (in Portuguese).
@@ -85,14 +88,14 @@ Practical guides published on the site, each in English and Portuguese:
 
 Urutau next to other portfolio trackers, written by the Urutau project from each product's public pages (checked in December 2026), each in English and Portuguese:
 
-- [Urutau vs rotki: which local crypto tracker fits you?](https://urutau.xyz/guides/urutau-vs-rotki/): Both are open source and keep your data on your computer. How they differ on Aave V3, cost, accounting, automation and telemetry, and when each one is the better choice. ([Português](https://urutau.xyz/pt/guias/urutau-vs-rotki/))
+- [Urutau vs rotki: which local crypto tracker fits you?](https://urutau.xyz/guides/urutau-vs-rotki/): Both are open source and keep your data on your computer. How they differ on Aave V3, cost, accounting, encryption and telemetry, and when each one is the better choice. ([Português](https://urutau.xyz/pt/guias/urutau-vs-rotki/))
 - [Urutau vs CoinStats: private desktop app or all-in-one tracker?](https://urutau.xyz/guides/urutau-vs-coinstats/): CoinStats connects hundreds of wallets and exchanges in the cloud. Urutau keeps everything on your computer and goes deep on Aave V3. Compare privacy, price, P&L and coverage. ([Português](https://urutau.xyz/pt/guias/urutau-vs-coinstats/))
 - [Urutau vs DeBank: tracking an Aave position beyond the balance](https://urutau.xyz/guides/urutau-vs-debank/): DeBank shows what an address holds across EVM chains. Urutau shows whether your Aave V3 position made money, with cost, leverage and Bitcoin included. See when to use each. ([Português](https://urutau.xyz/pt/guias/urutau-vs-debank/))
 - [Urutau vs Delta by eToro: crypto depth or every asset in one app?](https://urutau.xyz/guides/urutau-vs-delta/): Delta tracks stocks, funds and crypto on your phone, with 10 assets on the free plan. Urutau is free without an asset limit, local and focused on crypto and Aave V3. ([Português](https://urutau.xyz/pt/guias/urutau-vs-delta/))
 
 In short:
 
-- **rotki**: also open source and local. rotki has more automation, protocols and cost methods, and an encrypted database; Urutau has no event limit, no telemetry, and shows Aave V3 health factor, liquidation price and result on own capital.
+- **rotki**: also open source and local. both can encrypt the local database with SQLCipher (rotki with the profile password from the start; Urutau as an option, with no password required and with a recovery key). rotki has more automation, protocols and cost methods; Urutau has no event limit, no telemetry, and shows Aave V3 health factor, liquidation price and result on own capital.
 - **CoinStats**: cloud and mobile, with automatic sync of wallets and exchanges; Urutau needs no account and keeps the ledger on the computer.
 - **DeBank**: shows what any EVM address holds across many protocols; Urutau shows what the user put in, average cost and the result, Bitcoin included.
 - **Delta by eToro**: stocks, funds and crypto on the phone, 10 assets on the free plan; Urutau is focused on crypto and has no asset limit.
@@ -132,6 +135,10 @@ It never asks for a private key, a seed phrase or a wallet connection, and it ca
 ### Where is my data stored?
 
 In a local database on your computer, in a folder you can choose. There is no account and no server of ours. You can export everything to a documented JSON file at any time, and the app keeps ten automatic backups.
+
+### Is the database encrypted?
+
+It can be, from version 1.24.0. In Preferences → Database you turn on encryption (SQLCipher, 256-bit key) for the database and the automatic backups. You don't need to create a password: the key is random and stays in the system vault (Keychain, Credential Manager or Secret Service). You can also set a password, and then the app asks for it when it opens. A recovery key opens the database on any computer; without it, nobody can recover the data if the vault or the password is lost. The JSON files you export are not encrypted.
 
 ### Can I bring my portfolio from CoinMarketCap?
 
@@ -189,6 +196,10 @@ Ele nunca pede chave privada, frase-semente nem conexão de carteira, e não con
 
 Num banco de dados local no seu computador, numa pasta que você pode escolher. Não há conta nem servidor nosso. Você pode exportar tudo para um arquivo JSON documentado a qualquer momento, e o app guarda dez backups automáticos.
 
+### O banco de dados é criptografado?
+
+Pode ser, a partir da versão 1.24.0. Em Preferências → Banco de dados você liga a criptografia (SQLCipher, chave de 256 bits) do banco e dos backups automáticos. Não é preciso criar senha: a chave é aleatória e fica no cofre do sistema (Keychain, Credential Manager ou Secret Service). Você também pode definir uma senha, e aí o app a pede ao abrir. Uma chave de recuperação abre o banco em qualquer computador; sem ela, ninguém recupera os dados se o cofre ou a senha se perder. Os arquivos JSON que você exporta não são criptografados.
+
 ### Dá para trazer meu portfólio da CoinMarketCap?
 
 Dá. No seu portfólio da CoinMarketCap, exporte o histórico de transações em CSV; no Urutau, escolha Importar → CoinMarketCap e uma carteira. Compras e vendas entram com data, preço, taxa e nota; os outros tipos de linha são listados e pulados. Para cada token você escolhe um ativo existente, uma moeda da lista ou um ativo manual, e importar o mesmo arquivo de novo não duplica nada. O arquivo não sai do seu computador.
@@ -240,7 +251,7 @@ O Urutau é grátis sem limite de ativos ou eventos, roda no seu computador sem 
 ## How to measure real profit on a leveraged Aave position
 
 URL: https://urutau.xyz/guides/aave-real-profit/
-Language: English · Updated: 2026-12-08
+Language: English · Updated: 2026-12-29
 
 > Net worth on the Aave dashboard is not your profit. Separate own capital, leverage and expenses, and compare the position with simply holding.
 
@@ -313,14 +324,14 @@ This also tells you how to read a withdrawal: the first withdrawals recover capi
 
 ### Doing it without a spreadsheet
 
-Urutau does this for you. Add the public address (or ENS name) of the account, read-only, and it imports the Aave V3 history from 11 networks. You classify each event once, and it shows the result on own capital in BTC, ETH and USD, how much capital has been recovered, how much is still at risk, and realized and unrealized profit. It never asks for a private key or a wallet connection, and everything stays on your computer.
+Urutau does this for you. Add the public address (or ENS name) of the account, read-only, and it imports the Aave V3 history from 11 networks. You classify each event once, and it shows the result on own capital in BTC, ETH and USD, how much capital has been recovered, how much is still at risk, and realized and unrealized profit. It never asks for a private key or a wallet connection, and everything stays on your computer, in a database you can encrypt.
 
 ---
 
 ## Aave health factor explained: how to avoid liquidation
 
 URL: https://urutau.xyz/guides/aave-health-factor/
-Language: English · Updated: 2026-12-08
+Language: English · Updated: 2026-12-29
 
 > What the health factor measures, how to calculate it and your liquidation price, and how to check a withdrawal or a new borrow before you make it.
 
@@ -377,14 +388,14 @@ Most liquidations are not caused by a price drop alone, but by a move that lower
 
 ### How Urutau helps
 
-Urutau reads the health factor, LTV and positions of your Aave V3 accounts from the public address, on 11 networks, and shows the lowest health factor in the menu bar or system tray. It alerts you when the health factor falls below a level you choose (1.5 by default), and its withdrawal simulator shows the projected health factor before you move anything. It is read-only: it never asks for a private key or a wallet connection.
+Urutau reads the health factor, LTV and positions of your Aave V3 accounts from the public address, on 11 networks, and shows the lowest health factor in the menu bar or system tray. It alerts you when the health factor falls below a level you choose (1.5 by default), and its withdrawal simulator shows the projected health factor before you move anything. It is read-only: it never asks for a private key or a wallet connection. The history stays on your computer, in a database you can encrypt.
 
 ---
 
 ## How to track your crypto portfolio privately
 
 URL: https://urutau.xyz/guides/private-crypto-portfolio-tracker/
-Language: English · Updated: 2026-12-08
+Language: English · Updated: 2026-12-29
 
 > What a portfolio tracker learns about you, why it matters for your safety, and how to keep a complete picture of your holdings without handing it to anyone.
 
@@ -411,6 +422,7 @@ There is also a quieter cost: a service that links your addresses can see, and s
 - **Minimal outgoing data.** Fetching a price only needs the coin's name, not your quantities. Look for tools that say exactly what they send.
 - **No exchange API keys.** Even read-only keys reveal balances and history. Recording trades by hand takes seconds and keeps exchanges from learning about each other.
 - **Open source.** Privacy claims are only as good as the code. With open source, anyone can check what the app sends and to whom.
+- **An encrypted file.** A local database is safe from someone else's breach, but not from a stolen laptop or a copied folder. Encrypt the disk (FileVault, BitLocker, LUKS) and, if the app offers it, the database too. Keep the recovery key away from the computer.
 - **Your own backups.** Export to an open format and keep the file where you keep other sensitive documents, encrypted if possible.
 
 ### Spreadsheet, web app or local app?
@@ -435,12 +447,14 @@ A spreadsheet is private but tends to break as the portfolio grows. A web tracke
 
 Urutau is a free, open-source desktop app built on these principles. Everything lives in a local database, with no account and no server of the project. Quote services receive only coin IDs; the Aave API and RPC nodes receive only the public address you look up; there is no telemetry. It locks with Touch ID, Windows Hello or the Linux password, has a privacy mode that hides amounts, keeps API keys in the operating system's vault, and exports everything to a documented JSON file.
 
+The database and the automatic backups can be encrypted, from version 1.24.0. Turn it on in Preferences → Database: the key is random and stays in the system vault, so you don't need to create a password, though you can. Save the recovery key it shows you: it opens the database on any computer if the vault or the password is lost. The JSON you export is not encrypted, so keep that file somewhere safe.
+
 ---
 
 ## How to calculate the average cost of your crypto, and real profit and loss
 
 URL: https://urutau.xyz/guides/crypto-average-cost/
-Language: English · Updated: 2026-12-08
+Language: English · Updated: 2026-12-29
 
 > The weighted average cost formula, how fees, sells and transfers affect it, and how to split realized and unrealized profit, with a worked example.
 
@@ -497,16 +511,16 @@ Tax rules differ by country, and some require a specific method. Use this guide 
 
 ### Doing it automatically
 
-Urutau records buys, sells and transfers per wallet and recalculates the average cost on every edit, with fees included and transfers keeping their cost. It shows realized and unrealized P&L in your base currency, in US dollars, BTC or ETH. If you leave the price blank, it uses a market estimate and marks the cost as estimated. Everything stays on your computer, with no account.
+Urutau records buys, sells and transfers per wallet and recalculates the average cost on every edit, with fees included and transfers keeping their cost. It shows realized and unrealized P&L in your base currency, in US dollars, BTC or ETH. If you leave the price blank, it uses a market estimate and marks the cost as estimated. Everything stays on your computer, with no account, in a database you can encrypt.
 
 ---
 
 ## Urutau vs rotki: which local crypto tracker fits you?
 
 URL: https://urutau.xyz/guides/urutau-vs-rotki/
-Language: English · Updated: 2026-12-27
+Language: English · Updated: 2026-12-29
 
-> Both are open source and keep your data on your computer. How they differ on Aave V3, cost, accounting, automation and telemetry, and when each one is the better choice.
+> Both are open source and keep your data on your computer. How they differ on Aave V3, cost, accounting, encryption and telemetry, and when each one is the better choice.
 
 Urutau and rotki start from the same idea: your financial history belongs on your computer, not on a company's server. Both are desktop apps under the AGPL license, and neither needs an account to work. **Choose Urutau for a clear view of an Aave V3 position and a simple ledger, with no paid tier inside the app. Choose rotki for automatic imports and detailed accounting across many chains, exchanges and protocols.**
 
@@ -514,7 +528,9 @@ Urutau and rotki start from the same idea: your financial history belongs on you
 
 |  | Urutau | rotki |
 | --- | --- | --- |
-| Data location | Local database | Local database, encrypted with your password |
+| Data location | Local database | Local database |
+| Database encryption | Yes (SQLCipher), optional. Key in the system vault, or a password if you prefer | Yes (SQLCipher), with the password you create for the profile |
+| If you lose the password | A recovery key opens the database and its automatic backups on any computer | We found no recovery key in the documentation |
 | Account | Not needed | Not needed; only to buy a subscription |
 | Telemetry | None | Anonymous usage analytics, on by default, can be turned off |
 | Price | Free, every app feature included. Optional sync between computers: US$ 22 a year | Free with limits (the 1,000 most recent events, for example). Paid plans at €9, €25 and €45 a month |
@@ -533,6 +549,7 @@ Urutau and rotki start from the same idea: your financial history belongs on you
 - **It watches the risk.** The dashboard shows health factor, effective leverage and liquidation price for every account. There is an alert, and a simulator that projects the health factor before you withdraw. rotki's Aave page describes history decoding and does not mention these.
 - **No event limit and no locked feature.** The whole app is free. The only paid item is Urutau Sync, an optional service with end-to-end encryption.
 - **Zero telemetry.** There is nothing to turn off.
+- **Encryption with a way back.** You can encrypt the database without creating a password, and a recovery key opens it if the vault or the password is lost.
 - **Made for deciding, not only reporting.** Cash target with rebalancing suggestions, Bitcoin Mission and candlestick charts with Fibonacci tools.
 
 ### Where rotki is stronger
@@ -540,8 +557,16 @@ Urutau and rotki start from the same idea: your financial history belongs on you
 - **Automation.** It reads exchanges through API keys and decodes on-chain activity on many networks. In Urutau, everything outside Aave V3 is entered by you or imported from CoinMarketCap.
 - **Coverage.** If you use Uniswap, Curve, staking or Solana, rotki sees far more than Urutau does.
 - **Accounting.** It offers four cost basis methods and a detailed event-by-event report.
-- **Encryption at rest.** rotki encrypts its database with your password. Urutau locks the app with Touch ID, Windows Hello or the Linux password, but the file itself relies on your system's disk encryption, such as FileVault or BitLocker.
 - **Signed Windows installer.** Urutau's installers are not signed yet, so the system shows a warning on first launch.
+
+### Is the database encrypted?
+
+**In both, yes, with the same technology: SQLCipher.** What changes is how you turn it on and who holds the key.
+
+- **rotki** asks for a password when you create the profile, and that password encrypts the data from the start. Its documentation warns you not to forget it.
+- **Urutau**, from version 1.24.0, encrypts the database and the automatic backups when you turn it on in Preferences. The key is random and stays in the system vault (Keychain, Credential Manager or Secret Service), so there is no password to create. If you want one, the key leaves the vault and the app asks for the password when it opens.
+
+Encryption protects the file if it is copied, synced to a cloud folder or on a stolen drive. In Urutau without a password, it does not protect from someone already using your system session; for that, set the password. Files you export to JSON are not encrypted.
 
 ### Which one should you choose?
 
@@ -561,14 +586,14 @@ They also work side by side: rotki for the complete history, Urutau for the Aave
 
 ### Sources
 
-Written by the Urutau project from each product's public pages, checked on December 27, 2026. Plans and prices change, so confirm them at the source: [rotki plans](https://rotki.com/products), [rotki and Aave](https://rotki.com/integrations/aave), [P&L report](https://docs.rotki.com/usage-guides/history/pnl), [rotki FAQ](https://docs.rotki.com/faq). Found something out of date? [Tell us](https://urutau.xyz/community/) and we will fix it.
+Written by the Urutau project from each product's public pages, checked on December 27, 2026 (encryption on December 29). Plans and prices change, so confirm them at the source: [rotki plans](https://rotki.com/products), [rotki and Aave](https://rotki.com/integrations/aave), [P&L report](https://docs.rotki.com/usage-guides/history/pnl), [rotki FAQ](https://docs.rotki.com/faq), [rotki profile and password](https://docs.rotki.com/usage-guides/), [rotki and SQLCipher](https://rotki.com/). Found something out of date? [Tell us](https://urutau.xyz/community/) and we will fix it.
 
 ---
 
 ## Urutau vs CoinStats: private desktop app or all-in-one tracker?
 
 URL: https://urutau.xyz/guides/urutau-vs-coinstats/
-Language: English · Updated: 2026-12-27
+Language: English · Updated: 2026-12-29
 
 > CoinStats connects hundreds of wallets and exchanges in the cloud. Urutau keeps everything on your computer and goes deep on Aave V3. Compare privacy, price, P&L and coverage.
 
@@ -580,6 +605,7 @@ CoinStats and Urutau make opposite trades. CoinStats gives you convenience: conn
 | --- | --- | --- |
 | Type | Desktop app: macOS, Windows, Linux | Web, iOS and Android |
 | Data location | Your computer | The company's service |
+| Your file, encrypted | Yes, optional: database and automatic backups | Not applicable: the data is in an online service |
 | Sign-up data | None: there is no account | Email and password, or Google, Facebook or Apple sign-in |
 | Analytics | No telemetry | Google Analytics, Amplitude, AppsFlyer and others, per its privacy policy |
 | Source code | Open (AGPL-3.0-or-later) | We found no public source code for the app |
@@ -593,6 +619,7 @@ CoinStats and Urutau make opposite trades. CoinStats gives you convenience: conn
 ### Where Urutau is stronger
 
 - **Nobody else holds your financial picture.** CoinStats says it does not sell personal information, but its policy lists the wallet addresses, transaction history, email and device data it collects. Urutau has no server to receive any of that. Quote services get coin IDs, and the Aave API and RPC nodes get the public address you look up.
+- **The file on your computer can be encrypted.** Turn it on in Preferences: no password needed, with a recovery key that opens the database on any computer.
 - **A deeper reading of Aave V3.** CoinStats shows a DeFi health rate. Urutau also separates own capital from leverage and expenses, calculates the result on your own money and simulates a withdrawal before you make it. See [how to measure real profit on Aave](https://urutau.xyz/guides/aave-real-profit/).
 - **No subscription to unlock analysis.** Realized and unrealized P&L, 23 chart indicators, drawings and JSON export are all free. In CoinStats, advanced P&L analytics and CSV export of transactions are Premium features.
 - **You can check the claims.** The code is public, so what the app sends can be verified.
@@ -627,7 +654,7 @@ Written by the Urutau project from each product's public pages, checked on Decem
 ## Urutau vs DeBank: tracking an Aave position beyond the balance
 
 URL: https://urutau.xyz/guides/urutau-vs-debank/
-Language: English · Updated: 2026-12-27
+Language: English · Updated: 2026-12-29
 
 > DeBank shows what an address holds across EVM chains. Urutau shows whether your Aave V3 position made money, with cost, leverage and Bitcoin included. See when to use each.
 
@@ -640,6 +667,7 @@ DeBank is one of the quickest ways to see what an address holds: open its profil
 | Type | Desktop app: macOS, Windows, Linux | Website and mobile app |
 | Main question | What did I put in, and what is my result? | What does this address hold now? |
 | Data location | Your computer | An online service with a public profile page per address |
+| Your file, encrypted | Yes, optional: database and automatic backups | Not applicable: the data is in an online service |
 | Aave | V3 on 11 networks: supply, debt, health factor, liquidation price | Supply, debt and health rate, including V4 positions |
 | Own capital apart from leverage | Yes, event by event | We did not find this feature |
 | Other DeFi protocols | No | Yes, across EVM chains |
@@ -653,7 +681,7 @@ DeBank is one of the quickest ways to see what an address holds: open its profil
 - **Result, not only balance.** A net value of US$ 50,000 says nothing about how much you put in. Urutau classifies each Aave event as own capital, leverage or expense and shows the result in BTC, ETH and USD. The guide on [real profit on Aave](https://urutau.xyz/guides/aave-real-profit/) walks through an example.
 - **Planning.** It shows the liquidation price, how much to repay to return to a target leverage and the projected health factor after a withdrawal. There is also an alert. To choose a safe level, read the [health factor guide](https://urutau.xyz/guides/aave-health-factor/).
 - **The whole portfolio.** Bitcoin in a cold wallet, coins on an exchange and assets without a quote sit next to your Aave accounts.
-- **Your addresses are not gathered in one online profile.** Urutau keeps the list on your computer. The Aave API and RPC nodes still receive each public address you look up, as in any tool that reads the blockchain.
+- **Your addresses are not gathered in one online profile.** Urutau keeps the list on your computer, in a database you can encrypt. The Aave API and RPC nodes still receive each public address you look up, as in any tool that reads the blockchain.
 
 ### Where DeBank is stronger
 
@@ -686,7 +714,7 @@ Written by the Urutau project from each product's public pages, checked on Decem
 ## Urutau vs Delta by eToro: crypto depth or every asset in one app?
 
 URL: https://urutau.xyz/guides/urutau-vs-delta/
-Language: English · Updated: 2026-12-27
+Language: English · Updated: 2026-12-29
 
 > Delta tracks stocks, funds and crypto on your phone, with 10 assets on the free plan. Urutau is free without an asset limit, local and focused on crypto and Aave V3.
 
@@ -702,7 +730,7 @@ Delta, owned by eToro, puts stocks, funds, currencies and crypto in one polished
 | Realized gains and cost basis report | Free | PRO+ |
 | Connections | Recorded by hand, or CoinMarketCap CSV | More than 200 brokers, exchanges and wallets |
 | Aave and health factor | V3 on 11 networks | Not mentioned on the pages we checked |
-| Data | Local, with no account and no telemetry | Covered by eToro's group privacy policy |
+| Data | Local, with no account and no telemetry. Optional encryption of the database and automatic backups | Covered by eToro's group privacy policy |
 | Systems | macOS, Windows, Linux | iOS, Android, Windows, Mac and web |
 | Source code | Open (AGPL-3.0-or-later) | We found no public source code |
 | Portuguese | Yes | Yes |
@@ -711,7 +739,7 @@ Delta, owned by eToro, puts stocks, funds, currencies and crypto in one polished
 
 - **Your eleventh coin is free.** There is no asset limit, and P&L, average cost, charts and export are not tied to a plan.
 - **It understands debt.** With collateral and a loan on Aave V3, adding up balances is not enough. Urutau separates own capital from leverage and shows health factor and liquidation price. See [how to measure real profit on Aave](https://urutau.xyz/guides/aave-real-profit/).
-- **Independent and private.** There is no account, no broker behind it and no server that receives your balances. Delta's App Store label says identifiers and usage data may be used to track you across other companies' apps.
+- **Independent and private.** There is no account, no broker behind it and no server that receives your balances, and you can encrypt the database on your computer. Delta's App Store label says identifiers and usage data may be used to track you across other companies' apps.
 - **Goals for crypto holders.** Bitcoin Mission, a cash target with rebalancing suggestions, and candles with 23 indicators and Fibonacci.
 - **Linux.** Urutau has a native version. Delta does not list one.
 
@@ -747,7 +775,7 @@ Written by the Urutau project from each product's public pages, checked on Decem
 ## Como medir o lucro real de uma posição alavancada na Aave
 
 URL: https://urutau.xyz/pt/guias/lucro-real-aave/
-Language: Portuguese (pt-BR) · Updated: 2026-12-08
+Language: Portuguese (pt-BR) · Updated: 2026-12-29
 
 > O patrimônio líquido no painel da Aave não é o seu lucro. Separe capital próprio, alavancagem e gastos, e compare a posição com simplesmente segurar os ativos.
 
@@ -820,14 +848,14 @@ Isso também mostra como ler uma retirada: as primeiras recuperam capital, e só
 
 ### Sem planilha
 
-O Urutau faz isso por você. Adicione o endereço público (ou nome ENS) da conta, somente leitura, e ele importa o histórico da Aave V3 de 11 redes. Você classifica cada evento uma vez, e ele mostra o resultado sobre o capital próprio em BTC, ETH e USD, quanto do capital já foi recuperado, quanto ainda está em risco, e o lucro realizado e não realizado. Ele nunca pede chave privada nem conexão de carteira, e tudo fica no seu computador.
+O Urutau faz isso por você. Adicione o endereço público (ou nome ENS) da conta, somente leitura, e ele importa o histórico da Aave V3 de 11 redes. Você classifica cada evento uma vez, e ele mostra o resultado sobre o capital próprio em BTC, ETH e USD, quanto do capital já foi recuperado, quanto ainda está em risco, e o lucro realizado e não realizado. Ele nunca pede chave privada nem conexão de carteira, e tudo fica no seu computador, num banco de dados que você pode criptografar.
 
 ---
 
 ## Health factor da Aave: como funciona e como evitar a liquidação
 
 URL: https://urutau.xyz/pt/guias/health-factor-aave/
-Language: Portuguese (pt-BR) · Updated: 2026-12-08
+Language: Portuguese (pt-BR) · Updated: 2026-12-29
 
 > O que o health factor mede, como calcular ele e o seu preço de liquidação, e como conferir um saque ou um novo empréstimo antes de fazer.
 
@@ -884,14 +912,14 @@ A maioria das liquidações não vem só de uma queda de preço, mas de um movim
 
 ### Como o Urutau ajuda
 
-O Urutau lê o health factor, o LTV e as posições das suas contas na Aave V3 pelo endereço público, em 11 redes, e mostra o menor health factor na barra de menus ou na bandeja do sistema. Ele avisa quando o health factor cai abaixo do nível que você escolher (1,5 por padrão), e o simulador de saque mostra o health factor projetado antes de você mexer em qualquer coisa. É somente leitura: nunca pede chave privada nem conexão de carteira.
+O Urutau lê o health factor, o LTV e as posições das suas contas na Aave V3 pelo endereço público, em 11 redes, e mostra o menor health factor na barra de menus ou na bandeja do sistema. Ele avisa quando o health factor cai abaixo do nível que você escolher (1,5 por padrão), e o simulador de saque mostra o health factor projetado antes de você mexer em qualquer coisa. É somente leitura: nunca pede chave privada nem conexão de carteira. O histórico fica no seu computador, num banco de dados que você pode criptografar.
 
 ---
 
 ## Como acompanhar seu portfólio cripto com privacidade
 
 URL: https://urutau.xyz/pt/guias/portfolio-cripto-privado/
-Language: Portuguese (pt-BR) · Updated: 2026-12-08
+Language: Portuguese (pt-BR) · Updated: 2026-12-29
 
 > O que um app de portfólio descobre sobre você, por que isso importa para a sua segurança, e como ter a visão completa dos seus ativos sem entregá-la a ninguém.
 
@@ -918,6 +946,7 @@ Há também um custo mais silencioso: um serviço que liga os seus endereços co
 - **O mínimo de dados saindo.** Buscar uma cotação só exige o nome da moeda, não as suas quantidades. Prefira ferramentas que digam exatamente o que enviam.
 - **Sem chave de API de corretora.** Mesmo chaves somente leitura revelam saldos e histórico. Registrar as operações à mão leva segundos e impede que uma corretora saiba da outra.
 - **Código aberto.** Promessa de privacidade vale o que o código faz. Com código aberto, qualquer pessoa pode conferir o que o app envia e para quem.
+- **Arquivo criptografado.** Um banco local está a salvo do vazamento dos outros, mas não de um notebook roubado ou de uma pasta copiada. Criptografe o disco (FileVault, BitLocker, LUKS) e, se o app oferecer, o banco de dados também. Guarde a chave de recuperação longe do computador.
 - **Backups seus.** Exporte num formato aberto e guarde o arquivo junto dos seus outros documentos sensíveis, criptografado se possível.
 
 ### Planilha, app web ou app local?
@@ -942,12 +971,14 @@ A planilha é privada, mas tende a quebrar conforme o portfólio cresce. O app w
 
 O Urutau é um app desktop gratuito e de código aberto construído sobre esses princípios. Tudo fica num banco de dados local, sem conta e sem servidor do projeto. Os serviços de cotação recebem só os IDs das moedas; a API da Aave e os nós RPC recebem só o endereço público consultado; não há telemetria. Ele bloqueia com Touch ID, Windows Hello ou a senha do Linux, tem um modo privacidade que esconde os valores, guarda chaves de API no cofre do sistema operacional e exporta tudo para um arquivo JSON documentado.
 
+O banco de dados e os backups automáticos podem ser criptografados, a partir da versão 1.24.0. Ligue em Preferências → Banco de dados: a chave é aleatória e fica no cofre do sistema, então não é preciso criar senha, mas você pode. Guarde a chave de recuperação que ele mostra: ela abre o banco em qualquer computador se o cofre ou a senha se perder. O JSON que você exporta não é criptografado, então deixe esse arquivo num lugar seguro.
+
 ---
 
 ## Como calcular o preço médio das suas criptomoedas e o lucro real
 
 URL: https://urutau.xyz/pt/guias/preco-medio-cripto/
-Language: Portuguese (pt-BR) · Updated: 2026-12-08
+Language: Portuguese (pt-BR) · Updated: 2026-12-29
 
 > A fórmula do preço médio ponderado, como taxas, vendas e transferências afetam o cálculo, e como separar lucro realizado e não realizado, com um exemplo.
 
@@ -1004,16 +1035,16 @@ No Brasil, o custo médio de aquisição é a referência usada na declaração 
 
 ### No automático
 
-O Urutau registra compras, vendas e transferências por carteira e recalcula o preço médio a cada edição, com as taxas incluídas e as transferências mantendo o custo. Ele mostra o P&L realizado e não realizado na sua moeda base, em dólar, BTC ou ETH. Se você deixar o preço em branco, ele usa uma estimativa de mercado e marca o custo como estimado. Tudo fica no seu computador, sem conta.
+O Urutau registra compras, vendas e transferências por carteira e recalcula o preço médio a cada edição, com as taxas incluídas e as transferências mantendo o custo. Ele mostra o P&L realizado e não realizado na sua moeda base, em dólar, BTC ou ETH. Se você deixar o preço em branco, ele usa uma estimativa de mercado e marca o custo como estimado. Tudo fica no seu computador, sem conta, num banco de dados que você pode criptografar.
 
 ---
 
 ## Urutau ou rotki: qual app local de portfólio cripto escolher?
 
 URL: https://urutau.xyz/pt/guias/urutau-vs-rotki/
-Language: Portuguese (pt-BR) · Updated: 2026-12-27
+Language: Portuguese (pt-BR) · Updated: 2026-12-29
 
-> Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, automação e telemetria, e quando cada um é a melhor escolha.
+> Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, criptografia e telemetria, e quando cada um é a melhor escolha.
 
 O Urutau e o rotki partem da mesma ideia: o seu histórico financeiro fica no seu computador, não no servidor de uma empresa. Os dois são apps desktop sob a licença AGPL e nenhum exige conta para funcionar. **Escolha o Urutau para entender uma posição na Aave V3 e ter um registro simples, sem plano pago dentro do app. Escolha o rotki para importação automática e contabilidade detalhada em muitas redes, corretoras e protocolos.**
 
@@ -1021,7 +1052,9 @@ O Urutau e o rotki partem da mesma ideia: o seu histórico financeiro fica no se
 
 |  | Urutau | rotki |
 | --- | --- | --- |
-| Onde ficam os dados | Banco de dados local | Banco de dados local, criptografado com a sua senha |
+| Onde ficam os dados | Banco de dados local | Banco de dados local |
+| Criptografia do banco | Sim (SQLCipher), opcional. Chave no cofre do sistema, ou senha, se você preferir | Sim (SQLCipher), com a senha que você cria para o perfil |
+| Se você perder a senha | Uma chave de recuperação abre o banco e os backups automáticos em qualquer computador | Não encontramos chave de recuperação na documentação |
 | Conta | Não precisa | Não precisa; só para comprar assinatura |
 | Telemetria | Nenhuma | Estatísticas anônimas de uso, ligadas por padrão, dá para desligar |
 | Preço | Grátis, com todas as funções do app. Sincronização opcional entre computadores: US$ 22 por ano | Grátis com limites (os 1.000 eventos mais recentes, por exemplo). Planos pagos de € 9, € 25 e € 45 por mês |
@@ -1040,6 +1073,7 @@ O Urutau e o rotki partem da mesma ideia: o seu histórico financeiro fica no se
 - **Ele vigia o risco.** O dashboard mostra health factor, alavancagem efetiva e preço de liquidação de cada conta. Há um alerta e um simulador que projeta o health factor antes de você retirar. A página do rotki sobre a Aave descreve a leitura do histórico e não menciona esses recursos.
 - **Sem limite de eventos e sem função bloqueada.** O app inteiro é grátis. O único item pago é o Urutau Sync, um serviço opcional com criptografia de ponta a ponta.
 - **Zero telemetria.** Não há nada para desligar.
+- **Criptografia com caminho de volta.** Dá para criptografar o banco sem criar senha, e uma chave de recuperação o abre se o cofre ou a senha se perder.
 - **Feito para decidir, não só para relatar.** Caixa-alvo com sugestão de rebalanceamento, Missão Bitcoin e gráfico de velas com Fibonacci.
 - **Pensado também para o Brasil.** Interface em português e [relatório para o Imposto de Renda e a DeCripto](https://urutau.xyz/pt/imposto-de-renda-cripto/).
 
@@ -1048,8 +1082,16 @@ O Urutau e o rotki partem da mesma ideia: o seu histórico financeiro fica no se
 - **Automação.** Ele lê corretoras por chave de API e decodifica a atividade on-chain em muitas redes. No Urutau, tudo o que está fora da Aave V3 é registrado por você ou importado do CoinMarketCap.
 - **Cobertura.** Se você usa Uniswap, Curve, staking ou Solana, o rotki enxerga muito mais do que o Urutau.
 - **Contabilidade.** São quatro métodos de custo e um relatório detalhado, evento por evento.
-- **Criptografia do arquivo.** O rotki criptografa o banco de dados com a sua senha. O Urutau bloqueia o app com Touch ID, Windows Hello ou a senha do Linux, mas o arquivo em si depende da criptografia de disco do sistema, como FileVault ou BitLocker.
 - **Instalador assinado no Windows.** Os instaladores do Urutau ainda não são assinados, e o sistema mostra um aviso na primeira abertura.
+
+### O banco de dados é criptografado?
+
+**Nos dois, sim, com a mesma tecnologia: SQLCipher.** O que muda é como você liga e quem guarda a chave.
+
+- **O rotki** pede uma senha ao criar o perfil, e essa senha criptografa os dados desde o início. A documentação avisa para não esquecê-la.
+- **O Urutau**, a partir da versão 1.24.0, criptografa o banco e os backups automáticos quando você liga a opção em Preferências. A chave é aleatória e fica no cofre do sistema (Keychain, Credential Manager ou Secret Service), então não é preciso criar senha. Se você quiser uma, a chave sai do cofre e o app pede a senha ao abrir.
+
+A criptografia protege o arquivo se ele for copiado, sincronizado numa pasta na nuvem ou estiver num disco roubado. No Urutau sem senha, ela não protege de quem já está usando a sua sessão no sistema; para isso, crie a senha. Os arquivos que você exporta em JSON não são criptografados.
 
 ### Qual escolher?
 
@@ -1069,14 +1111,14 @@ Dá também para usar os dois: o rotki para o histórico completo e o Urutau par
 
 ### Fontes
 
-Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, consultadas em 27 de dezembro de 2026. Planos e preços mudam, então confirme na fonte: [planos do rotki](https://rotki.com/products), [rotki e Aave](https://rotki.com/integrations/aave), [relatório de P&L](https://docs.rotki.com/usage-guides/history/pnl), [FAQ do rotki](https://docs.rotki.com/faq). Achou algo desatualizado? [Avise](https://urutau.xyz/pt/comunidade/) que a gente corrige.
+Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, consultadas em 27 de dezembro de 2026 (criptografia em 29 de dezembro). Planos e preços mudam, então confirme na fonte: [planos do rotki](https://rotki.com/products), [rotki e Aave](https://rotki.com/integrations/aave), [relatório de P&L](https://docs.rotki.com/usage-guides/history/pnl), [FAQ do rotki](https://docs.rotki.com/faq), [perfil e senha no rotki](https://docs.rotki.com/usage-guides/), [rotki e SQLCipher](https://rotki.com/). Achou algo desatualizado? [Avise](https://urutau.xyz/pt/comunidade/) que a gente corrige.
 
 ---
 
 ## Urutau ou CoinStats: app privado no computador ou tudo na nuvem?
 
 URL: https://urutau.xyz/pt/guias/urutau-vs-coinstats/
-Language: Portuguese (pt-BR) · Updated: 2026-12-27
+Language: Portuguese (pt-BR) · Updated: 2026-12-29
 
 > O CoinStats conecta centenas de carteiras e corretoras na nuvem. O Urutau guarda tudo no seu computador e vai fundo na Aave V3. Compare privacidade, preço, P&L e cobertura.
 
@@ -1088,6 +1130,7 @@ O CoinStats e o Urutau fazem escolhas opostas. O CoinStats oferece conveniência
 | --- | --- | --- |
 | Tipo | App desktop: macOS, Windows, Linux | Web, iOS e Android |
 | Onde ficam os dados | No seu computador | No serviço da empresa |
+| Arquivo criptografado | Sim, opcional: banco e backups automáticos | Não se aplica: os dados ficam num serviço online |
 | Dados de cadastro | Nenhum: não existe conta | E-mail e senha, ou login com Google, Facebook ou Apple |
 | Análise de uso | Sem telemetria | Google Analytics, Amplitude, AppsFlyer e outros, segundo a política de privacidade |
 | Código-fonte | Aberto (AGPL-3.0-or-later) | Não encontramos código público do app |
@@ -1101,6 +1144,7 @@ O CoinStats e o Urutau fazem escolhas opostas. O CoinStats oferece conveniência
 ### Onde o Urutau é mais forte
 
 - **Ninguém mais guarda o seu retrato financeiro.** O CoinStats diz que não vende informações pessoais, mas a política dele lista os endereços de carteira, o histórico de transações, o e-mail e os dados do aparelho que coleta. O Urutau não tem servidor para receber nada disso. Os serviços de cotação recebem IDs de moedas, e a API da Aave e os nós RPC recebem o endereço público consultado.
+- **O arquivo no seu computador pode ser criptografado.** Ligue em Preferências: não precisa de senha, e uma chave de recuperação abre o banco em qualquer computador.
 - **Leitura mais profunda da Aave V3.** O CoinStats mostra um health rate em DeFi. O Urutau também separa capital próprio, alavancagem e gastos, calcula o resultado sobre o seu dinheiro e simula uma retirada antes de você fazer. Veja [como medir o lucro real na Aave](https://urutau.xyz/pt/guias/lucro-real-aave/).
 - **Sem assinatura para liberar análise.** P&L realizado e não realizado, 23 indicadores no gráfico, desenhos e exportação em JSON são grátis. No CoinStats, a análise avançada de P&L e a exportação das transações em CSV são do Premium.
 - **Custo médio e relatório para o Brasil.** O custo médio é a referência usada na declaração brasileira, e o Urutau monta os [números do Imposto de Renda e da DeCripto](https://urutau.xyz/pt/imposto-de-renda-cripto/) para conferir com o contador.
@@ -1136,7 +1180,7 @@ Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, con
 ## Urutau ou DeBank: como acompanhar a Aave além do saldo
 
 URL: https://urutau.xyz/pt/guias/urutau-vs-debank/
-Language: Portuguese (pt-BR) · Updated: 2026-12-27
+Language: Portuguese (pt-BR) · Updated: 2026-12-29
 
 > O DeBank mostra o que um endereço tem nas redes EVM. O Urutau mostra se a sua posição na Aave V3 deu lucro, com custo, alavancagem e Bitcoin na conta. Veja quando usar cada um.
 
@@ -1149,6 +1193,7 @@ O DeBank é um dos jeitos mais rápidos de ver o que um endereço tem: abra o pe
 | Tipo | App desktop: macOS, Windows, Linux | Site e app de celular |
 | Pergunta principal | Quanto eu coloquei e qual é o meu resultado? | O que este endereço tem agora? |
 | Onde ficam os dados | No seu computador | Num serviço online, com uma página pública de perfil por endereço |
+| Arquivo criptografado | Sim, opcional: banco e backups automáticos | Não se aplica: os dados ficam num serviço online |
 | Aave | V3 em 11 redes: depósitos, dívida, health factor, preço de liquidação | Depósitos, dívida e health rate, inclusive em posições V4 |
 | Capital próprio separado da alavancagem | Sim, evento por evento | Não encontramos esse recurso |
 | Outros protocolos DeFi | Não | Sim, nas redes EVM |
@@ -1162,7 +1207,7 @@ O DeBank é um dos jeitos mais rápidos de ver o que um endereço tem: abra o pe
 - **Resultado, não só saldo.** Um valor líquido de US$ 50.000 não diz quanto você colocou. O Urutau classifica cada evento da Aave como capital próprio, alavancagem ou gasto e mostra o resultado em BTC, ETH e USD. O guia de [lucro real na Aave](https://urutau.xyz/pt/guias/lucro-real-aave/) traz um exemplo.
 - **Planejamento.** Ele mostra o preço de liquidação, quanto pagar para voltar à alavancagem desejada e o health factor projetado depois de uma retirada. Também há um alerta. Para escolher um nível seguro, leia o [guia de health factor](https://urutau.xyz/pt/guias/health-factor-aave/).
 - **O portfólio inteiro.** O Bitcoin na carteira fria, as moedas na corretora e os ativos sem cotação ficam ao lado das suas contas na Aave.
-- **Seus endereços não ficam reunidos num perfil online.** O Urutau guarda a lista no seu computador. A API da Aave e os nós RPC ainda recebem cada endereço público consultado, como em qualquer ferramenta que lê a blockchain.
+- **Seus endereços não ficam reunidos num perfil online.** O Urutau guarda a lista no seu computador, num banco de dados que você pode criptografar. A API da Aave e os nós RPC ainda recebem cada endereço público consultado, como em qualquer ferramenta que lê a blockchain.
 - **Português.** A interface é toda traduzida. Na App Store, o DeBank aparece só em inglês.
 
 ### Onde o DeBank é mais forte
@@ -1196,7 +1241,7 @@ Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, con
 ## Urutau ou Delta by eToro: foco em cripto ou tudo num app só?
 
 URL: https://urutau.xyz/pt/guias/urutau-vs-delta/
-Language: Portuguese (pt-BR) · Updated: 2026-12-27
+Language: Portuguese (pt-BR) · Updated: 2026-12-29
 
 > O Delta acompanha ações, fundos e cripto no celular, com 10 ativos no plano grátis. O Urutau é grátis sem limite de ativos, roda local e tem foco em cripto e Aave V3.
 
@@ -1212,7 +1257,7 @@ O Delta, da eToro, reúne ações, fundos, moedas e cripto num app bem-acabado. 
 | Relatório de ganho realizado e custo | Grátis | PRO+ |
 | Conexões | Registro manual ou CSV do CoinMarketCap | Mais de 200 corretoras, exchanges e carteiras |
 | Aave e health factor | V3 em 11 redes | Não aparece nas páginas consultadas |
-| Dados | Locais, sem conta e sem telemetria | Seguem a política de privacidade do grupo eToro |
+| Dados | Locais, sem conta e sem telemetria. Criptografia opcional do banco e dos backups automáticos | Seguem a política de privacidade do grupo eToro |
 | Sistemas | macOS, Windows, Linux | iOS, Android, Windows, Mac e web |
 | Código-fonte | Aberto (AGPL-3.0-or-later) | Não encontramos código público |
 | Português | Sim | Sim |
@@ -1221,7 +1266,7 @@ O Delta, da eToro, reúne ações, fundos, moedas e cripto num app bem-acabado. 
 
 - **A décima primeira moeda é grátis.** Não há limite de ativos, e P&L, preço médio, gráficos e exportação não dependem de plano.
 - **Ele entende dívida.** Com garantia e empréstimo na Aave V3, somar saldos não basta. O Urutau separa capital próprio de alavancagem e mostra health factor e preço de liquidação. Veja [como medir o lucro real na Aave](https://urutau.xyz/pt/guias/lucro-real-aave/).
-- **Independente e privado.** Não há conta, corretora por trás nem servidor que receba os seus saldos. A ficha do Delta na App Store diz que identificadores e dados de uso podem servir para rastrear você em apps de outras empresas.
+- **Independente e privado.** Não há conta, corretora por trás nem servidor que receba os seus saldos, e você pode criptografar o banco no seu computador. A ficha do Delta na App Store diz que identificadores e dados de uso podem servir para rastrear você em apps de outras empresas.
 - **Metas para quem tem cripto.** Missão Bitcoin, caixa-alvo com sugestão de rebalanceamento e velas com 23 indicadores e Fibonacci.
 - **Imposto no Brasil.** O Urutau monta o [relatório para o Imposto de Renda e a DeCripto](https://urutau.xyz/pt/imposto-de-renda-cripto/), para conferir com o contador.
 - **Linux.** O Urutau tem versão nativa. O Delta não lista uma.
@@ -1258,7 +1303,7 @@ Escrito pelo projeto Urutau com base nas páginas públicas de cada produto, con
 ## Como declarar a DeCripto e o Imposto de Renda de cripto
 
 URL: https://urutau.xyz/pt/imposto-de-renda-cripto/
-Language: Portuguese (pt-BR) · Updated: 2026-12-21
+Language: Portuguese (pt-BR) · Updated: 2026-12-29
 
 > Software gratuito para a DeCripto e o IR de cripto: soma carteira própria, exchange no exterior e Aave, avisa os meses acima de R$ 35 mil e monta Bens e Direitos.
 
@@ -1384,6 +1429,6 @@ Depende de onde estão suas moedas. Se você usa carteira própria, exchange no 
 
 ### Seus dados ficam no seu computador
 
-O relatório roda inteiro no Urutau, sem conta e sem servidor. A única consulta nova à internet é a cotação PTAX no Banco Central, que recebe só a moeda e a data da cotação, nunca seus valores ou quantidades.
+O relatório roda inteiro no Urutau, sem conta e sem servidor. A única consulta nova à internet é a cotação PTAX no Banco Central, que recebe só a moeda e a data da cotação, nunca seus valores ou quantidades. O banco de dados pode ser criptografado em Preferências.
 
 **Estimativa para conferência.** O Urutau não entrega a DeCripto por você, não calcula o imposto devido nem emite DARF. As regras são as levantadas na data acima, a partir do texto da IN RFB 2.291/2025; confira com um profissional antes de declarar.
