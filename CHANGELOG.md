@@ -6,6 +6,8 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+## [1.24.0] — 2026-12-29
+
 ### Added
 - **Encrypted database** (optional, in Preferences → Database): encrypts the file that holds all
   your data, and the automatic backups with it. No password to create: the key is random and stays
