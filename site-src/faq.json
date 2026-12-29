@@ -21,6 +21,16 @@
   },
   {
     "q": {
+      "en": "Is the database encrypted?",
+      "pt": "O banco de dados é criptografado?"
+    },
+    "a": {
+      "en": "It can be, from version 1.24.0. In Preferences → Database you turn on encryption (SQLCipher, 256-bit key) for the database and the automatic backups. You don't need to create a password: the key is random and stays in the system vault (Keychain, Credential Manager or Secret Service). You can also set a password, and then the app asks for it when it opens. A recovery key opens the database on any computer; without it, nobody can recover the data if the vault or the password is lost. The JSON files you export are not encrypted.",
+      "pt": "Pode ser, a partir da versão 1.24.0. Em Preferências → Banco de dados você liga a criptografia (SQLCipher, chave de 256 bits) do banco e dos backups automáticos. Não é preciso criar senha: a chave é aleatória e fica no cofre do sistema (Keychain, Credential Manager ou Secret Service). Você também pode definir uma senha, e aí o app a pede ao abrir. Uma chave de recuperação abre o banco em qualquer computador; sem ela, ninguém recupera os dados se o cofre ou a senha se perder. Os arquivos JSON que você exporta não são criptografados."
+    }
+  },
+  {
+    "q": {
       "en": "Can I bring my portfolio from CoinMarketCap?",
       "pt": "Dá para trazer meu portfólio da CoinMarketCap?"
     },

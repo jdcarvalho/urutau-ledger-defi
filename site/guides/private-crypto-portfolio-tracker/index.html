@@ -34,7 +34,7 @@
       "description": "What a portfolio tracker learns about you, why it matters for your safety, and how to keep a complete picture of your holdings without handing it to anyone.",
       "inLanguage": "en",
       "datePublished": "2026-12-08",
-      "dateModified": "2026-12-08",
+      "dateModified": "2026-12-29",
       "mainEntityOfPage": "https://urutau.xyz/guides/private-crypto-portfolio-tracker/",
       "image": "https://urutau.xyz/og.png",
       "author": {
@@ -109,7 +109,7 @@
         <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Urutau</a> › <a href="/guides/">Guides</a></nav>
         <h1>How to track your crypto portfolio privately</h1>
         <p class="article-lead">What a portfolio tracker learns about you, why it matters for your safety, and how to keep a complete picture of your holdings without handing it to anyone.</p>
-        <p class="article-meta">Updated <time datetime="2026-12-08">Dec 8, 2026</time> · 3 min read</p>
+        <p class="article-meta">Updated <time datetime="2026-12-29">Dec 29, 2026</time> · 4 min read</p>
         <div class="prose">
 <p>A portfolio tracker knows more about your money than your bank: every coin, every wallet, every amount, often linked to an email and a phone. That is convenient until the service is breached, sold or subpoenaed. This guide explains what is at stake and how to track everything without giving it away.</p>
 
@@ -133,6 +133,7 @@
   <li><strong>Minimal outgoing data.</strong> Fetching a price only needs the coin's name, not your quantities. Look for tools that say exactly what they send.</li>
   <li><strong>No exchange API keys.</strong> Even read-only keys reveal balances and history. Recording trades by hand takes seconds and keeps exchanges from learning about each other.</li>
   <li><strong>Open source.</strong> Privacy claims are only as good as the code. With open source, anyone can check what the app sends and to whom.</li>
+  <li><strong>An encrypted file.</strong> A local database is safe from someone else's breach, but not from a stolen laptop or a copied folder. Encrypt the disk (FileVault, BitLocker, LUKS) and, if the app offers it, the database too. Keep the recovery key away from the computer.</li>
   <li><strong>Your own backups.</strong> Export to an open format and keep the file where you keep other sensitive documents, encrypted if possible.</li>
 </ul>
 
@@ -160,6 +161,7 @@
 
 <h2>How Urutau does it</h2>
 <p>Urutau is a free, open-source desktop app built on these principles. Everything lives in a local database, with no account and no server of the project. Quote services receive only coin IDs; the Aave API and RPC nodes receive only the public address you look up; there is no telemetry. It locks with Touch ID, Windows Hello or the Linux password, has a privacy mode that hides amounts, keeps API keys in the operating system's vault, and exports everything to a documented JSON file.</p>
+<p>The database and the automatic backups can be encrypted, from version 1.24.0. Turn it on in Preferences → Database: the key is random and stays in the system vault, so you don't need to create a password, though you can. Save the recovery key it shows you: it opens the database on any computer if the vault or the password is lost. The JSON you export is not encrypted, so keep that file somewhere safe.</p>
         </div>
         <aside class="cta-box">
           <img src="/icon.png?v=d1f5fff901" alt="" width="56" height="56" />
@@ -175,7 +177,7 @@
             <li><a href="/guides/aave-real-profit/">How to measure real profit on a leveraged Aave position</a><span>Net worth on the Aave dashboard is not your profit. Separate own capital, leverage and expenses, and compare the position with simply holding.</span></li>
             <li><a href="/guides/aave-health-factor/">Aave health factor explained: how to avoid liquidation</a><span>What the health factor measures, how to calculate it and your liquidation price, and how to check a withdrawal or a new borrow before you make it.</span></li>
             <li><a href="/guides/crypto-average-cost/">How to calculate the average cost of your crypto, and real profit and loss</a><span>The weighted average cost formula, how fees, sells and transfers affect it, and how to split realized and unrealized profit, with a worked example.</span></li>
-            <li><a href="/guides/urutau-vs-rotki/">Urutau vs rotki: which local crypto tracker fits you?</a><span>Both are open source and keep your data on your computer. How they differ on Aave V3, cost, accounting, automation and telemetry, and when each one is the better choice.</span></li>
+            <li><a href="/guides/urutau-vs-rotki/">Urutau vs rotki: which local crypto tracker fits you?</a><span>Both are open source and keep your data on your computer. How they differ on Aave V3, cost, accounting, encryption and telemetry, and when each one is the better choice.</span></li>
             <li><a href="/guides/urutau-vs-coinstats/">Urutau vs CoinStats: private desktop app or all-in-one tracker?</a><span>CoinStats connects hundreds of wallets and exchanges in the cloud. Urutau keeps everything on your computer and goes deep on Aave V3. Compare privacy, price, P&L and coverage.</span></li>
             <li><a href="/guides/urutau-vs-debank/">Urutau vs DeBank: tracking an Aave position beyond the balance</a><span>DeBank shows what an address holds across EVM chains. Urutau shows whether your Aave V3 position made money, with cost, leverage and Bitcoin included. See when to use each.</span></li>
             <li><a href="/guides/urutau-vs-delta/">Urutau vs Delta by eToro: crypto depth or every asset in one app?</a><span>Delta tracks stocks, funds and crypto on your phone, with 10 assets on the free plan. Urutau is free without an asset limit, local and focused on crypto and Aave V3.</span></li>

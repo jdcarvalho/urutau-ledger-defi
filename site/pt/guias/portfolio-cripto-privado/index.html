@@ -34,7 +34,7 @@
       "description": "O que um app de portfólio descobre sobre você, por que isso importa para a sua segurança, e como ter a visão completa dos seus ativos sem entregá-la a ninguém.",
       "inLanguage": "pt-BR",
       "datePublished": "2026-12-08",
-      "dateModified": "2026-12-08",
+      "dateModified": "2026-12-29",
       "mainEntityOfPage": "https://urutau.xyz/pt/guias/portfolio-cripto-privado/",
       "image": "https://urutau.xyz/og.png",
       "author": {
@@ -109,7 +109,7 @@
         <nav class="crumbs" aria-label="Breadcrumb"><a href="/pt/">Urutau</a> › <a href="/pt/guias/">Guias</a></nav>
         <h1>Como acompanhar seu portfólio cripto com privacidade</h1>
         <p class="article-lead">O que um app de portfólio descobre sobre você, por que isso importa para a sua segurança, e como ter a visão completa dos seus ativos sem entregá-la a ninguém.</p>
-        <p class="article-meta">Atualizado em <time datetime="2026-12-08">8 de dez. de 2026</time> · 3 min de leitura</p>
+        <p class="article-meta">Atualizado em <time datetime="2026-12-29">29 de dez. de 2026</time> · 4 min de leitura</p>
         <div class="prose">
 <p>Um app de portfólio sabe mais sobre o seu dinheiro do que o seu banco: cada moeda, cada carteira, cada quantia, muitas vezes ligadas a um e-mail e a um telefone. Isso é prático até o serviço ser invadido, vendido ou intimado. Este guia explica o que está em jogo e como acompanhar tudo sem entregar nada.</p>
 
@@ -133,6 +133,7 @@
   <li><strong>O mínimo de dados saindo.</strong> Buscar uma cotação só exige o nome da moeda, não as suas quantidades. Prefira ferramentas que digam exatamente o que enviam.</li>
   <li><strong>Sem chave de API de corretora.</strong> Mesmo chaves somente leitura revelam saldos e histórico. Registrar as operações à mão leva segundos e impede que uma corretora saiba da outra.</li>
   <li><strong>Código aberto.</strong> Promessa de privacidade vale o que o código faz. Com código aberto, qualquer pessoa pode conferir o que o app envia e para quem.</li>
+  <li><strong>Arquivo criptografado.</strong> Um banco local está a salvo do vazamento dos outros, mas não de um notebook roubado ou de uma pasta copiada. Criptografe o disco (FileVault, BitLocker, LUKS) e, se o app oferecer, o banco de dados também. Guarde a chave de recuperação longe do computador.</li>
   <li><strong>Backups seus.</strong> Exporte num formato aberto e guarde o arquivo junto dos seus outros documentos sensíveis, criptografado se possível.</li>
 </ul>
 
@@ -160,6 +161,7 @@
 
 <h2>Como o Urutau faz</h2>
 <p>O Urutau é um app desktop gratuito e de código aberto construído sobre esses princípios. Tudo fica num banco de dados local, sem conta e sem servidor do projeto. Os serviços de cotação recebem só os IDs das moedas; a API da Aave e os nós RPC recebem só o endereço público consultado; não há telemetria. Ele bloqueia com Touch ID, Windows Hello ou a senha do Linux, tem um modo privacidade que esconde os valores, guarda chaves de API no cofre do sistema operacional e exporta tudo para um arquivo JSON documentado.</p>
+<p>O banco de dados e os backups automáticos podem ser criptografados, a partir da versão 1.24.0. Ligue em Preferências → Banco de dados: a chave é aleatória e fica no cofre do sistema, então não é preciso criar senha, mas você pode. Guarde a chave de recuperação que ele mostra: ela abre o banco em qualquer computador se o cofre ou a senha se perder. O JSON que você exporta não é criptografado, então deixe esse arquivo num lugar seguro.</p>
         </div>
         <aside class="cta-box">
           <img src="/icon.png?v=d1f5fff901" alt="" width="56" height="56" />
@@ -175,7 +177,7 @@
             <li><a href="/pt/guias/lucro-real-aave/">Como medir o lucro real de uma posição alavancada na Aave</a><span>O patrimônio líquido no painel da Aave não é o seu lucro. Separe capital próprio, alavancagem e gastos, e compare a posição com simplesmente segurar os ativos.</span></li>
             <li><a href="/pt/guias/health-factor-aave/">Health factor da Aave: como funciona e como evitar a liquidação</a><span>O que o health factor mede, como calcular ele e o seu preço de liquidação, e como conferir um saque ou um novo empréstimo antes de fazer.</span></li>
             <li><a href="/pt/guias/preco-medio-cripto/">Como calcular o preço médio das suas criptomoedas e o lucro real</a><span>A fórmula do preço médio ponderado, como taxas, vendas e transferências afetam o cálculo, e como separar lucro realizado e não realizado, com um exemplo.</span></li>
-            <li><a href="/pt/guias/urutau-vs-rotki/">Urutau ou rotki: qual app local de portfólio cripto escolher?</a><span>Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, automação e telemetria, e quando cada um é a melhor escolha.</span></li>
+            <li><a href="/pt/guias/urutau-vs-rotki/">Urutau ou rotki: qual app local de portfólio cripto escolher?</a><span>Os dois têm código aberto e guardam os dados no seu computador. Veja o que muda em Aave V3, preço, contabilidade, criptografia e telemetria, e quando cada um é a melhor escolha.</span></li>
             <li><a href="/pt/guias/urutau-vs-coinstats/">Urutau ou CoinStats: app privado no computador ou tudo na nuvem?</a><span>O CoinStats conecta centenas de carteiras e corretoras na nuvem. O Urutau guarda tudo no seu computador e vai fundo na Aave V3. Compare privacidade, preço, P&L e cobertura.</span></li>
             <li><a href="/pt/guias/urutau-vs-debank/">Urutau ou DeBank: como acompanhar a Aave além do saldo</a><span>O DeBank mostra o que um endereço tem nas redes EVM. O Urutau mostra se a sua posição na Aave V3 deu lucro, com custo, alavancagem e Bitcoin na conta. Veja quando usar cada um.</span></li>
             <li><a href="/pt/guias/urutau-vs-delta/">Urutau ou Delta by eToro: foco em cripto ou tudo num app só?</a><span>O Delta acompanha ações, fundos e cripto no celular, com 10 ativos no plano grátis. O Urutau é grátis sem limite de ativos, roda local e tem foco em cripto e Aave V3.</span></li>

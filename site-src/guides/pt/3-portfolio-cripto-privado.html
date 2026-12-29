@@ -1,4 +1,4 @@
-<!-- {"id": "private-portfolio", "slug": "portfolio-cripto-privado", "title": "Como acompanhar seu portfólio cripto com privacidade", "description": "O que um app de portfólio descobre sobre você, por que isso importa para a sua segurança, e como ter a visão completa dos seus ativos sem entregá-la a ninguém.", "date": "2026-12-08"} -->
+<!-- {"id": "private-portfolio", "slug": "portfolio-cripto-privado", "title": "Como acompanhar seu portfólio cripto com privacidade", "description": "O que um app de portfólio descobre sobre você, por que isso importa para a sua segurança, e como ter a visão completa dos seus ativos sem entregá-la a ninguém.", "date": "2026-12-08", "updated": "2026-12-29"} -->
 <p>Um app de portfólio sabe mais sobre o seu dinheiro do que o seu banco: cada moeda, cada carteira, cada quantia, muitas vezes ligadas a um e-mail e a um telefone. Isso é prático até o serviço ser invadido, vendido ou intimado. Este guia explica o que está em jogo e como acompanhar tudo sem entregar nada.</p>
 
 <h2>O que um app de portfólio descobre sobre você</h2>
@@ -21,6 +21,7 @@
   <li><strong>O mínimo de dados saindo.</strong> Buscar uma cotação só exige o nome da moeda, não as suas quantidades. Prefira ferramentas que digam exatamente o que enviam.</li>
   <li><strong>Sem chave de API de corretora.</strong> Mesmo chaves somente leitura revelam saldos e histórico. Registrar as operações à mão leva segundos e impede que uma corretora saiba da outra.</li>
   <li><strong>Código aberto.</strong> Promessa de privacidade vale o que o código faz. Com código aberto, qualquer pessoa pode conferir o que o app envia e para quem.</li>
+  <li><strong>Arquivo criptografado.</strong> Um banco local está a salvo do vazamento dos outros, mas não de um notebook roubado ou de uma pasta copiada. Criptografe o disco (FileVault, BitLocker, LUKS) e, se o app oferecer, o banco de dados também. Guarde a chave de recuperação longe do computador.</li>
   <li><strong>Backups seus.</strong> Exporte num formato aberto e guarde o arquivo junto dos seus outros documentos sensíveis, criptografado se possível.</li>
 </ul>
 
@@ -48,3 +49,4 @@
 
 <h2>Como o Urutau faz</h2>
 <p>O Urutau é um app desktop gratuito e de código aberto construído sobre esses princípios. Tudo fica num banco de dados local, sem conta e sem servidor do projeto. Os serviços de cotação recebem só os IDs das moedas; a API da Aave e os nós RPC recebem só o endereço público consultado; não há telemetria. Ele bloqueia com Touch ID, Windows Hello ou a senha do Linux, tem um modo privacidade que esconde os valores, guarda chaves de API no cofre do sistema operacional e exporta tudo para um arquivo JSON documentado.</p>
+<p>O banco de dados e os backups automáticos podem ser criptografados, a partir da versão 1.24.0. Ligue em Preferências → Banco de dados: a chave é aleatória e fica no cofre do sistema, então não é preciso criar senha, mas você pode. Guarde a chave de recuperação que ele mostra: ela abre o banco em qualquer computador se o cofre ou a senha se perder. O JSON que você exporta não é criptografado, então deixe esse arquivo num lugar seguro.</p>

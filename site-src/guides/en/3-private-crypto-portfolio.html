@@ -1,4 +1,4 @@
-<!-- {"id": "private-portfolio", "slug": "private-crypto-portfolio-tracker", "title": "How to track your crypto portfolio privately", "description": "What a portfolio tracker learns about you, why it matters for your safety, and how to keep a complete picture of your holdings without handing it to anyone.", "date": "2026-12-08"} -->
+<!-- {"id": "private-portfolio", "slug": "private-crypto-portfolio-tracker", "title": "How to track your crypto portfolio privately", "description": "What a portfolio tracker learns about you, why it matters for your safety, and how to keep a complete picture of your holdings without handing it to anyone.", "date": "2026-12-08", "updated": "2026-12-29"} -->
 <p>A portfolio tracker knows more about your money than your bank: every coin, every wallet, every amount, often linked to an email and a phone. That is convenient until the service is breached, sold or subpoenaed. This guide explains what is at stake and how to track everything without giving it away.</p>
 
 <h2>What a tracker learns about you</h2>
@@ -21,6 +21,7 @@
   <li><strong>Minimal outgoing data.</strong> Fetching a price only needs the coin's name, not your quantities. Look for tools that say exactly what they send.</li>
   <li><strong>No exchange API keys.</strong> Even read-only keys reveal balances and history. Recording trades by hand takes seconds and keeps exchanges from learning about each other.</li>
   <li><strong>Open source.</strong> Privacy claims are only as good as the code. With open source, anyone can check what the app sends and to whom.</li>
+  <li><strong>An encrypted file.</strong> A local database is safe from someone else's breach, but not from a stolen laptop or a copied folder. Encrypt the disk (FileVault, BitLocker, LUKS) and, if the app offers it, the database too. Keep the recovery key away from the computer.</li>
   <li><strong>Your own backups.</strong> Export to an open format and keep the file where you keep other sensitive documents, encrypted if possible.</li>
 </ul>
 
@@ -48,3 +49,4 @@
 
 <h2>How Urutau does it</h2>
 <p>Urutau is a free, open-source desktop app built on these principles. Everything lives in a local database, with no account and no server of the project. Quote services receive only coin IDs; the Aave API and RPC nodes receive only the public address you look up; there is no telemetry. It locks with Touch ID, Windows Hello or the Linux password, has a privacy mode that hides amounts, keeps API keys in the operating system's vault, and exports everything to a documented JSON file.</p>
+<p>The database and the automatic backups can be encrypted, from version 1.24.0. Turn it on in Preferences → Database: the key is random and stays in the system vault, so you don't need to create a password, though you can. Save the recovery key it shows you: it opens the database on any computer if the vault or the password is lost. The JSON you export is not encrypted, so keep that file somewhere safe.</p>

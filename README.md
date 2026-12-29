@@ -102,6 +102,9 @@ new average cost. Record, snooze or dismiss it with one click.
 - Lock with the system authentication (Touch ID on the Mac, Windows Hello on Windows, the user
   password on Linux) and instant lock with ⌘L (Ctrl+L).
 - Privacy mode to hide amounts on screen.
+- Optional encryption of the database and the automatic backups (SQLCipher). No password needed: the
+  key stays in the system's vault. You can set a password, and a recovery key opens the database on
+  any computer.
 - API keys stored in the operating system's vault (Keychain, Credential Manager or Secret Service).
 
 **Day to day**
