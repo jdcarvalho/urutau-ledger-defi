@@ -2209,7 +2209,8 @@ p.draw-editor {
 }
 
 /* New-version banner and Preferences › About › Updates */
-.update-banner {
+.update-banner,
+.encryption-notice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

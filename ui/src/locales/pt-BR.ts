@@ -875,6 +875,10 @@ const ptBR = {
   },
   crypt: {
     title: "Criptografia do arquivo",
+    noticeTitle: "Novo: criptografe o seu banco de dados.",
+    noticeText: "É opcional e não exige senha. Seus dados atuais são mantidos.",
+    noticeOpen: "Ver em Preferências",
+    noticeHide: "Não mostrar de novo",
     intro:
       "Opcional. Criptografa o banco e os backups automáticos. Você não precisa criar senha: a chave fica no cofre do sistema.",
     limits:

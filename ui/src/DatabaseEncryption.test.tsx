@@ -114,6 +114,35 @@ describe("database closed at startup", () => {
   });
 });
 
+describe("notice for who already has data", () => {
+  const notice = () => document.querySelector(".encryption-notice");
+
+  it("leads to Preferences and doesn't come back", async () => {
+    await openApp();
+    await click(button("Ver em Preferências"));
+    expect(button("Criptografar banco")).toBeTruthy();
+    await act(async () => root.unmount());
+    host.remove();
+    await openApp();
+    expect(notice()).toBeNull();
+  });
+
+  it("can be dismissed for good without encrypting anything", async () => {
+    const encrypt = vi.spyOn(api, "encryptDatabase");
+    await openApp();
+    await click(button("Não mostrar de novo"));
+    expect(notice()).toBeNull();
+    expect(localStorage.getItem("urutau.hideEncryptionNotice")).toBe("1");
+    expect(encrypt).not.toHaveBeenCalled();
+  });
+
+  it("isn't shown when the database is already encrypted", async () => {
+    await api.encryptDatabase(MOCK_DB_KEY, null);
+    await openApp();
+    expect(notice()).toBeNull();
+  });
+});
+
 describe("encryption in Preferences", () => {
   const card = () => document.querySelector(".db-crypt")!;
   const openPrefs = async () => {

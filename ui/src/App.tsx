@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DatabaseGate } from "./components/DatabaseGate";
+import { EncryptionNotice } from "./components/EncryptionNotice";
 import { LockGate } from "./components/LockGate";
 import { Sidebar } from "./components/Sidebar";
 import { Toasts } from "./components/Toasts";
@@ -109,6 +110,7 @@ function Shell() {
         <Sidebar />
         <main className="main" id="main">
           <UpdateBanner />
+          <EncryptionNotice />
           <Main />
           <footer className="source muted small">
             {t("prefs.provider")}: {settings?.provider === "coinmarketcap" ? "CoinMarketCap" : "CoinGecko"} ·

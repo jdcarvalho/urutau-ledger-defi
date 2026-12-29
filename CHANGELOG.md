@@ -17,6 +17,7 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
     computer by a restore, or the service would undo it.
   - Existing data needs nothing: after the update the database opens as before, and turning
     encryption on converts it in place, checking every value before the old file is deleted.
+  - A notice, shown until dismissed, points to the option for those who already have data.
   - Earlier versions can't open an encrypted database: update every computer that uses the file.
 
 ### Fixed
