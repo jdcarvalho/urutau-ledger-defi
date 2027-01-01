@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title data-t>⟦Urutau Ledger &amp; DeFi — your crypto portfolio, on your computer⟧⟦Urutau Ledger &amp; DeFi — seu portfólio cripto, no seu computador⟧</title>
-    <meta name="description" content="⟦Free desktop app for macOS, Windows and Linux: average cost, Aave V3 positions with own capital, leverage and expenses kept apart, a Bitcoin mission and a cash target. No account, no server, no telemetry.⟧⟦App desktop gratuito para macOS, Windows e Linux: custo médio, posições na Aave V3 com capital próprio, alavancagem e gastos separados, Missão Bitcoin e percentual de caixa. Sem conta, sem servidor, sem telemetria.⟧" />
+    <title data-t>⟦Urutau — real Aave profit, liquidation price and average cost, on your computer⟧⟦Urutau — lucro real na Aave, preço de liquidação e custo médio, no seu computador⟧</title>
+    <meta name="description" content="⟦See what your Aave V3 position really earned and how far it is from liquidation, with the average cost of all your crypto. Free app for macOS, Windows and Linux. No account, no telemetry.⟧⟦Veja quanto a sua posição na Aave V3 rendeu de verdade e quanto falta para liquidar, com o custo médio de todas as suas criptos. App gratuito para macOS, Windows e Linux. Sem conta, sem telemetria.⟧" />
     <meta name="robots" content="{{ROBOTS}}" />
     <link rel="canonical" href="{{CANONICAL}}" />
     <link rel="alternate" hreflang="en" href="{{SITE}}" />
@@ -16,8 +16,8 @@
     <meta property="og:site_name" content="Urutau Ledger &amp; DeFi" />
     <meta property="og:url" content="{{CANONICAL}}" />
     <meta property="og:locale" content="{{OG_LOCALE}}" />
-    <meta property="og:title" content="⟦Urutau — your crypto portfolio, on your computer⟧⟦Urutau — seu portfólio cripto, no seu computador⟧" />
-    <meta property="og:description" content="⟦Your crypto portfolio and your Aave V3 positions, on your own computer. Free and open source.⟧⟦Seu portfólio cripto e suas posições na Aave V3, no seu próprio computador. Gratuito e de código aberto.⟧" />
+    <meta property="og:title" content="⟦What your Aave position really earned, and how far it is from liquidation⟧⟦Quanto a sua posição na Aave rendeu de verdade, e quanto falta para liquidar⟧" />
+    <meta property="og:description" content="⟦Own capital, leverage and expenses kept apart, with your whole crypto portfolio, on your own computer. Free and open source.⟧⟦Capital próprio, alavancagem e gastos separados, com todo o seu portfólio cripto, no seu próprio computador. Gratuito e de código aberto.⟧" />
     <meta property="og:image" content="{{SITE}}og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -37,8 +37,9 @@
           <span><strong>Urutau</strong> <span class="brand-sub">Ledger &amp; DeFi</span></span>
         </a>
         <nav class="links" aria-label="⟦Sections⟧⟦Seções⟧">
-          <a href="#charts" data-t>⟦Charts⟧⟦Gráficos⟧</a>
+          <a href="#aave">Aave</a>
           <a href="#features" data-t>⟦Features⟧⟦Funcionalidades⟧</a>
+          <a href="#charts" data-t>⟦Charts⟧⟦Gráficos⟧</a>
           <a href="⟦/guides/⟧⟦/pt/guias/⟧" data-t>⟦Guides⟧⟦Guias⟧</a>
           <a href="#faq" data-t>⟦FAQ⟧⟦Perguntas⟧</a>
           <a href="#download" data-t>⟦Download⟧⟦Download⟧</a>
@@ -62,12 +63,12 @@
         <div class="glow" aria-hidden="true"></div>
         <div class="wrap hero-text">
           <p class="eyebrow" data-t>⟦Free and open source · macOS · Windows · Linux⟧⟦Gratuito e de código aberto · macOS · Windows · Linux⟧</p>
-          <h1 data-t>⟦Your crypto portfolio and your Aave positions. <span class="grad">On your computer, no one else's.</span>⟧⟦Seu portfólio cripto e suas posições na Aave. <span class="grad">No seu computador, no de mais ninguém.</span>⟧</h1>
-          <p class="lead" data-t>⟦Real average cost on every buy, Aave V3 read straight from the chain with own capital, leverage and expenses kept apart, a Bitcoin mission and a cash target that rebalances itself. No account, no server, no telemetry.⟧⟦Custo médio de verdade a cada compra, Aave V3 lida direto da blockchain com capital próprio, alavancagem e gastos separados, Missão Bitcoin e um caixa-alvo que sugere o rebalanceamento. Sem conta, sem servidor, sem telemetria.⟧</p>
+          <h1 data-t>⟦What your Aave position really earned. <span class="grad">And how far it is from liquidation.</span>⟧⟦Quanto a sua posição na Aave rendeu de verdade. <span class="grad">E quanto falta para liquidar.</span>⟧</h1>
+          <p class="lead" data-t>⟦Urutau keeps your own capital, leverage and expenses apart and shows the result after interest, the health factor and the liquidation price. Next to it, the average cost of all your crypto and a Bitcoin Mission to keep stacking. Everything stays on your computer: no account, no telemetry.⟧⟦O Urutau separa capital próprio, alavancagem e gastos e mostra o resultado depois dos juros, o health factor e o preço de liquidação. Ao lado, o custo médio de todas as suas criptos e uma Missão Bitcoin para continuar acumulando. Tudo fica no seu computador: sem conta, sem telemetria.⟧</p>
           <ul class="facts">
             <li data-t>⟦No sign-up, ever⟧⟦Nunca pede cadastro⟧</li>
             <li data-t>⟦Aave V3 on 11 networks⟧⟦Aave V3 em 11 redes⟧</li>
-            <li data-t>⟦Charts with indicators and drawings⟧⟦Gráficos com indicadores e desenhos⟧</li>
+            <li data-t>⟦Average cost that rebuilds itself⟧⟦Custo médio que se recalcula sozinho⟧</li>
             <li data-t>⟦Never asks for a private key⟧⟦Nunca pede chave privada⟧</li>
           </ul>
         </div>
@@ -189,45 +190,10 @@
         </div>
       </section>
 
-      <section class="band charts" id="charts">
-        <div class="wrap">
-          <p class="kicker" data-t>⟦Charts and analysis⟧⟦Gráficos e análise⟧</p>
-          <h2 data-t>⟦Your analysis next to your portfolio, not in another tab⟧⟦Sua análise ao lado do seu portfólio, não em outra aba⟧</h2>
-          <p class="charts-lead" data-t>⟦Every coin opens a full candlestick chart: indicators, drawings, Fibonacci. No sign-up, no limit on indicators and no ads. What you draw is saved on your computer and is there when you come back.⟧⟦Cada moeda abre um gráfico de velas completo: indicadores, desenhos, Fibonacci. Sem cadastro, sem limite de indicadores e sem anúncios. O que você desenha fica salvo no seu computador e está lá quando você volta.⟧</p>
-
-          <figure class="shot-img">
-              <a class="only-en" href="{{ROOT}}img/chart-en.webp"><img src="{{ROOT}}img/chart-en.webp" width="2480" height="1440" loading="lazy" decoding="async" alt="Daily Bitcoin candles in Urutau with moving averages, volume, RSI, a trend line, a Fibonacci retracement and a marked support zone" /></a>
-              <a class="only-pt" href="{{ROOT}}img/chart-pt.webp"><img src="{{ROOT}}img/chart-pt.webp" width="2480" height="1440" loading="lazy" decoding="async" alt="Velas diárias do Bitcoin no Urutau com médias móveis, volume, IFR, linha de tendência, retração de Fibonacci e uma zona de suporte marcada" /></a>
-            <figcaption data-t>⟦Moving averages, volume and RSI with its overbought and oversold levels, plus a trend line, a retracement and a support zone.⟧⟦Médias móveis, volume e IFR com os níveis de sobrecompra e sobrevenda, mais linha de tendência, retração e zona de suporte.⟧</figcaption>
-          </figure>
-
-          <div class="shot-pair">
-            <figure class="shot-img">
-              <a class="only-en" href="{{ROOT}}img/retracement-en.webp"><img src="{{ROOT}}img/retracement-en.webp" width="1720" height="1120" loading="lazy" decoding="async" alt="Fibonacci retracement of the Bitcoin rise from 15,476 to 126,199 dollars, on weekly candles" /></a>
-              <a class="only-pt" href="{{ROOT}}img/retracement-pt.webp"><img src="{{ROOT}}img/retracement-pt.webp" width="1720" height="1120" loading="lazy" decoding="async" alt="Retração de Fibonacci da alta do Bitcoin de 15.476 a 126.199 dólares, em velas semanais" /></a>
-              <figcaption data-t>⟦<b>Fibonacci retracement.</b> Click where the move began and where it ended: the levels show how much of it was given back.⟧⟦<b>Retração de Fibonacci.</b> Clique onde o movimento começou e onde terminou: os níveis mostram quanto dele foi devolvido.⟧</figcaption>
-            </figure>
-            <figure class="shot-img">
-              <a class="only-en" href="{{ROOT}}img/projection-en.webp"><img src="{{ROOT}}img/projection-en.webp" width="1720" height="1120" loading="lazy" decoding="async" alt="Fibonacci projection from three points of the Bitcoin chart, with levels from 0 to 1.272, on weekly candles" /></a>
-              <a class="only-pt" href="{{ROOT}}img/projection-pt.webp"><img src="{{ROOT}}img/projection-pt.webp" width="1720" height="1120" loading="lazy" decoding="async" alt="Projeção de Fibonacci a partir de três pontos do gráfico do Bitcoin, com níveis de 0 a 1,272, em velas semanais" /></a>
-              <figcaption data-t>⟦<b>Fibonacci projection.</b> Add the end of the pullback and the same move is measured forward, up to 2.618.⟧⟦<b>Projeção de Fibonacci.</b> Marque também o fim da correção e o mesmo movimento é medido para a frente, até 2,618.⟧</figcaption>
-            </figure>
-          </div>
-
-          <ul class="charts-list">
-            <li><b data-t>⟦Candles from 15 minutes to 1 month⟧⟦Velas de 15 minutos a 1 mês⟧</b><span data-t>⟦15m, 1h, 4h, 12h, 1D, 1W and 1M, or a line. Arithmetic or logarithmic scale, in dollars or in your currency.⟧⟦15m, 1h, 4h, 12h, 1D, 1S e 1M, ou em linha. Escala aritmética ou logarítmica, em dólar ou na sua moeda.⟧</span></li>
-            <li><b data-t>⟦23 indicators⟧⟦23 indicadores⟧</b><span data-t>⟦Averages, Bollinger, MACD, RSI, ATR, ADX, OBV and others, with adjustable periods.⟧⟦Médias, Bollinger, MACD, IFR, ATR, ADX, OBV e outros, com períodos ajustáveis.⟧</span></li>
-            <li><b data-t>⟦9 drawing tools⟧⟦9 ferramentas de desenho⟧</b><span data-t>⟦Trend line, ray, horizontal line, channel, rectangle, both Fibonacci tools, brush and text.⟧⟦Linha de tendência, raio, linha horizontal, canal, retângulo, os dois Fibonacci, pincel e texto.⟧</span></li>
-            <li><b data-t>⟦Made to be used⟧⟦Feito para usar⟧</b><span data-t>⟦Magnet to the candle's prices, undo and redo, full screen, and drawings that follow you across timeframes. Copy and paste them, even onto another coin.⟧⟦Ímã nos preços da vela, desfazer e refazer, tela cheia e desenhos que acompanham você em todos os tempos gráficos. Copie e cole, até de uma moeda para outra.⟧</span></li>
-          </ul>
-          <p class="charts-note" data-t>⟦Images from the app, with BTC/USDT prices from Binance up to December 26, 2026. Coins that are not on Binance use CoinGecko, with 30m, 4h and 4D candles and no volume. Analysis tools, not investment advice.⟧⟦Imagens do app, com preços de BTC/USDT da Binance até 26/12/2026. Moedas fora da Binance usam o CoinGecko, com velas de 30m, 4h e 4D e sem volume. São ferramentas de análise, não recomendação de investimento.⟧</p>
-        </div>
-      </section>
-
-      <section class="band pillars">
+      <section class="band pillars" id="aave">
         <div class="wrap">
           <p class="kicker" data-t>⟦What makes it different⟧⟦O que faz a diferença⟧</p>
-          <h2 data-t>⟦Four things your exchange app will never tell you⟧⟦Quatro coisas que o app da corretora nunca vai te contar⟧</h2>
+          <h2 data-t>⟦Three things your exchange app will never tell you⟧⟦Quatro coisas que o app da corretora nunca vai te contar⟧</h2>
 
           <div class="pillar">
             <div class="txt">
@@ -238,6 +204,7 @@
                 <li data-t>⟦<span class="chip c-own">Own capital</span> supply that came from one of your wallets, taken out at average cost.⟧⟦<span class="chip c-own">Capital próprio</span> supply que veio de uma carteira sua, retirado pelo custo médio.⟧</li>
                 <li data-t>⟦<span class="chip c-lev">Leverage</span> what was borrowed and went back into the position.⟧⟦<span class="chip c-lev">Alavancagem</span> o que foi emprestado e voltou para a posição.⟧</li>
                 <li data-t>⟦<span class="chip c-exp">Expense</span> borrowing that left for real life, with the reason.⟧⟦<span class="chip c-exp">Gasto</span> empréstimo que saiu para a vida real, com o motivo.⟧</li>
+                <li data-t>⟦Health factor and liquidation price in sight, in red below the limit you choose.⟧⟦Health factor e preço de liquidação à vista, em vermelho abaixo do limite que você escolher.⟧</li>
                 <li data-t>⟦Withdrawals split into recovered capital and realized profit; simulate one and see the health factor before you act.⟧⟦Saques divididos em capital recuperado e lucro realizado; simule um e veja o health factor antes de agir.⟧</li>
               </ul>
             </div>
@@ -306,7 +273,7 @@
             </div>
           </div>
 
-          <div class="pillar flip">
+          <div class="pillar flip pt-only">
             <div class="txt">
               <span class="badge ir-b">R$</span>
               <h3 data-t>⟦Brazilian income tax and DeCripto, without a spreadsheet⟧⟦Imposto de Renda e DeCripto sem planilha⟧</h3>
@@ -424,7 +391,7 @@
               <div class="wide-head">
                 <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v12" /><path d="M7 10l5 5 5-5" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg></span>
                 <div>
-                  <p class="tag" data-t>⟦New in 1.18⟧⟦Novo na 1.18⟧</p>
+                  <p class="tag" data-t>⟦Import⟧⟦Importação⟧</p>
                   <h3 data-t>⟦Bring your history from CoinMarketCap⟧⟦Traga seu histórico da CoinMarketCap⟧</h3>
                   <p class="muted" data-t>⟦Already track your coins in a CoinMarketCap portfolio? Export its transaction history as CSV and import it into any wallet: buys and sells arrive with date, price, fee and note, and Urutau rebuilds the average cost from them.⟧⟦Já acompanha suas moedas num portfólio da CoinMarketCap? Exporte o histórico de transações em CSV e importe em qualquer carteira: compras e vendas chegam com data, preço, taxa e nota, e o Urutau recalcula o custo médio a partir delas.⟧</p>
                 </div>
@@ -437,6 +404,41 @@
               </ul>
             </article>
           </div>
+        </div>
+      </section>
+
+      <section class="band charts" id="charts">
+        <div class="wrap">
+          <p class="kicker" data-t>⟦Charts and analysis⟧⟦Gráficos e análise⟧</p>
+          <h2 data-t>⟦Your analysis next to your portfolio, not in another tab⟧⟦Sua análise ao lado do seu portfólio, não em outra aba⟧</h2>
+          <p class="charts-lead" data-t>⟦Every coin opens a full candlestick chart: indicators, drawings, Fibonacci. No sign-up, no limit on indicators and no ads. What you draw is saved on your computer and is there when you come back.⟧⟦Cada moeda abre um gráfico de velas completo: indicadores, desenhos, Fibonacci. Sem cadastro, sem limite de indicadores e sem anúncios. O que você desenha fica salvo no seu computador e está lá quando você volta.⟧</p>
+
+          <figure class="shot-img">
+              <a class="only-en" href="{{ROOT}}img/chart-en.webp"><img src="{{ROOT}}img/chart-en.webp" width="2480" height="1440" loading="lazy" decoding="async" alt="Daily Bitcoin candles in Urutau with moving averages, volume, RSI, a trend line, a Fibonacci retracement and a marked support zone" /></a>
+              <a class="only-pt" href="{{ROOT}}img/chart-pt.webp"><img src="{{ROOT}}img/chart-pt.webp" width="2480" height="1440" loading="lazy" decoding="async" alt="Velas diárias do Bitcoin no Urutau com médias móveis, volume, IFR, linha de tendência, retração de Fibonacci e uma zona de suporte marcada" /></a>
+            <figcaption data-t>⟦Moving averages, volume and RSI with its overbought and oversold levels, plus a trend line, a retracement and a support zone.⟧⟦Médias móveis, volume e IFR com os níveis de sobrecompra e sobrevenda, mais linha de tendência, retração e zona de suporte.⟧</figcaption>
+          </figure>
+
+          <div class="shot-pair">
+            <figure class="shot-img">
+              <a class="only-en" href="{{ROOT}}img/retracement-en.webp"><img src="{{ROOT}}img/retracement-en.webp" width="1720" height="1120" loading="lazy" decoding="async" alt="Fibonacci retracement of the Bitcoin rise from 15,476 to 126,199 dollars, on weekly candles" /></a>
+              <a class="only-pt" href="{{ROOT}}img/retracement-pt.webp"><img src="{{ROOT}}img/retracement-pt.webp" width="1720" height="1120" loading="lazy" decoding="async" alt="Retração de Fibonacci da alta do Bitcoin de 15.476 a 126.199 dólares, em velas semanais" /></a>
+              <figcaption data-t>⟦<b>Fibonacci retracement.</b> Click where the move began and where it ended: the levels show how much of it was given back.⟧⟦<b>Retração de Fibonacci.</b> Clique onde o movimento começou e onde terminou: os níveis mostram quanto dele foi devolvido.⟧</figcaption>
+            </figure>
+            <figure class="shot-img">
+              <a class="only-en" href="{{ROOT}}img/projection-en.webp"><img src="{{ROOT}}img/projection-en.webp" width="1720" height="1120" loading="lazy" decoding="async" alt="Fibonacci projection from three points of the Bitcoin chart, with levels from 0 to 1.272, on weekly candles" /></a>
+              <a class="only-pt" href="{{ROOT}}img/projection-pt.webp"><img src="{{ROOT}}img/projection-pt.webp" width="1720" height="1120" loading="lazy" decoding="async" alt="Projeção de Fibonacci a partir de três pontos do gráfico do Bitcoin, com níveis de 0 a 1,272, em velas semanais" /></a>
+              <figcaption data-t>⟦<b>Fibonacci projection.</b> Add the end of the pullback and the same move is measured forward, up to 2.618.⟧⟦<b>Projeção de Fibonacci.</b> Marque também o fim da correção e o mesmo movimento é medido para a frente, até 2,618.⟧</figcaption>
+            </figure>
+          </div>
+
+          <ul class="charts-list">
+            <li><b data-t>⟦Candles from 15 minutes to 1 month⟧⟦Velas de 15 minutos a 1 mês⟧</b><span data-t>⟦15m, 1h, 4h, 12h, 1D, 1W and 1M, or a line. Arithmetic or logarithmic scale, in dollars or in your currency.⟧⟦15m, 1h, 4h, 12h, 1D, 1S e 1M, ou em linha. Escala aritmética ou logarítmica, em dólar ou na sua moeda.⟧</span></li>
+            <li><b data-t>⟦23 indicators⟧⟦23 indicadores⟧</b><span data-t>⟦Averages, Bollinger, MACD, RSI, ATR, ADX, OBV and others, with adjustable periods.⟧⟦Médias, Bollinger, MACD, IFR, ATR, ADX, OBV e outros, com períodos ajustáveis.⟧</span></li>
+            <li><b data-t>⟦9 drawing tools⟧⟦9 ferramentas de desenho⟧</b><span data-t>⟦Trend line, ray, horizontal line, channel, rectangle, both Fibonacci tools, brush and text.⟧⟦Linha de tendência, raio, linha horizontal, canal, retângulo, os dois Fibonacci, pincel e texto.⟧</span></li>
+            <li><b data-t>⟦Made to be used⟧⟦Feito para usar⟧</b><span data-t>⟦Magnet to the candle's prices, undo and redo, full screen, and drawings that follow you across timeframes. Copy and paste them, even onto another coin.⟧⟦Ímã nos preços da vela, desfazer e refazer, tela cheia e desenhos que acompanham você em todos os tempos gráficos. Copie e cole, até de uma moeda para outra.⟧</span></li>
+          </ul>
+          <p class="charts-note" data-t>⟦Images from the app, with BTC/USDT prices from Binance up to December 26, 2026. Coins that are not on Binance use CoinGecko, with 30m, 4h and 4D candles and no volume. Analysis tools, not investment advice.⟧⟦Imagens do app, com preços de BTC/USDT da Binance até 26/12/2026. Moedas fora da Binance usam o CoinGecko, com velas de 30m, 4h e 4D e sem volume. São ferramentas de análise, não recomendação de investimento.⟧</p>
         </div>
       </section>
 
@@ -542,7 +544,7 @@
             <ul class="donate-points">
               <li data-t>⟦USDT, USDC, Bitcoin and dozens of other coins, on the network you prefer⟧⟦USDT, USDC, Bitcoin e dezenas de outras moedas, na rede que preferir⟧</li>
               <li data-t>⟦One-off, from US$ 5, with no recurring charge⟧⟦Avulsa, a partir de US$ 5, sem cobrança recorrente⟧</li>
-              <li data-t>⟦Each donation gives a code for Urutau Sync at US$ 18 a year instead of US$ 22⟧⟦Cada doação gera um código para o Urutau Sync por US$ 18 ao ano em vez de US$ 22⟧</li>
+              <li data-t>⟦What you donate comes off the price of one year of Urutau Sync⟧⟦O valor doado é descontado de um ano do Urutau Sync⟧</li>
             </ul>
             <a class="btn main" href="⟦https://pay.urutau.xyz/en/checkout/?tipo=doacao⟧⟦https://pay.urutau.xyz/checkout/?tipo=doacao⟧" data-t>⟦Donate⟧⟦Doar⟧</a>
             <p class="nets" data-t>⟦Secure payment page at pay.urutau.xyz, processed by NOWPayments.⟧⟦Página de pagamento segura em pay.urutau.xyz, processada pela NOWPayments.⟧</p>

@@ -882,6 +882,10 @@ kbd {
 }
 
 /* charts: images of the app, one per language */
+/* só interessa a quem declara no Brasil */
+html[lang="en"] .pt-only {
+  display: none;
+}
 html[lang^="pt"] .shot-img .only-en,
 html[lang^="pt"] .sync-phone .only-en,
 html[lang="en"] .shot-img .only-pt,
