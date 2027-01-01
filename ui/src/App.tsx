@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DatabaseGate } from "./components/DatabaseGate";
-import { EncryptionNotice } from "./components/EncryptionNotice";
 import { HealthFactorBanner } from "./components/HealthFactorBanner";
 import { LockGate } from "./components/LockGate";
 import { Sidebar } from "./components/Sidebar";
@@ -110,9 +109,10 @@ function Shell() {
       <div className="layout">
         <Sidebar />
         <main className="main" id="main">
-          <HealthFactorBanner />
-          <UpdateBanner />
-          <EncryptionNotice />
+          <div className="notices">
+            <HealthFactorBanner />
+            <UpdateBanner />
+          </div>
           <Main />
           <footer className="source muted small">
             {t("prefs.provider")}: {settings?.provider === "coinmarketcap" ? "CoinMarketCap" : "CoinGecko"} ·

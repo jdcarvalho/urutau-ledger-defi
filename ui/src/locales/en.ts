@@ -903,10 +903,6 @@ const en: Shape<Messages> = {
   },
   crypt: {
     title: "File encryption",
-    noticeTitle: "New: encrypt your database.",
-    noticeText: "It's optional and needs no password. Your current data is kept.",
-    noticeOpen: "See in Preferences",
-    noticeHide: "Don't show again",
     intro:
       "Optional. Encrypts the database and the automatic backups. You don't need to create a password: the key stays in the system vault.",
     limits:
