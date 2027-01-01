@@ -1805,11 +1805,19 @@ pub fn sync_hold_entries(store: &mut Store, account_id: &str) -> CmdResult<()> {
             });
         }
     }
+    // Only what changed is written: every write is a change Urutau Sync sends.
+    let current: HashMap<&str, &Transaction> = all_txs.iter().map(|t| (t.id.as_str(), t)).collect();
     store.atomic(|s| {
-        for id in &stale {
+        for id in stale
+            .iter()
+            .filter(|id| !new_txs.iter().any(|t| &t.id == *id))
+        {
             s.delete_transaction(id)?;
         }
-        for t in &new_txs {
+        for t in new_txs
+            .iter()
+            .filter(|t| current.get(t.id.as_str()) != Some(t))
+        {
             s.upsert_transaction(t)?;
         }
         Ok(())

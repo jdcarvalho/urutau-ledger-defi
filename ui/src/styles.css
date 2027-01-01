@@ -2459,6 +2459,48 @@ table.cmc-tokens .warn-text {
   font-family: var(--mono);
   letter-spacing: 0.03em;
 }
+.sync-phones {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.sync-phones h4,
+.sync-phones p {
+  margin: 0;
+}
+.sync-phones ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sync-phones li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sync-link {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.sync-link ol {
+  justify-self: stretch;
+  margin: 0;
+  padding-left: 1.3em;
+}
+/* Breaks only after a hyphen, so no group of the code is split. */
+.sync-link .sync-key {
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+.sync-link p {
+  margin: 0;
+  text-align: center;
+}
 /* Destaque do Urutau Sync: o gradiente azul e rosa da identidade do site. */
 .card.urutau-sync {
   position: relative;

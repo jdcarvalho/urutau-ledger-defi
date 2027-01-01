@@ -10,7 +10,8 @@
 //!
 //! The key of the encrypted local database has the same shape under another prefix
 //! (`URUTAU-DB-…`) and its own check characters, so one key pasted in place of the other is
-//! recognized and refused with a clear error ([`SyncError::RecoveryKeyKind`]).
+//! recognized and refused with a clear error ([`SyncError::RecoveryKeyKind`]). So does the one-time
+//! code that links a device (`URUTAU-LINK-…`, [`crate::link`]).
 
 use sha2::{Digest, Sha256};
 
@@ -18,6 +19,7 @@ use crate::{SyncError, SyncResult};
 
 pub const PREFIX: &str = "URUTAU";
 const DATABASE: &str = "DB";
+const LINK: &str = "LINK";
 
 /// What a key opens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,6 +28,8 @@ pub enum Kind {
     Sync,
     /// The encrypted local database.
     Database,
+    /// A device that only reads, once.
+    Link,
 }
 
 impl Kind {
@@ -33,15 +37,11 @@ impl Kind {
         match self {
             Kind::Sync => b"urutau-recovery-key:",
             Kind::Database => b"urutau-db-key:",
+            Kind::Link => b"urutau-link-code:",
         }
     }
 
-    fn other(self) -> Kind {
-        match self {
-            Kind::Sync => Kind::Database,
-            Kind::Database => Kind::Sync,
-        }
-    }
+    const ALL: [Kind; 3] = [Kind::Sync, Kind::Database, Kind::Link];
 }
 
 const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -70,6 +70,7 @@ fn display(kind: Kind, chars: &[u8]) -> String {
     match kind {
         Kind::Sync => format!("{PREFIX}-{}", groups.join("-")),
         Kind::Database => format!("{PREFIX}-{DATABASE}-{}", groups.join("-")),
+        Kind::Link => format!("{PREFIX}-{LINK}-{}", groups.join("-")),
     }
 }
 
@@ -107,6 +108,10 @@ pub fn parse_for(kind: Kind, input: &str) -> SyncResult<String> {
         s.drain(..PREFIX.len());
     }
     // `DB` could also start the key itself, so it is the prefix only when the length says so.
+    // The same goes for `LINK`, whose letters are also read as look-alikes of digits.
+    if s.starts_with(LINK) && s.chars().count() != LEN {
+        s.drain(..LINK.len());
+    }
     if s.starts_with(DATABASE) && s.chars().count() != LEN {
         s.drain(..DATABASE.len());
     }
@@ -131,7 +136,7 @@ pub fn parse_for(kind: Kind, input: &str) -> SyncResult<String> {
     }
     let (data, typed) = chars.split_at(DATA);
     if check(kind, data) != typed {
-        return Err(if check(kind.other(), data) == typed {
+        return Err(if Kind::ALL.iter().any(|k| check(*k, data) == typed) {
             SyncError::RecoveryKeyKind
         } else {
             SyncError::RecoveryKeyTypo

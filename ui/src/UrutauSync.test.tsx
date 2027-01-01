@@ -10,7 +10,7 @@ vi.mock("./components/EChart", () => ({
 import App from "./App";
 import { appLoaded } from "./test-app";
 import "./i18n";
-import { MOCK_SYNC_ACCOUNT, MOCK_SYNC_KEY, openedUrls, resetMock } from "./mock/backend";
+import { MOCK_SYNC_ACCOUNT, MOCK_SYNC_KEY, mockPhones, openedUrls, resetMock } from "./mock/backend";
 import { formatAccount, keyBody } from "./screens/UrutauSyncCard";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -168,6 +168,61 @@ describe("deleting the Urutau Sync account", () => {
     expect(byText("Excluir conta")).toBeFalsy();
     expect(byText("Já sou assinante")).toBeTruthy();
     ask.mockRestore();
+  });
+});
+
+describe("linking a phone", () => {
+  const join = async () => {
+    const { mockInvoke } = await import("./mock/backend");
+    await mockInvoke("urutau_sync_join", { account: MOCK_SYNC_ACCOUNT, recoveryKey: MOCK_SYNC_KEY });
+  };
+  /** The list comes from the service, after the card. */
+  const listed = async () => {
+    for (let i = 0; i < 5; i++) await flush();
+  };
+  afterEach(() => {
+    mockPhones.available = true;
+    mockPhones.phones = [];
+    mockPhones.pending = null;
+  });
+
+  it("isn't offered before the web app is open", async () => {
+    mockPhones.available = false;
+    await join();
+    await openPrefs();
+    await listed();
+    expect(card().textContent).toContain("Ligada");
+    expect(byText("Vincular celular")).toBeFalsy();
+  });
+
+  it("shows a code, notices the phone that used it and unlinks it", async () => {
+    await join();
+    await openPrefs();
+    await listed();
+    await click(byText("Vincular celular"));
+    const dialog = () => document.querySelector('[role="dialog"]');
+    expect(dialog()?.querySelector("svg.qr")).toBeTruthy();
+    expect(dialog()?.textContent).toContain("URUTAU-LINK-");
+    mockPhones.claim();
+    await act(() => new Promise((r) => setTimeout(r, 3200)));
+    expect(dialog()?.textContent).toContain("Aparelho vinculado");
+    await click(byText("Concluir"));
+    expect(card().textContent).toContain("iPhone");
+
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await click(byText("Desvincular"));
+    expect(card().textContent).not.toContain("iPhone");
+    ask.mockRestore();
+  }, 10_000);
+
+  it("cancels the code when the dialog closes before it is used", async () => {
+    await join();
+    await openPrefs();
+    await listed();
+    await click(byText("Vincular celular"));
+    expect(mockPhones.pending).toBeTruthy();
+    await click(byText("Cancelar"));
+    expect(mockPhones.pending).toBeNull();
   });
 });
 

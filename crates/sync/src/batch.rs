@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::crypto::{open, seal, Keys};
+use crate::crypto::{open, seal, Key, Keys};
 use crate::{Entity, Op, SyncError, SyncResult, UnknownOp};
 
 pub const BATCH_VERSION: u32 = 1;
@@ -45,7 +45,18 @@ pub fn open_batch(
     seq: u64,
     sealed: &[u8],
 ) -> SyncResult<Batch> {
-    let plain = open(&keys.data, sealed, &aad(scope, device, seq))?;
+    open_batch_with(&keys.data, scope, device, seq, sealed)
+}
+
+/// Like [`open_batch`], for a device that has only the data key ([`crate::link`]).
+pub fn open_batch_with(
+    data_key: &Key,
+    scope: &str,
+    device: &str,
+    seq: u64,
+    sealed: &[u8],
+) -> SyncResult<Batch> {
+    let plain = open(data_key, sealed, &aad(scope, device, seq))?;
     let b: RawBatch = serde_json::from_slice(&plain)?;
     if b.v != BATCH_VERSION {
         return Err(SyncError::Version(b.v));

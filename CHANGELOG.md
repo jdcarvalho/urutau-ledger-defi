@@ -6,6 +6,16 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+## [1.25.0] — 2027-01-01
+
+### Added
+- **Urutau Sync carries the Aave history**: the events read from Aave, and the wallet entries
+  derived from them, now go in the encrypted sync. A new computer receives the history instead of
+  only the classifications. Nothing read or classified on a computer is overwritten by it.
+- **Link a phone or browser** (Preferences → Urutau Sync): a one-time QR code, or the same code typed,
+  links a device that only reads your data in the web app. The device never receives the recovery
+  key, and each one can be unlinked from the list. The option appears once the web app is open.
+
 ## [1.24.0] — 2026-12-29
 
 ### Added

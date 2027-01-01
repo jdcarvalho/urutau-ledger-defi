@@ -829,6 +829,39 @@ pub async fn urutau_sync_disable(ctx: State<'_, Ctx>) -> CmdResult<UrutauSyncSta
     svc::urutau_sync::status(&store)
 }
 
+/// Runs a call to the service off the async workers, without holding the database.
+async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> CmdResult<T> + Send + 'static,
+) -> CmdResult<T> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| CmdError::new("sync.error", e.to_string()))?
+}
+
+/// Phones and browsers linked to the account, which only read.
+#[tauri::command]
+pub async fn urutau_sync_phones(ctx: State<'_, Ctx>) -> CmdResult<UrutauSyncPhones> {
+    let base = svc::urutau_sync::api_base();
+    let conn = svc::urutau_sync::account_connection(&ctx.store(), &base)?;
+    blocking(move || svc::urutau_sync::phones(&conn)).await
+}
+
+/// Makes a one-time code to link a phone or browser.
+#[tauri::command]
+pub async fn urutau_sync_link_phone(ctx: State<'_, Ctx>) -> CmdResult<UrutauSyncLink> {
+    let base = svc::urutau_sync::api_base();
+    let (conn, code, reader) = svc::urutau_sync::new_link(&ctx.store(), &base)?;
+    blocking(move || svc::urutau_sync::register_link(&conn, code, &reader)).await
+}
+
+/// Unlinks a phone or browser, or cancels a code not used yet.
+#[tauri::command]
+pub async fn urutau_sync_unlink_phone(ctx: State<'_, Ctx>, id: String) -> CmdResult<()> {
+    let base = svc::urutau_sync::api_base();
+    let conn = svc::urutau_sync::account_connection(&ctx.store(), &base)?;
+    blocking(move || Ok(conn.delete_reader(&id)?)).await
+}
+
 /// Deletes the Urutau Sync account from the service, for every device; the data here stays.
 #[tauri::command]
 pub async fn urutau_sync_delete_account(

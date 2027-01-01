@@ -49,6 +49,11 @@ pub trait Transport {
     fn authenticate(&mut self, _auth_token: &str) {}
 }
 
+/// The scope of the batches of an account of the service.
+pub fn account_scope(number: &str) -> String {
+    format!("account:{number}")
+}
+
 /// Device ids end up in file names and URLs.
 pub fn valid_device_id(id: &str) -> bool {
     !id.is_empty()

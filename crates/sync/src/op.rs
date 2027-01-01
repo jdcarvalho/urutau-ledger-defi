@@ -5,9 +5,7 @@ use serde_json::Value;
 
 use crate::Hlc;
 
-/// What can be synced. Caches the app can rebuild (prices, catalog, history, Aave snapshots) are
-/// not here, and neither are the Aave events themselves: every device reads those from the chain,
-/// and only the user's classification of an event travels.
+/// What can be synced. Caches the app can rebuild (prices, catalog, Aave snapshots) are not here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Entity {
@@ -20,8 +18,14 @@ pub enum Entity {
     /// Keyed by the setting name; only settings on the synced list (chart indicators).
     Setting,
     /// What the user decided about an event read from Aave (classification, notes, wallets…),
-    /// keyed by the event id, the same on every device. The event itself is read by each device.
+    /// keyed by the event id, the same on every device. The event itself is a [`Self::DefiHistory`].
     DefiClassification,
+    /// An event read from Aave, without the user's decisions, keyed by the event id. Saves a
+    /// device that only reads (the web app) from going through the whole history on its own.
+    DefiHistory,
+    /// A wallet entry derived from an Aave event. For devices that only read: the ones that
+    /// edit derive their own and ignore these.
+    DefiEntry,
     /// An event entered by hand (adjustment): no device can read it from Aave, so it travels whole.
     DefiEvent,
     /// Something drawn on a coin's chart.
