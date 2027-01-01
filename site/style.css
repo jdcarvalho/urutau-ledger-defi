@@ -1542,8 +1542,23 @@ summary {
   font-weight: 600;
   font-size: 14px;
 }
+/* Os links "Download" param no alto do quadro do Sync, com o botão de baixar logo abaixo. Em tela
+   estreita o quadro ocupa a tela toda: lá eles param no título do download. */
+.end .wrap {
+  position: relative;
+}
+.download-anchor {
+  position: absolute;
+  top: -16px;
+}
+@media (max-width: 960px) {
+  .download-anchor {
+    position: static;
+    display: block;
+  }
+}
 .sync-promo {
-  margin-bottom: clamp(56px, 8vw, 96px);
+  margin-bottom: clamp(44px, 5vw, 60px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1590,7 +1605,7 @@ summary {
 .sync-text {
   flex: 1;
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .sync-promo {
     flex-direction: column;
     align-items: stretch;
