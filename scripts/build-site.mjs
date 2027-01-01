@@ -199,7 +199,6 @@ function landingLd(lang) {
           "Dashboard with the health factor, leverage and liquidation price of every Aave account",
           "Read-only Aave V3 positions on 11 networks by public address or ENS",
           "Own capital, leverage and expenses kept apart on Aave",
-          "Brazilian income tax and DeCripto report",
           "Import of the CoinMarketCap transaction history (CSV)",
           "Candlestick charts from 15 minutes to 1 month with 23 indicators",
           "Chart drawings saved per coin, with Fibonacci retracement and projection",
