@@ -562,7 +562,7 @@ const ptBR = {
       "Ao assinar, você guarda a chave que abre os seus dados. Ela é criada no seu computador e nunca é enviada: o Urutau não tem como descriptografar nada.",
     point4: "Sem e-mail e sem cadastro: a conta é só um número e essa chave.",
     price: "US$ 22 por ano.",
-    priceDonor: "Quem doou ao Urutau paga US$ 18. Pagamento em cripto.",
+    priceDonor: "O que você doou ao Urutau é descontado, uma vez. Pagamento em cripto.",
     subscribe: "Assinar",
     chartsTitle: "Os gráficos também sincronizam:",
     charts:
@@ -667,7 +667,7 @@ const ptBR = {
       "O Urutau é gratuito, de código aberto e sem anúncios. Se ele ajuda você a cuidar do seu patrimônio, considere uma doação em cripto.",
     coins: "USDT, USDC, Bitcoin e dezenas de outras moedas, na rede que preferir.",
     oneOff: "Avulsa, a partir de US$ 5, sem cobrança recorrente.",
-    syncCode: "Cada doação gera um código para o Urutau Sync por US$ 18 ao ano em vez de US$ 22.",
+    syncCode: "O valor doado é descontado de um ano do Urutau Sync, com o código que a doação gera.",
     button: "Doar",
     note: "A página de pagamento segura em pay.urutau.xyz abre no navegador, processada pela NOWPayments. Doações são voluntárias e não são reembolsáveis. Obrigado pelo apoio!",
   },
