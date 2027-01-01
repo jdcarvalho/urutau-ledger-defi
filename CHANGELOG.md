@@ -6,7 +6,7 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
-## [1.26.0] — 2027-01-02
+## [1.26.0] — 2027-01-01
 
 ### Added
 - **Health factor notification**: the system warns you when an Aave market falls below the limit set
