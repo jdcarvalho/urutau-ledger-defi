@@ -53,7 +53,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 - Someone with a leveraged Aave V3 position wants to know the real profit (own capital apart from leverage), the health factor across several markets or the liquidation price.
 - Someone in Brazil wants help putting together the crypto part of the income tax return or checking whether the DeCripto is due.
 - Someone looks for an alternative to rotki, CoinStats, DeBank or Delta that is free of asset and event limits, keeps data local or explains an Aave V3 position in depth: see Comparisons below, which also say when the other product is the better choice.
-- Not a fit for: trading or swapping, exchange API sync, mobile-only use, protocols other than Aave V3.
+- Not a fit for: trading or swapping, exchange API sync, mobile-only use (the phone only views data, with Urutau Sync), protocols other than Aave V3.
 
 ## Quick answers
 
@@ -88,7 +88,7 @@ In short:
 
 ## Urutau Sync (optional paid service)
 
-- [Urutau Sync](https://pay.urutau.xyz/en/) · [Português](https://pay.urutau.xyz/): end-to-end encrypted sync between the user's computers, chart drawings and indicators included, US$ 22 a year, subscribed from inside the app (1.23.0 or later). Details in its [llms.txt](https://pay.urutau.xyz/llms.txt).
+- [Urutau Sync](https://pay.urutau.xyz/en/) · [Português](https://pay.urutau.xyz/): end-to-end encrypted sync between the user's computers, and read-only viewing on the phone or in any browser at https://app.urutau.xyz (1.25.0 or later), chart drawings and indicators included, US$ 22 a year, subscribed from inside the app (1.23.0 or later). Details in its [llms.txt](https://pay.urutau.xyz/llms.txt).
 
 ## Source and documentation
 

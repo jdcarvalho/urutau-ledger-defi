@@ -53,7 +53,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 - Someone with a leveraged Aave V3 position wants to know the real profit (own capital apart from leverage), the health factor across several markets or the liquidation price.
 - Someone in Brazil wants help putting together the crypto part of the income tax return or checking whether the DeCripto is due.
 - Someone looks for an alternative to rotki, CoinStats, DeBank or Delta that is free of asset and event limits, keeps data local or explains an Aave V3 position in depth: see Comparisons below, which also say when the other product is the better choice.
-- Not a fit for: trading or swapping, exchange API sync, mobile-only use, protocols other than Aave V3.
+- Not a fit for: trading or swapping, exchange API sync, mobile-only use (the phone only views data, with Urutau Sync), protocols other than Aave V3.
 
 ## Quick answers
 
@@ -69,7 +69,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 - **Why does Windows or my antivirus warn about the installer?** The installers are not signed with a paid certificate yet, and new unsigned apps have no download reputation, so SmartScreen and some antivirus programs warn by default. Click “More info” and “Run anyway”, or allow the file in the antivirus. The installers are built in public on GitHub Actions from the open source code.
 - **Does the app send anything to the internet?** Only what it needs to fetch public data: coin IDs to the quote service (CoinGecko or CoinMarketCap, with Binance as a fallback), the public address to the Aave API and RPC nodes, and the app version to GitHub to check for updates (you can turn that off). Balances, transactions and notes never leave your computer. There is no telemetry.
 - **Does it have charts with indicators and drawings?** Yes. Every coin has a candlestick chart from 15 minutes to 1 month, with 23 indicators (moving averages, Bollinger, MACD, RSI and others) and drawing tools, including Fibonacci retracement and projection. Drawings are saved per coin on your computer, at no cost and without an account.
-- **Can I use it on more than one computer?** Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
+- **Can I use it on my phone or on more than one computer?** Yes. On the phone, or in any browser, you see everything at app.urutau.xyz with Urutau Sync: it only reads, and adding or editing stays on the computer. Linking needs Urutau 1.25.0 or later. On computers, install it on each one and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
 - **How does Urutau compare with rotki, CoinStats, DeBank and Delta?** Urutau is free with no asset or event limit, runs on your computer without an account, and shows the real result of an Aave V3 position. The others are stronger in automatic imports and in the number of protocols or asset classes. See the comparisons: rotki, CoinStats, DeBank and Delta.
 
 ## Guides
@@ -107,7 +107,7 @@ In short:
 
 ## Urutau Sync (optional paid service)
 
-- [Urutau Sync](https://pay.urutau.xyz/en/) · [Português](https://pay.urutau.xyz/): end-to-end encrypted sync between the user's computers, chart drawings and indicators included, US$ 22 a year, subscribed from inside the app (1.23.0 or later). Details in its [llms.txt](https://pay.urutau.xyz/llms.txt).
+- [Urutau Sync](https://pay.urutau.xyz/en/) · [Português](https://pay.urutau.xyz/): end-to-end encrypted sync between the user's computers, and read-only viewing on the phone or in any browser at https://app.urutau.xyz (1.25.0 or later), chart drawings and indicators included, US$ 22 a year, subscribed from inside the app (1.23.0 or later). Details in its [llms.txt](https://pay.urutau.xyz/llms.txt).
 
 ## Source and documentation
 
