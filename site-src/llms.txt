@@ -88,7 +88,7 @@ In short:
 
 ## Urutau Sync (optional paid service)
 
-- [Urutau Sync](https://pay.urutau.xyz/en/) · [Português](https://pay.urutau.xyz/): end-to-end encrypted sync between the user's computers, chart drawings and indicators included, US$ 22 a year, subscribed from inside the app (1.23.0 or later). Details in its [llms.txt](https://pay.urutau.xyz/llms.txt).
+- [Urutau Sync](https://pay.urutau.xyz/en/) · [Português](https://pay.urutau.xyz/): end-to-end encrypted sync between the user's computers, and read-only viewing on the phone or in any browser at https://app.urutau.xyz, chart drawings and indicators included, US$ 22 a year, subscribed from inside the app (1.23.0 or later). Details in its [llms.txt](https://pay.urutau.xyz/llms.txt).
 
 ## Source and documentation
 

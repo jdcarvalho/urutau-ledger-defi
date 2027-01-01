@@ -121,12 +121,12 @@
   },
   {
     "q": {
-      "en": "Can I use it on more than one computer?",
-      "pt": "Dá para usar em mais de um computador?"
+      "en": "Can I use it on my phone or on more than one computer?",
+      "pt": "Dá para usar no celular ou em mais de um computador?"
     },
     "a": {
-      "en": "Yes. Install it on each computer and move your data with the JSON export and import. <a href=\"https://pay.urutau.xyz/en/\">Urutau Sync</a>, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.",
-      "pt": "Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O <a href=\"https://pay.urutau.xyz/\">Urutau Sync</a>, serviço pago opcional, mantém vários dispositivos em sincronia, inclusive os gráficos e desenhos, com criptografia de ponta a ponta, que é o que protege os seus dados. A chave é criada no seu computador quando você assina, você a guarda, e ela nunca é enviada para nós: o Urutau Sync não consegue descriptografar os seus dados."
+      "en": "Yes. On the phone, or in any browser, you see everything at app.urutau.xyz with Urutau Sync: it only reads, and adding or editing stays on the computer. On computers, install it on each one and move your data with the JSON export and import. <a href=\"https://pay.urutau.xyz/en/\">Urutau Sync</a>, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.",
+      "pt": "Sim. No celular, ou em qualquer navegador, você vê tudo em app.urutau.xyz com o Urutau Sync: é só consulta, e lançar ou editar continua no computador. Nos computadores, instale em cada um e leve os dados com a exportação e importação em JSON. O <a href=\"https://pay.urutau.xyz/\">Urutau Sync</a>, serviço pago opcional, mantém vários dispositivos em sincronia, inclusive os gráficos e desenhos, com criptografia de ponta a ponta, que é o que protege os seus dados. A chave é criada no seu computador quando você assina, você a guarda, e ela nunca é enviada para nós: o Urutau Sync não consegue descriptografar os seus dados."
     }
   },
   {

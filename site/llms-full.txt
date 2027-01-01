@@ -69,7 +69,7 @@ Installers are not yet signed by Apple or Microsoft. On macOS, if the system blo
 - **Why does Windows or my antivirus warn about the installer?** The installers are not signed with a paid certificate yet, and new unsigned apps have no download reputation, so SmartScreen and some antivirus programs warn by default. Click “More info” and “Run anyway”, or allow the file in the antivirus. The installers are built in public on GitHub Actions from the open source code.
 - **Does the app send anything to the internet?** Only what it needs to fetch public data: coin IDs to the quote service (CoinGecko or CoinMarketCap, with Binance as a fallback), the public address to the Aave API and RPC nodes, and the app version to GitHub to check for updates (you can turn that off). Balances, transactions and notes never leave your computer. There is no telemetry.
 - **Does it have charts with indicators and drawings?** Yes. Every coin has a candlestick chart from 15 minutes to 1 month, with 23 indicators (moving averages, Bollinger, MACD, RSI and others) and drawing tools, including Fibonacci retracement and projection. Drawings are saved per coin on your computer, at no cost and without an account.
-- **Can I use it on more than one computer?** Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
+- **Can I use it on my phone or on more than one computer?** Yes. On the phone, or in any browser, you see everything at app.urutau.xyz with Urutau Sync: it only reads, and adding or editing stays on the computer. On computers, install it on each one and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
 - **How does Urutau compare with rotki, CoinStats, DeBank and Delta?** Urutau is free with no asset or event limit, runs on your computer without an account, and shows the real result of an Aave V3 position. The others are stronger in automatic imports and in the number of protocols or asset classes. See the comparisons: rotki, CoinStats, DeBank and Delta.
 
 ## Guides
@@ -107,7 +107,7 @@ In short:
 
 ## Urutau Sync (optional paid service)
 
-- [Urutau Sync](https://pay.urutau.xyz/en/) · [Português](https://pay.urutau.xyz/): end-to-end encrypted sync between the user's computers, chart drawings and indicators included, US$ 22 a year, subscribed from inside the app (1.23.0 or later). Details in its [llms.txt](https://pay.urutau.xyz/llms.txt).
+- [Urutau Sync](https://pay.urutau.xyz/en/) · [Português](https://pay.urutau.xyz/): end-to-end encrypted sync between the user's computers, and read-only viewing on the phone or in any browser at https://app.urutau.xyz, chart drawings and indicators included, US$ 22 a year, subscribed from inside the app (1.23.0 or later). Details in its [llms.txt](https://pay.urutau.xyz/llms.txt).
 
 ## Source and documentation
 
@@ -176,9 +176,9 @@ Only what it needs to fetch public data: coin IDs to the quote service (CoinGeck
 
 Yes. Every coin has a candlestick chart from 15 minutes to 1 month, with 23 indicators (moving averages, Bollinger, MACD, RSI and others) and drawing tools, including Fibonacci retracement and projection. Drawings are saved per coin on your computer, at no cost and without an account.
 
-### Can I use it on more than one computer?
+### Can I use it on my phone or on more than one computer?
 
-Yes. Install it on each computer and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
+Yes. On the phone, or in any browser, you see everything at app.urutau.xyz with Urutau Sync: it only reads, and adding or editing stays on the computer. On computers, install it on each one and move your data with the JSON export and import. Urutau Sync, the optional paid service, keeps several devices in sync, charts and drawings included, with end-to-end encryption, which is what protects your data. The key is created on your computer when you subscribe, you save it, and it is never sent to us: Urutau Sync cannot decrypt your data.
 
 ### How does Urutau compare with rotki, CoinStats, DeBank and Delta?
 
@@ -236,9 +236,9 @@ Só o necessário para buscar dados públicos: IDs de moedas para o serviço de 
 
 Sim. Cada moeda tem um gráfico de velas de 15 minutos a 1 mês, com 23 indicadores (médias móveis, Bollinger, MACD, IFR e outros) e ferramentas de desenho, inclusive retração e projeção de Fibonacci. Os desenhos ficam salvos por moeda no seu computador, sem custo e sem conta.
 
-### Dá para usar em mais de um computador?
+### Dá para usar no celular ou em mais de um computador?
 
-Sim. Instale em cada computador e leve os dados com a exportação e importação em JSON. O Urutau Sync, serviço pago opcional, mantém vários dispositivos em sincronia, inclusive os gráficos e desenhos, com criptografia de ponta a ponta, que é o que protege os seus dados. A chave é criada no seu computador quando você assina, você a guarda, e ela nunca é enviada para nós: o Urutau Sync não consegue descriptografar os seus dados.
+Sim. No celular, ou em qualquer navegador, você vê tudo em app.urutau.xyz com o Urutau Sync: é só consulta, e lançar ou editar continua no computador. Nos computadores, instale em cada um e leve os dados com a exportação e importação em JSON. O Urutau Sync, serviço pago opcional, mantém vários dispositivos em sincronia, inclusive os gráficos e desenhos, com criptografia de ponta a ponta, que é o que protege os seus dados. A chave é criada no seu computador quando você assina, você a guarda, e ela nunca é enviada para nós: o Urutau Sync não consegue descriptografar os seus dados.
 
 ### Qual a diferença entre o Urutau e o rotki, CoinStats, DeBank ou Delta?
 
@@ -627,7 +627,7 @@ CoinStats and Urutau make opposite trades. CoinStats gives you convenience: conn
 ### Where CoinStats is stronger
 
 - **Automatic sync.** Trades and balances arrive by themselves. In Urutau, you record what is outside Aave V3.
-- **Mobile.** It has phone apps, widgets and price alerts. Urutau is a desktop app.
+- **Mobile.** It has phone apps, widgets and price alerts. Urutau is a desktop app; on the phone you can only view your data, with the paid Urutau Sync.
 - **Breadth.** Solana, NFTs, perpetuals and thousands of protocols, which Urutau does not cover.
 - **Getting started with a complex portfolio.** Connecting ten wallets is faster than typing in ten wallets.
 
@@ -746,7 +746,7 @@ Delta, owned by eToro, puts stocks, funds, currencies and crypto in one polished
 ### Where Delta is stronger
 
 - **Every asset class.** Stocks and funds have live quotes. In Urutau, they would be manual assets.
-- **Mobile.** It was made for the phone, and Urutau is a desktop app.
+- **Mobile.** It was made for the phone, and Urutau is a desktop app; on the phone you can only view your data, with the paid Urutau Sync.
 - **Automatic connections.** It links brokers and exchanges with read-only access.
 - **Languages.** It is available in 18, against two in Urutau.
 
@@ -1153,7 +1153,7 @@ O CoinStats e o Urutau fazem escolhas opostas. O CoinStats oferece conveniência
 ### Onde o CoinStats é mais forte
 
 - **Sincronização automática.** Operações e saldos chegam sozinhos. No Urutau, você registra o que está fora da Aave V3.
-- **Celular.** Ele tem apps, widgets e alertas de preço. O Urutau é um app desktop.
+- **Celular.** Ele tem apps, widgets e alertas de preço. O Urutau é um app desktop; no celular dá só para consultar os dados, com o Urutau Sync, que é pago.
 - **Abrangência.** Solana, NFTs, perpétuos e milhares de protocolos, que o Urutau não cobre.
 - **Começar com um portfólio complexo.** Conectar dez carteiras é mais rápido do que digitar dez carteiras.
 
@@ -1274,7 +1274,7 @@ O Delta, da eToro, reúne ações, fundos, moedas e cripto num app bem-acabado. 
 ### Onde o Delta é mais forte
 
 - **Todas as classes de ativos.** Ações e fundos têm cotação ao vivo. No Urutau, seriam ativos manuais.
-- **Celular.** Ele foi feito para o telefone, e o Urutau é um app desktop.
+- **Celular.** Ele foi feito para o telefone, e o Urutau é um app desktop; no celular dá só para consultar os dados, com o Urutau Sync, que é pago.
 - **Conexões automáticas.** Ele liga corretoras e exchanges com acesso somente leitura.
 - **Idiomas.** São 18, contra dois do Urutau.
 
