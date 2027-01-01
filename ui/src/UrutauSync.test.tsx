@@ -85,7 +85,7 @@ describe("Urutau Sync in Preferences", () => {
     await openPrefs();
     const text = card().textContent!;
     expect(text).toContain("US$ 22 por ano");
-    expect(text).toContain("US$ 18");
+    expect(text).toContain("é descontado");
     expect(text).not.toMatch(/pasta|grátis/i);
     expect(text).toContain("A criptografia é o que protege os seus dados");
     expect(text).toContain("o Urutau não tem como descriptografar nada");
