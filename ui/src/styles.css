@@ -2492,6 +2492,11 @@ table.cmc-tokens .warn-text {
   margin: 0;
   padding-left: 1.3em;
 }
+/* Breaks only after a hyphen, so no group of the code is split. */
+.sync-link .sync-key {
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
 .sync-link p {
   margin: 0;
   text-align: center;
