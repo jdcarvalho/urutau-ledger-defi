@@ -504,6 +504,9 @@ const ptBR = {
     rpc: "RPC por rede",
     rpcHint: "Opcional; somente HTTPS. Usado quando a API da Aave V3 falha.",
     hfAlert: "Alerta de health factor abaixo de",
+    hfNotify: "Notificação do sistema quando o health factor cair abaixo do limite",
+    hfNotifyHint:
+      "Com o Urutau aberto, as posições na Aave são lidas a cada 15 minutos, mesmo com a atualização automática desligada.",
     display: "Exibição",
     hideSmall: "Ocultar saldos pequenos",
     smallThreshold: "Limite de saldo pequeno (moeda base)",
@@ -554,7 +557,7 @@ const ptBR = {
   },
   sync: {
     title: "Urutau Sync",
-    intro: "Use o Urutau em mais de um computador, com os mesmos dados em todos.",
+    intro: "Use o Urutau em mais de um computador e consulte tudo no celular, com os mesmos dados.",
     point1: "Carteiras, transações, posições Aave e classificações vão e voltam sozinhas.",
     point2:
       "A criptografia é o que protege os seus dados: tudo sai deste computador já criptografado, e o servidor só guarda o que não consegue ler.",
@@ -562,14 +565,14 @@ const ptBR = {
       "Ao assinar, você guarda a chave que abre os seus dados. Ela é criada no seu computador e nunca é enviada: o Urutau não tem como descriptografar nada.",
     point4: "Sem e-mail e sem cadastro: a conta é só um número e essa chave.",
     price: "US$ 22 por ano.",
-    priceDonor: "Quem doou ao Urutau paga US$ 18. Pagamento em cripto.",
+    priceDonor: "O que você doou ao Urutau é descontado, uma vez. Pagamento em cripto.",
     subscribe: "Assinar",
     chartsTitle: "Os gráficos também sincronizam:",
     charts:
       "indicadores, linhas, Fibonacci e textos de cada moeda, com as cores e os períodos que você escolheu.",
-    promo: "Use o Urutau em mais de um computador",
+    promo: "O seu Urutau em outros computadores e no celular",
     promoText:
-      "Carteiras, transações, Aave e também os seus gráficos, iguais em todos, com criptografia de ponta a ponta.",
+      "Carteiras, transações, Aave e também os seus gráficos, iguais em todos os computadores, com criptografia de ponta a ponta. No celular, carteiras e Aave para consulta.",
     promoLearn: "Conheça",
     promoSubscribe: "Contrate",
     promoHide: "Não mostrar mais",
@@ -667,7 +670,7 @@ const ptBR = {
       "O Urutau é gratuito, de código aberto e sem anúncios. Se ele ajuda você a cuidar do seu patrimônio, considere uma doação em cripto.",
     coins: "USDT, USDC, Bitcoin e dezenas de outras moedas, na rede que preferir.",
     oneOff: "Avulsa, a partir de US$ 5, sem cobrança recorrente.",
-    syncCode: "Cada doação gera um código para o Urutau Sync por US$ 18 ao ano em vez de US$ 22.",
+    syncCode: "O valor doado é descontado de um ano do Urutau Sync, com o código que a doação gera.",
     button: "Doar",
     note: "A página de pagamento segura em pay.urutau.xyz abre no navegador, processada pela NOWPayments. Doações são voluntárias e não são reembolsáveis. Obrigado pelo apoio!",
   },
@@ -710,6 +713,9 @@ const ptBR = {
     deleted: "Conta removida",
     healthFactor: "Health factor",
     hfAlert: "Health factor abaixo de {{limit}}",
+    hfLow: "{{account}}: health factor em {{hf}}",
+    hfLowText: "{{market}}, abaixo do seu limite de {{limit}}.",
+    hfLowOpen: "Ver posição",
     hfNone: "∞ (sem dívida)",
     netWorth: "Patrimônio líquido",
     capitalAtRisk: "Capital em risco",
@@ -898,10 +904,6 @@ const ptBR = {
   },
   crypt: {
     title: "Criptografia do arquivo",
-    noticeTitle: "Novo: criptografe o seu banco de dados.",
-    noticeText: "É opcional e não exige senha. Seus dados atuais são mantidos.",
-    noticeOpen: "Ver em Preferências",
-    noticeHide: "Não mostrar de novo",
     intro:
       "Opcional. Criptografa o banco e os backups automáticos. Você não precisa criar senha: a chave fica no cofre do sistema.",
     limits:

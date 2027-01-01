@@ -22,6 +22,11 @@ language: string,
  */
 displayUnits: Array<string>, healthFactorAlert: string, 
 /**
+ * Notify through the operating system when a health factor falls below the limit. Reads the
+ * positions every 15 minutes with the app open, even with auto-refresh off.
+ */
+healthFactorNotify: boolean, 
+/**
  * chain slug → RPC URL
  */
 rpcUrls: { [key in string]?: string }, hideSmallBalances: boolean, 

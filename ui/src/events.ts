@@ -5,6 +5,7 @@ export type BackendEvent =
   | "defi-synced"
   | "urutau-synced"
   | "rebalance-suggested"
+  | "health-factor-low"
   | "menu"
   | "open-file"
   | "app-locked"

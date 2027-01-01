@@ -1059,6 +1059,10 @@ table.mini {
 .field.narrow {
   flex: 0 0 140px;
 }
+/* Stacked in a card, the 140px above would be height, not width. */
+.form > .field.narrow {
+  flex: none;
+}
 .field.inline {
   flex-direction: row;
   align-items: center;
@@ -2208,18 +2212,56 @@ p.draw-editor {
   color: var(--muted);
 }
 
-/* New-version banner and Preferences › About › Updates */
-.update-banner,
-.encryption-notice {
+/* Notices above the screen, and Preferences › About › Updates */
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.notices:empty {
+  display: none;
+}
+.notice {
+  --tone: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--tone);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.notice.urgent {
+  --tone: var(--down);
+  border-color: var(--down);
+  background: color-mix(in srgb, var(--down) 10%, var(--surface));
+}
+.notice-icon {
+  flex: none;
+  width: 20px;
+  text-align: center;
+  color: var(--tone);
+  font-weight: 700;
+}
+.notice-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.notice-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  margin-bottom: 16px;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  justify-content: flex-end;
+  gap: 6px;
+}
+.notice-actions .btn {
+  white-space: nowrap;
+}
+.notice-close {
+  flex: none;
 }
 .updates-box {
   margin-top: 14px;

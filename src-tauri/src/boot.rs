@@ -92,6 +92,7 @@ fn ready(
     app.set_menu(crate::app_menu(app)?)?;
     tray::create(app)?;
     scheduler::start(app.clone());
+    crate::hf_alert::start(app.clone());
     Ok(())
 }
 

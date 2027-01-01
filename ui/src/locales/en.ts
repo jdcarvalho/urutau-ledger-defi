@@ -507,6 +507,9 @@ const en: Shape<Messages> = {
     rpc: "RPC per network",
     rpcHint: "Optional; HTTPS only. Used when the Aave V3 API fails.",
     hfAlert: "Alert when health factor is below",
+    hfNotify: "System notification when the health factor falls below the limit",
+    hfNotifyHint:
+      "With Urutau open, Aave positions are read every 15 minutes, even with auto-refresh off.",
     display: "Display",
     hideSmall: "Hide small balances",
     smallThreshold: "Small balance threshold (base currency)",
@@ -558,7 +561,7 @@ const en: Shape<Messages> = {
   },
   sync: {
     title: "Urutau Sync",
-    intro: "Use Urutau on more than one computer, with the same data on all of them.",
+    intro: "Use Urutau on more than one computer and check everything on your phone, with the same data.",
     point1: "Wallets, transactions, Aave positions and classifications go back and forth by themselves.",
     point2:
       "Encryption is what protects your data: everything leaves this computer already encrypted, and the server only keeps what it can't read.",
@@ -566,13 +569,13 @@ const en: Shape<Messages> = {
       "When you subscribe, you save the key that opens your data. It is created on your computer and never sent: Urutau has no way to decrypt anything.",
     point4: "No email and no sign-up: the account is just a number and that key.",
     price: "US$ 22 a year.",
-    priceDonor: "Urutau donors pay US$ 18. Paid in crypto.",
+    priceDonor: "What you donated to Urutau comes off the price, once. Paid in crypto.",
     subscribe: "Subscribe",
     chartsTitle: "Charts sync too:",
     charts: "each coin's indicators, lines, Fibonacci and texts, with the colors and periods you chose.",
-    promo: "Use Urutau on more than one computer",
+    promo: "Your Urutau on other computers and on your phone",
     promoText:
-      "Wallets, transactions, Aave and your charts too, the same on all of them, with end-to-end encryption.",
+      "Wallets, transactions, Aave and your charts too, the same on every computer, with end-to-end encryption. On the phone, wallets and Aave to look at.",
     promoLearn: "Learn more",
     promoSubscribe: "Subscribe",
     promoHide: "Don't show again",
@@ -668,7 +671,7 @@ const en: Shape<Messages> = {
       "Urutau is free, open source and ad-free. If it helps you look after your holdings, consider a crypto donation.",
     coins: "USDT, USDC, Bitcoin and dozens of other coins, on the network you prefer.",
     oneOff: "One-off, from US$ 5, with no recurring charge.",
-    syncCode: "Each donation gives a code for Urutau Sync at US$ 18 a year instead of US$ 22.",
+    syncCode: "What you donate comes off the price of one year of Urutau Sync, with the code the donation gives.",
     button: "Donate",
     note: "The secure payment page at pay.urutau.xyz opens in your browser, processed by NOWPayments. Donations are voluntary and non-refundable. Thank you for your support!",
   },
@@ -711,6 +714,9 @@ const en: Shape<Messages> = {
     deleted: "Account removed",
     healthFactor: "Health factor",
     hfAlert: "Health factor below {{limit}}",
+    hfLow: "{{account}}: health factor at {{hf}}",
+    hfLowText: "{{market}}, below your limit of {{limit}}.",
+    hfLowOpen: "See position",
     hfNone: "∞ (no debt)",
     netWorth: "Net worth",
     capitalAtRisk: "Capital at risk",
@@ -897,10 +903,6 @@ const en: Shape<Messages> = {
   },
   crypt: {
     title: "File encryption",
-    noticeTitle: "New: encrypt your database.",
-    noticeText: "It's optional and needs no password. Your current data is kept.",
-    noticeOpen: "See in Preferences",
-    noticeHide: "Don't show again",
     intro:
       "Optional. Encrypts the database and the automatic backups. You don't need to create a password: the key stays in the system vault.",
     limits:

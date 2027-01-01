@@ -6,6 +6,28 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+## [1.26.0] — 2027-01-02
+
+### Added
+- **Health factor notification**: the system warns you when an Aave market falls below the limit set
+  in Preferences, even with the window hidden. It warns once, and again only if the distance to
+  liquidation halves or if the position recovers and falls again. With the app locked, the
+  notification shows neither the account nor the number.
+  - With Urutau open, positions are read every 15 minutes even with auto-refresh off. It can be
+    turned off in Preferences → DeFi.
+  - A notice inside the app opens the position.
+
+### Changed
+- **Urutau Sync**: the whole donation now comes off the price of one year, instead of a fixed
+  US$ 18 for donors. The invitation also mentions the phone.
+- The notices above the Dashboard (health factor and new version) share one compact layout.
+
+### Removed
+- The notice suggesting to encrypt the database. The option stays in Preferences → Database.
+
+### Fixed
+- Empty space below the short fields in Preferences.
+
 ## [1.25.0] — 2027-01-01
 
 ### Added

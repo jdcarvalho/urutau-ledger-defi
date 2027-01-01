@@ -662,6 +662,9 @@ pub fn delete_defi_account(app: AppHandle, ctx: State<'_, Ctx>, id: String) -> C
 
 pub async fn do_sync(app: &AppHandle, ctx: &Ctx, account_id: &str) -> SyncResult {
     let r = svc::sync_defi(ctx, account_id).await;
+    if r.snapshot_at.is_some() {
+        crate::hf_alert::check(app, ctx, account_id);
+    }
     let _ = app.emit(
         "defi-synced",
         serde_json::json!({ "accountId": account_id, "result": &r }),

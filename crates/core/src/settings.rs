@@ -19,6 +19,9 @@ pub struct Settings {
     pub display_units: Vec<String>,
     #[ts(type = "string")]
     pub health_factor_alert: Decimal,
+    /// Notify through the operating system when a health factor falls below the limit. Reads the
+    /// positions every 15 minutes with the app open, even with auto-refresh off.
+    pub health_factor_notify: bool,
     /// chain slug → RPC URL
     pub rpc_urls: std::collections::BTreeMap<String, String>,
     pub hide_small_balances: bool,
@@ -60,6 +63,7 @@ impl Default for Settings {
             language: "en".into(),
             display_units: vec!["BRL".into(), "USD".into(), "BTC".into()],
             health_factor_alert: Decimal::new(15, 1),
+            health_factor_notify: true,
             rpc_urls: Default::default(),
             hide_small_balances: false,
             small_balance_threshold: Decimal::ONE,
