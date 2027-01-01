@@ -507,6 +507,9 @@ const en: Shape<Messages> = {
     rpc: "RPC per network",
     rpcHint: "Optional; HTTPS only. Used when the Aave V3 API fails.",
     hfAlert: "Alert when health factor is below",
+    hfNotify: "System notification when the health factor falls below the limit",
+    hfNotifyHint:
+      "With Urutau open, Aave positions are read every 15 minutes, even with auto-refresh off.",
     display: "Display",
     hideSmall: "Hide small balances",
     smallThreshold: "Small balance threshold (base currency)",
@@ -558,7 +561,7 @@ const en: Shape<Messages> = {
   },
   sync: {
     title: "Urutau Sync",
-    intro: "Use Urutau on more than one computer, with the same data on all of them.",
+    intro: "Use Urutau on more than one computer and check everything on your phone, with the same data.",
     point1: "Wallets, transactions, Aave positions and classifications go back and forth by themselves.",
     point2:
       "Encryption is what protects your data: everything leaves this computer already encrypted, and the server only keeps what it can't read.",
@@ -570,9 +573,9 @@ const en: Shape<Messages> = {
     subscribe: "Subscribe",
     chartsTitle: "Charts sync too:",
     charts: "each coin's indicators, lines, Fibonacci and texts, with the colors and periods you chose.",
-    promo: "Use Urutau on more than one computer",
+    promo: "Your Urutau on other computers and on your phone",
     promoText:
-      "Wallets, transactions, Aave and your charts too, the same on all of them, with end-to-end encryption.",
+      "Wallets, transactions, Aave and your charts too, the same on every computer, with end-to-end encryption. On the phone, wallets and Aave to look at.",
     promoLearn: "Learn more",
     promoSubscribe: "Subscribe",
     promoHide: "Don't show again",
@@ -711,6 +714,9 @@ const en: Shape<Messages> = {
     deleted: "Account removed",
     healthFactor: "Health factor",
     hfAlert: "Health factor below {{limit}}",
+    hfLow: "{{account}}: health factor at {{hf}}",
+    hfLowText: "{{market}}, below your limit of {{limit}}.",
+    hfLowOpen: "See position",
     hfNone: "∞ (no debt)",
     netWorth: "Net worth",
     capitalAtRisk: "Capital at risk",

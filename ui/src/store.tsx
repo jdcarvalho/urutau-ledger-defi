@@ -56,6 +56,15 @@ export type Dialog =
   | { kind: "donate" }
   | null;
 
+/** A market that fell below the health factor limit, as the backend reports it. */
+export interface HealthFactorLow {
+  accountId: string;
+  label: string;
+  marketName: string;
+  healthFactor: string;
+  limit: string;
+}
+
 export interface Toast {
   id: number;
   text: string;
@@ -83,6 +92,8 @@ interface Ctx {
   lastRefresh: RefreshResult | null;
   toasts: Toast[];
   toast: (text: string, kind?: Toast["kind"]) => void;
+  hfLow: HealthFactorLow[];
+  dismissHfLow: (a: HealthFactorLow) => void;
   /** Runs an action, toasting translated errors; returns undefined on failure. */
   run: <T>(fn: () => Promise<T>, success?: string) => Promise<T | undefined>;
   saveSettings: (s: Settings) => Promise<boolean>;
@@ -197,6 +208,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [run, reload],
   );
 
+  const [hfLow, setHfLow] = useState<HealthFactorLow[]>([]);
+  const dismissHfLow = useCallback((a: HealthFactorLow) => setHfLow((all) => all.filter((x) => x !== a)), []);
+
   const togglePrivacy = useCallback(() => {
     if (!settings) return;
     void saveSettings({ ...settings, privacyMode: !settings.privacyMode });
@@ -259,6 +273,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
           void notify(tr("app.title"), tr("rebalance.notification", { wallet: w.name }));
         void latest.current.reload();
       }),
+      onBackendEvent<HealthFactorLow>("health-factor-low", (a) =>
+        setHfLow((all) => [
+          ...all.filter((x) => x.accountId !== a.accountId || x.marketName !== a.marketName),
+          a,
+        ]),
+      ),
       onBackendEvent<string>("menu", (m) => {
         if (m === "new-wallet") setDialog({ kind: "wallet", wallet: null });
         else if (m === "new-transaction") setDialog({ kind: "tx", opts: {} });
@@ -297,6 +317,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     lastRefresh,
     toasts,
     toast,
+    hfLow,
+    dismissHfLow,
     run,
     saveSettings,
   };

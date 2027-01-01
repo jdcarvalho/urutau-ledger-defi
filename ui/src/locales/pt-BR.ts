@@ -504,6 +504,9 @@ const ptBR = {
     rpc: "RPC por rede",
     rpcHint: "Opcional; somente HTTPS. Usado quando a API da Aave V3 falha.",
     hfAlert: "Alerta de health factor abaixo de",
+    hfNotify: "Notificação do sistema quando o health factor cair abaixo do limite",
+    hfNotifyHint:
+      "Com o Urutau aberto, as posições na Aave são lidas a cada 15 minutos, mesmo com a atualização automática desligada.",
     display: "Exibição",
     hideSmall: "Ocultar saldos pequenos",
     smallThreshold: "Limite de saldo pequeno (moeda base)",
@@ -554,7 +557,7 @@ const ptBR = {
   },
   sync: {
     title: "Urutau Sync",
-    intro: "Use o Urutau em mais de um computador, com os mesmos dados em todos.",
+    intro: "Use o Urutau em mais de um computador e consulte tudo no celular, com os mesmos dados.",
     point1: "Carteiras, transações, posições Aave e classificações vão e voltam sozinhas.",
     point2:
       "A criptografia é o que protege os seus dados: tudo sai deste computador já criptografado, e o servidor só guarda o que não consegue ler.",
@@ -567,9 +570,9 @@ const ptBR = {
     chartsTitle: "Os gráficos também sincronizam:",
     charts:
       "indicadores, linhas, Fibonacci e textos de cada moeda, com as cores e os períodos que você escolheu.",
-    promo: "Use o Urutau em mais de um computador",
+    promo: "O seu Urutau em outros computadores e no celular",
     promoText:
-      "Carteiras, transações, Aave e também os seus gráficos, iguais em todos, com criptografia de ponta a ponta.",
+      "Carteiras, transações, Aave e também os seus gráficos, iguais em todos os computadores, com criptografia de ponta a ponta. No celular, carteiras e Aave para consulta.",
     promoLearn: "Conheça",
     promoSubscribe: "Contrate",
     promoHide: "Não mostrar mais",
@@ -710,6 +713,9 @@ const ptBR = {
     deleted: "Conta removida",
     healthFactor: "Health factor",
     hfAlert: "Health factor abaixo de {{limit}}",
+    hfLow: "{{account}}: health factor em {{hf}}",
+    hfLowText: "{{market}}, abaixo do seu limite de {{limit}}.",
+    hfLowOpen: "Ver posição",
     hfNone: "∞ (sem dívida)",
     netWorth: "Patrimônio líquido",
     capitalAtRisk: "Capital em risco",

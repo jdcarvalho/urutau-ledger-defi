@@ -1303,6 +1303,17 @@ pub fn history_since(acc: &DefiAccount) -> Option<DateTime<Utc>> {
     }
 }
 
+/// Reads only the on-chain position, for the health factor alert.
+pub async fn refresh_defi_snapshot(ctx: &Ctx, account_id: &str) -> CmdResult<()> {
+    let acc = ctx.store().defi_account(account_id)?;
+    let snap = ctx
+        .aave()
+        .fetch_snapshot(&acc.id, &acc.address, &acc.chains)
+        .await?;
+    ctx.store().save_defi_snapshot(&snap)?;
+    Ok(())
+}
+
 /// Reads the on-chain position and new history events. Existing classifications are kept.
 pub async fn sync_defi(ctx: &Ctx, account_id: &str) -> SyncResult {
     let mut result = SyncResult {

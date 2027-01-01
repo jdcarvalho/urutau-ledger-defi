@@ -22,7 +22,7 @@ struct Labels {
 
 /// Health factor with 2 decimals, truncated like Aave's own site (1.479 → 1.47), so the risk never
 /// looks lower than it is.
-fn hf_text(h: Decimal) -> String {
+pub fn hf_text(h: Decimal) -> String {
     format!("{:.2}", h.trunc_with_scale(2))
 }
 

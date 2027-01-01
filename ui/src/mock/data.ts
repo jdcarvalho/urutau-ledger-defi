@@ -100,6 +100,7 @@ export function seed(): MockDb {
     language: "pt-BR",
     displayUnits: ["BRL", "USD", "BTC", "ETH"],
     healthFactorAlert: "1.5",
+    healthFactorNotify: true,
     rpcUrls: {},
     hideSmallBalances: false,
     smallBalanceThreshold: "1",

@@ -1059,6 +1059,10 @@ table.mini {
 .field.narrow {
   flex: 0 0 140px;
 }
+/* Stacked in a card, the 140px above would be height, not width. */
+.form > .field.narrow {
+  flex: none;
+}
 .field.inline {
   flex-direction: row;
   align-items: center;
@@ -2220,6 +2224,10 @@ p.draw-editor {
   border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+.update-banner.hf-banner {
+  border-color: var(--down);
+  background: color-mix(in srgb, var(--down) 10%, var(--surface));
 }
 .updates-box {
   margin-top: 14px;

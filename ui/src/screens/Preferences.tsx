@@ -405,6 +405,15 @@ export function Preferences() {
             onChange={(e) => set("healthFactorAlert", e.target.value)}
           />
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={draft.healthFactorNotify}
+            onChange={(e) => set("healthFactorNotify", e.target.checked)}
+          />
+          {t("prefs.hfNotify")}
+        </label>
+        <small className="muted">{t("prefs.hfNotifyHint")}</small>
         <fieldset className="field">
           <legend>{t("prefs.rpc")}</legend>
           <small className="muted">{t("prefs.rpcHint")}</small>

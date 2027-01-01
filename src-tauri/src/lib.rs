@@ -4,6 +4,7 @@ mod boot;
 mod commands;
 mod db_crypt;
 mod db_location;
+mod hf_alert;
 mod lock;
 mod scheduler;
 mod secrets;

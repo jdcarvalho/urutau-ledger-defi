@@ -104,6 +104,8 @@ pub struct Ctx {
     /// One Urutau Sync at a time (scheduler and "sync now").
     pub urutau_sync_lock: tokio::sync::Mutex<()>,
     pub notified: Mutex<Notified>,
+    /// Health factor warnings already sent in this session.
+    pub hf_warned: Mutex<crate::hf_alert::Warned>,
     /// Candles of the asset chart, with their own cache.
     pub candles: portfolio_quotes::CandleService,
     /// Coins whose daily price series was already downloaded in this session.
@@ -126,6 +128,7 @@ impl Ctx {
             refresh_lock: tokio::sync::Mutex::new(()),
             urutau_sync_lock: tokio::sync::Mutex::new(()),
             notified: Mutex::new(HashMap::new()),
+            hf_warned: Default::default(),
             candles: portfolio_quotes::CandleService::new(secrets::get("coingecko")),
             history_prefetched: Mutex::new(Default::default()),
         };

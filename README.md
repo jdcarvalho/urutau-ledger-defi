@@ -94,7 +94,8 @@ new average cost. Record, snooze or dismiss it with one click.
 
 **Aave V3**
 - Read-only positions by address or ENS, across 11 networks, with incremental history.
-- Health factor alert and a notice for new deposits.
+- Health factor alert, with a system notification while the app is open, and a notice for new
+  deposits.
 - Withdrawals split into recovered capital and realized profit, sent to your HODL wallet.
 - Reconciliation of interest and history gaps, with a one-click adjustment.
 
