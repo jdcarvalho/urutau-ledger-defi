@@ -452,6 +452,68 @@ mod tests {
         ));
     }
 
+    /// The whole linking against the real API, where every account counts as paid:
+    /// `npx wrangler dev --var ALL_ACTIVE:1` in urutau-sync/api, then
+    /// `URUTAU_SYNC_API=http://localhost:8787 cargo test -p portfolio-sync --features http -- --ignored local_service`.
+    #[test]
+    #[ignore]
+    fn local_service_links_a_phone_that_only_reads() {
+        let base = std::env::var("URUTAU_SYNC_API").expect("URUTAU_SYNC_API");
+        let number = new_account_number().unwrap();
+        let new = || HttpTransport::new(&base, &number).unwrap();
+        let kdf = KdfParams::insecure_for_tests();
+        let mut mac = Session::create(new(), "d-live00000001", PHRASE, kdf).unwrap();
+        let hlc = Clock::new("d-live00000001", None).unwrap().tick(1);
+        mac.push(vec![Op::put(Entity::Wallet, "w", hlc, json!({"n": 1}))])
+            .unwrap();
+        let mut owner = new();
+        owner.authenticate(&mac.keys().auth_token());
+        owner.web_app_available().unwrap();
+
+        let (code, reader) = crate::link::create(&number, mac.keys()).unwrap();
+        let made = owner.create_reader(&reader).unwrap();
+        assert!(made.expires_in > 0 && owner.readers().unwrap().is_empty());
+        let claim = || {
+            let id = crate::link::link_id(&code).unwrap();
+            owner
+                .client
+                .post(format!("{base}/v1/links/claim"))
+                .json(&json!({"linkId": id, "platform": "android"}))
+                .send()
+                .unwrap()
+        };
+        let got: serde_json::Value = claim().json().unwrap();
+        assert_eq!(claim().status(), StatusCode::NOT_FOUND);
+        let phone = crate::link::accept(&code, got["sealed"].as_str().unwrap()).unwrap();
+
+        let as_phone = |rb: RequestBuilder| {
+            rb.header("authorization", format!("Urutau-Read {}", phone.access))
+                .send()
+                .unwrap()
+        };
+        let read = || {
+            let url = owner.url(&format!("/{}/batches/read", phone.account));
+            as_phone(owner.client.post(url).json(&json!({"cursor": {}})))
+        };
+        let page: Page = read().json().unwrap();
+        let w = &page.batches[0];
+        let sealed = B64.decode(&w.sealed).unwrap();
+        let scope = account_scope(&phone.account);
+        let batch =
+            crate::batch::open_batch_with(&phone.data_key, &scope, &w.device, w.seq, &sealed)
+                .unwrap();
+        assert_eq!(batch.ops[0].id, "w");
+        let delete = as_phone(owner.client.delete(owner.url(&format!("/{number}"))));
+        assert_eq!(delete.status(), StatusCode::UNAUTHORIZED);
+
+        let list = owner.readers().unwrap();
+        assert_eq!(list[0].platform.as_deref(), Some("android"));
+        assert_eq!(list[0].id, made.id);
+        owner.delete_reader(&made.id).unwrap();
+        assert_eq!(read().status(), StatusCode::UNAUTHORIZED);
+        owner.delete_account().unwrap();
+    }
+
     #[test]
     fn long_logs_are_read_in_pages() {
         let server = TestServer::start();
