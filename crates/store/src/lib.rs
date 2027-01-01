@@ -98,6 +98,8 @@ const MIGRATIONS: &[&str] = &[
     "#,
     // v9 — Urutau Sync: chart drawings and indicators
     sync::MIGRATION_CHARTS,
+    // v10 — Urutau Sync: history read from Aave and the wallet entries derived from it
+    sync::MIGRATION_HISTORY,
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;

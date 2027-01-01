@@ -818,8 +818,11 @@ fn own_capital_supply_takes_the_fee_out_of_the_source_wallet_too() {
     assert_eq!((out.quantity, out.fee), (dec!(0.3), dec!(0.01)));
     assert_eq!(out.fee_currency.as_deref(), Some("BTC"));
 
-    // A resync keeps it; back to leverage forgets it.
+    // A resync keeps it, and writes (so sends) nothing; back to leverage forgets it.
+    s.enable_sync().unwrap();
+    let queued = s.outbox_len().unwrap();
     sync_hold_entries(&mut s, "acc").unwrap();
+    assert_eq!(s.outbox_len().unwrap(), queued);
     assert_eq!(qty(&s), dec!(0.19));
     let e = mark(&mut s, Classification::Leverage, Some(dec!(0.31))).unwrap();
     assert_eq!(e.source_amount, None);

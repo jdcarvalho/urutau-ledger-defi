@@ -259,6 +259,21 @@ impl DefiEvent {
         )
     }
 
+    /// An event as it travels in Urutau Sync: without the user's decisions, which are a record of
+    /// their own. They start as the default for its type.
+    pub fn from_history(data: &serde_json::Value) -> Result<Self, serde_json::Error> {
+        let mut data = data.clone();
+        if let Some(m) = data.as_object_mut() {
+            let kind: DefiEventType =
+                serde_json::from_value(m.get("type").cloned().unwrap_or_default())?;
+            m.insert(
+                "classification".into(),
+                serde_json::to_value(Classification::default_for(kind))?,
+            );
+        }
+        serde_json::from_value(data)
+    }
+
     pub fn price_usd_at_date(&self) -> Option<Decimal> {
         let v = self.value_usd_at_date?;
         (!self.amount.is_zero()).then(|| v / self.amount.abs())
