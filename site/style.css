@@ -1543,7 +1543,7 @@ summary {
   font-size: 14px;
 }
 .sync-promo {
-  margin-top: 28px;
+  margin-bottom: clamp(56px, 8vw, 96px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1573,6 +1573,7 @@ summary {
 /* só o alto da tela: o resto fica cortado na borda de baixo do quadro */
 .sync-phone {
   flex: 0 0 210px;
+  align-self: flex-end;
   height: 250px;
   margin-bottom: calc(-1 * clamp(20px, 3vw, 30px));
   padding: 7px 7px 0;
