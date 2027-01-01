@@ -13,8 +13,9 @@ use serde::Deserialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use super::{Cursor, Envelope, Reading, Transport};
+use super::{account_scope, Cursor, Envelope, Reading, Transport};
 use crate::crypto::KeyFile;
+use crate::link::NewReader;
 use crate::{SyncError, SyncResult};
 
 /// An account number: 16 digits, no leading zero.
@@ -58,6 +59,25 @@ pub struct AccountStatus {
     pub active: bool,
     pub storage_bytes: u64,
     pub quota_bytes: u64,
+}
+
+/// A device that only reads, linked to the account.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Reader {
+    pub id: String,
+    pub platform: Option<String>,
+    pub linked_at: String,
+    pub last_seen_at: Option<String>,
+}
+
+/// A code waiting to be used.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReaderLink {
+    pub id: String,
+    /// Seconds.
+    pub expires_in: u32,
 }
 
 pub struct HttpTransport {
@@ -142,6 +162,45 @@ impl HttpTransport {
         let rb = self.authed(self.client.delete(self.url(&format!("/{}", self.account))))?;
         Self::send(rb).map(|_| ())
     }
+
+    /// Whether the web app is open to the public. A service from before it says no.
+    pub fn web_app_available(&self) -> SyncResult<bool> {
+        #[derive(Deserialize)]
+        struct Body {
+            available: bool,
+        }
+        match Self::send(self.client.get(format!("{}/v1/web-app", self.base))) {
+            Ok(res) => Ok(Self::json::<Body>(res)?.available),
+            Err(SyncError::NotFound) => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
+    pub fn create_reader(&self, r: &NewReader) -> SyncResult<ReaderLink> {
+        let url = self.url(&format!("/{}/readers", self.account));
+        let rb = self.authed(self.client.post(url).json(r))?;
+        Self::json(Self::send(rb)?)
+    }
+
+    pub fn readers(&self) -> SyncResult<Vec<Reader>> {
+        #[derive(Deserialize)]
+        struct Body {
+            readers: Vec<Reader>,
+        }
+        let url = self.url(&format!("/{}/readers", self.account));
+        let rb = self.authed(self.client.get(url))?;
+        Ok(Self::json::<Body>(Self::send(rb)?)?.readers)
+    }
+
+    /// Removes a linked device, or cancels a code not used yet.
+    pub fn delete_reader(&self, id: &str) -> SyncResult<()> {
+        if !super::valid_device_id(id) {
+            return Err(SyncError::Invalid("reader id".into()));
+        }
+        let url = self.url(&format!("/{}/readers/{id}", self.account));
+        let rb = self.authed(self.client.delete(url))?;
+        Self::send(rb).map(|_| ())
+    }
 }
 
 fn sha256_hex(s: &str) -> String {
@@ -154,7 +213,7 @@ fn sha256_hex(s: &str) -> String {
 impl Transport for HttpTransport {
     /// Batches are bound to the account: one can't be replayed into another account.
     fn scope(&self) -> String {
-        format!("account:{}", self.account)
+        account_scope(&self.account)
     }
 
     fn key_file(&self) -> SyncResult<Option<KeyFile>> {

@@ -751,6 +751,41 @@ pub struct UrutauSyncStatus {
     pub waiting: u32,
 }
 
+/// A phone or browser linked to the account, which only reads.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct UrutauSyncPhone {
+    pub id: String,
+    /// `iphone`, `ipad`, `android`, `mac`, `windows`, `linux`, or unknown.
+    pub platform: Option<String>,
+    pub linked_at: String,
+    pub last_seen_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct UrutauSyncPhones {
+    /// The web app is open to the public: linking can be offered.
+    pub available: bool,
+    pub phones: Vec<UrutauSyncPhone>,
+}
+
+/// A one-time code to link a phone or browser.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct UrutauSyncLink {
+    /// The phone appears in the list with this id once it used the code.
+    pub id: String,
+    pub code: String,
+    /// The web app's address with the code after `#`, which browsers never send to a server.
+    pub url: String,
+    /// Seconds.
+    pub expires_in: u32,
+}
+
 /// What one sync did.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

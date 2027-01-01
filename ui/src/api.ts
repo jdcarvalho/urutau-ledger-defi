@@ -44,6 +44,8 @@ import type { TransferInput } from "./bindings/TransferInput";
 import type { SwapInput } from "./bindings/SwapInput";
 import type { PriceQuery } from "./bindings/PriceQuery";
 import type { UpdateInfo } from "./bindings/UpdateInfo";
+import type { UrutauSyncLink } from "./bindings/UrutauSyncLink";
+import type { UrutauSyncPhones } from "./bindings/UrutauSyncPhones";
 import type { UrutauSyncRun } from "./bindings/UrutauSyncRun";
 import type { UrutauSyncStatus } from "./bindings/UrutauSyncStatus";
 import type { Wallet } from "./bindings/Wallet";
@@ -188,6 +190,11 @@ export const api = {
   urutauSyncPay: (lang: string) => invoke<void>("urutau_sync_pay", { lang }),
   urutauSyncNow: () => invoke<UrutauSyncRun>("urutau_sync_now"),
   urutauSyncDisable: () => invoke<UrutauSyncStatus>("urutau_sync_disable"),
+  /** Phones and browsers linked to the account, which only read, and whether linking is offered. */
+  urutauSyncPhones: () => invoke<UrutauSyncPhones>("urutau_sync_phones"),
+  /** A one-time code; the phone shows up in the list with the same id once it used it. */
+  urutauSyncLinkPhone: () => invoke<UrutauSyncLink>("urutau_sync_link_phone"),
+  urutauSyncUnlinkPhone: (id: string) => invoke<void>("urutau_sync_unlink_phone", { id }),
   /** Erases the account from the service, for every computer; the local data stays. */
   urutauSyncDeleteAccount: () => invoke<UrutauSyncStatus>("urutau_sync_delete_account"),
 

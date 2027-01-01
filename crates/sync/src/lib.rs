@@ -12,6 +12,7 @@ pub mod crypto;
 pub mod db_key;
 pub mod engine;
 pub mod hlc;
+pub mod link;
 pub mod merge;
 pub mod op;
 pub mod recovery;

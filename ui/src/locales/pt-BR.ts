@@ -622,6 +622,29 @@ const ptBR = {
       "Excluir a conta {{account}} do Urutau Sync? Os dados criptografados e o tempo de assinatura que resta são apagados do servidor, para todos os computadores. Isso não pode ser desfeito. O que está neste computador continua aqui.",
     deviceHint:
       "Com o app aberto, suas mudanças saem em até meio minuto e as dos outros computadores chegam a cada 5 minutos.",
+    phones: {
+      title: "Celular e navegador",
+      intro:
+        "Veja suas carteiras e a Aave no celular ou em qualquer navegador, em app.urutau.xyz. É só consulta: nada pode ser alterado por lá.",
+      link: "Vincular celular",
+      step1: "No celular, abra app.urutau.xyz no navegador.",
+      step2: "No iPhone, adicione à Tela de Início e abra por ela antes de vincular.",
+      step3: "Toque em Ler código e aponte a câmera para esta tela.",
+      qrLabel: "Código para vincular o celular",
+      expires: "Vale por {{time}} e só pode ser usado uma vez.",
+      expired: "Este código expirou.",
+      again: "Gerar outro código",
+      noCamera: "Sem câmera, como em outro computador? Cole ou digite o código:",
+      warning: "Quem usar este código consegue ver os seus dados. Não o envie a ninguém.",
+      done: "Aparelho vinculado. Os seus dados já podem ser vistos nele.",
+      finish: "Concluir",
+      linkedAt: "vinculado em {{when}}",
+      seenAt: "visto em {{when}}",
+      unknown: "Outro aparelho",
+      unlink: "Desvincular",
+      unlinkConfirm:
+        "Desvincular {{name}}? Ele deixa de receber os seus dados. O que já foi baixado nele só sai quando for apagado no próprio aparelho.",
+    },
   },
 
   update: {
@@ -1035,7 +1058,8 @@ const ptBR = {
     },
     sync: {
       wrong_key: "A chave de recuperação não confere com a desta conta.",
-      key_kind: "Esta é a chave do banco de dados (URUTAU-DB-). Use a chave do Urutau Sync.",
+      key_kind:
+        "Esta não é a chave de recuperação do Urutau Sync. A do banco começa com URUTAU-DB- e o código do celular, com URUTAU-LINK-.",
       key_length: "A chave de recuperação tem 28 letras e números depois de URUTAU-.",
       key_char: "A chave tem um caractere que não existe numa chave do Urutau. Confira o que foi digitado.",
       key_typo: "A chave tem um erro de digitação. Confira letra por letra.",
@@ -1056,6 +1080,7 @@ const ptBR = {
       no_key:
         "A chave da sincronização não está neste computador. Desligue e entre de novo com a chave de recuperação.",
       already_on: "A sincronização já está ligada.",
+      too_many_phones: "O limite é de 10 aparelhos vinculados. Desvincule um para vincular outro.",
       off: "A sincronização está desligada.",
     },
 

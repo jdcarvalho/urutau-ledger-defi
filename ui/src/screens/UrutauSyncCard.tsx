@@ -6,6 +6,7 @@ import { errorText } from "../errors";
 import { onBackendEvent } from "../events";
 import { confirmAction } from "../files";
 import { useFmt } from "../store";
+import { LinkedPhones } from "./LinkedPhones";
 
 type Step =
   { kind: "idle" } | { kind: "key"; key: string } | { kind: "check"; key: string } | { kind: "join" };
@@ -400,6 +401,7 @@ function On({
         </button>
       </div>
       <p className="muted small">{t("sync.deviceHint")}</p>
+      <LinkedPhones />
     </>
   );
 }

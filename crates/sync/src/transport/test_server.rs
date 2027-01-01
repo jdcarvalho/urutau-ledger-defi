@@ -16,12 +16,15 @@ struct Account {
     active: bool,
     generation: u64,
     batches: BTreeMap<(String, u64), String>,
+    /// As received, with the id given and whether the code was used.
+    readers: Vec<(String, Value, bool)>,
 }
 
 #[derive(Default)]
 struct State {
     accounts: HashMap<String, Account>,
     page: usize,
+    web_app: bool,
 }
 
 pub struct TestServer {
@@ -68,6 +71,23 @@ impl TestServer {
         }
     }
 
+    /// Opens the web app to the public.
+    pub fn open_web_app(&self) {
+        self.state.lock().unwrap().web_app = true;
+    }
+
+    /// What a phone with the code does: takes the sealed part, once.
+    pub fn claim(&self, link_id: &str) -> Option<String> {
+        let mut st = self.state.lock().unwrap();
+        let r = st
+            .accounts
+            .values_mut()
+            .flat_map(|a| &mut a.readers)
+            .find(|r| !r.2 && r.1["linkHash"] == hex_sha256(link_id))?;
+        r.2 = true;
+        r.1["sealed"].as_str().map(str::to_string)
+    }
+
     /// Batches per read page.
     pub fn set_page(&self, n: usize) {
         self.state.lock().unwrap().page = n;
@@ -78,7 +98,7 @@ impl TestServer {
         let st = self.state.lock().unwrap();
         st.accounts
             .values()
-            .map(|a| format!("{} {:?}", a.key_file, a.batches))
+            .map(|a| format!("{} {:?} {:?}", a.key_file, a.batches, a.readers))
             .collect()
     }
 }
@@ -150,6 +170,7 @@ fn handle(state: &Mutex<State>, mut req: Request) {
                     active: true,
                     generation: 0,
                     batches: BTreeMap::new(),
+                    readers: vec![],
                 },
             );
             reply(
@@ -157,6 +178,10 @@ fn handle(state: &Mutex<State>, mut req: Request) {
                 201,
                 json!({ "number": number, "paidUntil": null, "active": true }),
             )
+        }
+        (Method::Get, ["v1", "web-app"]) => {
+            let available = st.web_app;
+            reply(req, 200, json!({ "available": available }))
         }
         (Method::Get, ["v1", "accounts", n, "keyfile"]) => match st.accounts.get(*n) {
             Some(a) => {
@@ -202,7 +227,32 @@ fn handle(state: &Mutex<State>, mut req: Request) {
                         .unwrap_or(0);
                     reply(req, 200, json!({ "seq": next }))
                 }
-                (_, ["batches", ..]) if !acc.active => err(req, 402, "inactive"),
+                (Method::Get, ["readers"]) => {
+                    let list: Vec<Value> = acc
+                        .readers
+                        .iter()
+                        .filter(|r| r.2)
+                        .map(|r| {
+                            json!({ "id": r.0, "platform": "iphone",
+                                    "linkedAt": "2027-01-01T00:00:00.000Z", "lastSeenAt": null })
+                        })
+                        .collect();
+                    reply(req, 200, json!({ "readers": list }))
+                }
+                (Method::Delete, ["readers", id]) => {
+                    acc.readers.retain(|r| r.0 != *id);
+                    reply(req, 200, json!({ "deleted": true }))
+                }
+                (Method::Post, ["readers"]) if acc.active => {
+                    acc.readers.retain(|r| r.2);
+                    if acc.readers.len() >= 10 {
+                        return err(req, 409, "too_many_readers");
+                    }
+                    let id = format!("reader-{}", acc.readers.len());
+                    acc.readers.push((id.clone(), body, false));
+                    reply(req, 201, json!({ "id": id, "expiresIn": 180 }))
+                }
+                (_, ["batches" | "readers", ..]) if !acc.active => err(req, 402, "inactive"),
                 (Method::Post, ["batches"]) => {
                     let device = body["device"].as_str().unwrap_or_default().to_string();
                     let seq = body["seq"].as_u64().unwrap_or(u64::MAX);

@@ -1620,6 +1620,44 @@ handlers.urutau_sync_disable = () => {
   urutauSync = syncOff();
   return urutauSync;
 };
+/** Phones linked in the preview. The web app counts as open; tests can close it. */
+export const mockPhones = {
+  available: true,
+  phones: [] as { id: string; platform: string | null; linkedAt: string; lastSeenAt: string | null }[],
+  pending: null as string | null,
+  /** What a phone that reads the code does. */
+  claim() {
+    if (!this.pending) return;
+    this.phones.push({
+      id: this.pending,
+      platform: "iphone",
+      linkedAt: new Date().toISOString(),
+      lastSeenAt: null,
+    });
+    this.pending = null;
+  },
+};
+let linkCount = 0;
+handlers.urutau_sync_phones = () => {
+  if (!urutauSync.enabled) fail("sync.off");
+  return { available: mockPhones.available, phones: [...mockPhones.phones] };
+};
+handlers.urutau_sync_link_phone = () => {
+  if (!urutauSync.enabled) fail("sync.off");
+  if (urutauSync.lastError === "sync.inactive") fail("sync.inactive");
+  mockPhones.pending = `phone-${++linkCount}`;
+  const code = "URUTAU-LINK-K7QM-4XRT-9BWD-2HNE-6YCP-3FA8-GMVJ";
+  return {
+    id: mockPhones.pending,
+    code,
+    url: `https://app.urutau.xyz/#vincular=${code}`,
+    expiresIn: 180,
+  };
+};
+handlers.urutau_sync_unlink_phone = ({ id }) => {
+  if (mockPhones.pending === id) mockPhones.pending = null;
+  mockPhones.phones = mockPhones.phones.filter((p) => p.id !== id);
+};
 handlers.urutau_sync_delete_account = () => {
   if (!urutauSync.enabled) fail("sync.off");
   urutauSync = syncOff();

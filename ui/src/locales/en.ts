@@ -623,6 +623,29 @@ const en: Shape<Messages> = {
       "Delete the Urutau Sync account {{account}}? The encrypted data and the remaining subscription time are erased from the server, for every computer. This can't be undone. What is on this computer stays here.",
     deviceHint:
       "While the app is open, your changes go out within half a minute and the other computers' arrive every 5 minutes.",
+    phones: {
+      title: "Phone and browser",
+      intro:
+        "See your wallets and Aave on your phone or in any browser, at app.urutau.xyz. It only reads: nothing can be changed from there.",
+      link: "Link a phone",
+      step1: "On the phone, open app.urutau.xyz in the browser.",
+      step2: "On an iPhone, add it to the Home Screen and open it from there before linking.",
+      step3: "Tap Scan code and point the camera at this screen.",
+      qrLabel: "Code to link the phone",
+      expires: "Valid for {{time}} and for one use only.",
+      expired: "This code expired.",
+      again: "Make another code",
+      noCamera: "No camera, as on another computer? Paste or type the code:",
+      warning: "Whoever uses this code can see your data. Don't send it to anyone.",
+      done: "Device linked. Your data can now be seen on it.",
+      finish: "Done",
+      linkedAt: "linked on {{when}}",
+      seenAt: "seen on {{when}}",
+      unknown: "Another device",
+      unlink: "Unlink",
+      unlinkConfirm:
+        "Unlink {{name}}? It stops receiving your data. What it already downloaded is only gone once erased on the device itself.",
+    },
   },
 
   update: {
@@ -1034,7 +1057,8 @@ const en: Shape<Messages> = {
     },
     sync: {
       wrong_key: "The recovery key does not match this account's.",
-      key_kind: "This is the database key (URUTAU-DB-). Use the Urutau Sync key.",
+      key_kind:
+        "This is not the Urutau Sync recovery key. The database key starts with URUTAU-DB- and the phone code with URUTAU-LINK-.",
       key_length: "The recovery key has 28 letters and digits after URUTAU-.",
       key_char: "The key has a character that doesn't exist in an Urutau key. Check what was typed.",
       key_typo: "The key has a typo. Check it character by character.",
@@ -1054,6 +1078,7 @@ const en: Shape<Messages> = {
       vault: "Could not keep the key in the system vault.",
       no_key: "The sync key is not on this computer. Turn sync off and join again with the recovery key.",
       already_on: "Sync is already on.",
+      too_many_phones: "The limit is 10 linked devices. Unlink one to link another.",
       off: "Sync is off.",
     },
 

@@ -9,9 +9,12 @@
 //!   [`prepare`] (database) → [`exchange`] (network, blocking) → [`finish`] (database).
 
 use chrono::Utc;
-use portfolio_core::api::{UrutauSyncRun, UrutauSyncStatus};
+use portfolio_core::api::{
+    UrutauSyncLink, UrutauSyncPhone, UrutauSyncPhones, UrutauSyncRun, UrutauSyncStatus,
+};
 use portfolio_store::Store;
 use portfolio_sync::crypto::{KdfParams, Key, Keys, KEY_LEN};
+use portfolio_sync::link::{self, NewReader};
 use portfolio_sync::transport::http::{new_account_number, valid_account_number, HttpTransport};
 use portfolio_sync::transport::{Cursor, Transport};
 use portfolio_sync::{recovery, Clock, Hlc, Op, Pulled, Session, SyncError, UnknownOp};
@@ -22,6 +25,9 @@ use crate::state::{CmdError, CmdResult};
 /// development (e.g. `wrangler dev` on http://localhost:8787).
 pub const API_BASE: &str = "https://api.urutau.xyz";
 pub const PAY_BASE: &str = "https://pay.urutau.xyz";
+/// The web app that only reads. Fixed here, never taken from the service: whoever gets the code in
+/// this address can read the account.
+pub const APP_BASE: &str = "https://app.urutau.xyz";
 
 pub fn api_base() -> String {
     std::env::var("URUTAU_SYNC_API").unwrap_or_else(|_| API_BASE.to_string())
@@ -245,6 +251,53 @@ pub fn account_connection(store: &Store, base: &str) -> CmdResult<HttpTransport>
 pub fn delete_account(store: &mut Store, base: &str) -> CmdResult<()> {
     account_connection(store, base)?.delete_account()?;
     disable(store)
+}
+
+// --- Phones and browsers that only read ----------------------------------------------------------
+
+/// The linked devices, and whether linking can be offered. Blocking.
+pub fn phones(conn: &HttpTransport) -> CmdResult<UrutauSyncPhones> {
+    Ok(UrutauSyncPhones {
+        available: conn.web_app_available()?,
+        phones: conn
+            .readers()?
+            .into_iter()
+            .map(|r| UrutauSyncPhone {
+                id: r.id,
+                platform: r.platform,
+                linked_at: r.linked_at,
+                last_seen_at: r.last_seen_at,
+            })
+            .collect(),
+    })
+}
+
+/// A code to link a device, ready to be registered with [`register_link`].
+pub fn new_link(store: &Store, base: &str) -> CmdResult<(HttpTransport, String, NewReader)> {
+    let conn = account_connection(store, base)?;
+    let device: String = store
+        .sync_state(DEVICE)?
+        .ok_or_else(|| CmdError::new("sync.off", "sync is off"))?;
+    let (code, reader) = link::create(conn.account(), &Keys::derive(&kept_key(&device)?))?;
+    Ok((conn, code, reader))
+}
+
+/// Blocking.
+pub fn register_link(
+    conn: &HttpTransport,
+    code: String,
+    reader: &NewReader,
+) -> CmdResult<UrutauSyncLink> {
+    let made = conn.create_reader(reader).map_err(|e| match e {
+        SyncError::Server(409, m) => CmdError::new("sync.too_many_phones", m),
+        e => e.into(),
+    })?;
+    Ok(UrutauSyncLink {
+        id: made.id,
+        url: format!("{APP_BASE}/#vincular={code}"),
+        code,
+        expires_in: made.expires_in,
+    })
 }
 
 // --- One sync -------------------------------------------------------------------------------
@@ -489,6 +542,45 @@ mod tests {
         disable(&mut a).unwrap();
         assert_eq!(run_with(&mut a, &server.url).unwrap_err().code, "sync.off");
         assert!(status(&a).unwrap().account.is_none());
+    }
+
+    #[test]
+    fn a_phone_is_linked_by_a_code_and_gets_only_what_reading_needs() {
+        let server = TestServer::start();
+        let mut a = Store::in_memory().unwrap();
+        assert_eq!(new_link(&a, &server.url).err().unwrap().code, "sync.off");
+        let words = new_recovery_key().unwrap();
+        let account = subscribe_with(&mut a, &server.url, &words, fast()).unwrap();
+        let conn = account_connection(&a, &server.url).unwrap();
+        assert!(!phones(&conn).unwrap().available);
+        server.open_web_app();
+
+        let (conn, code, reader) = new_link(&a, &server.url).unwrap();
+        let made = register_link(&conn, code, &reader).unwrap();
+        assert_eq!(
+            made.url,
+            format!("https://app.urutau.xyz/#vincular={}", made.code)
+        );
+        let before = phones(&conn).unwrap();
+        assert!(before.available && before.phones.is_empty());
+
+        let id = link::link_id(&made.code).unwrap();
+        let grant = link::accept(&made.code, &server.claim(&id).unwrap()).unwrap();
+        assert!(server.claim(&id).is_none(), "once");
+        assert_eq!(grant.account, account);
+        let master = kept_key(&a.sync_state::<String>(DEVICE).unwrap().unwrap()).unwrap();
+        assert_eq!(
+            grant.data_key.bytes(),
+            Keys::derive(&master).data.bytes(),
+            "opens the batches"
+        );
+        assert!(!server.dump().contains(&made.code));
+
+        let linked = phones(&conn).unwrap().phones;
+        assert_eq!(linked.len(), 1);
+        assert_eq!(linked[0].id, made.id);
+        conn.delete_reader(&made.id).unwrap();
+        assert!(phones(&conn).unwrap().phones.is_empty());
     }
 
     #[test]
