@@ -6,6 +6,8 @@ updated with `npm run version:bump -- patch|minor|major`. Releases run from a `v
 
 ## [Unreleased]
 
+## [1.25.0] — 2027-01-01
+
 ### Added
 - **Urutau Sync carries the Aave history**: the events read from Aave, and the wallet entries
   derived from them, now go in the encrypted sync. A new computer receives the history instead of
